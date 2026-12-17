@@ -15,6 +15,7 @@ use bevy::prelude::*;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 
 use crate::{
+	audio::acoustics::reverb::{ChannelFx, FxParams},
 	net::{Net, VoiceIn, VOICE},
 	player::Player,
 	story::Noise
@@ -58,7 +59,8 @@ pub struct Radio {
 
 struct Audio {
 	mic:     Receiver<Vec<i16>>,
-	out:     Sender<(u16, Vec<f32>, f32)>,
+	/// (speaker key, samples, volume, channels): interleaved when stereo.
+	out:     Sender<(u16, Vec<f32>, f32, u16)>,
 	/// Mic samples not yet sent.
 	pending: Vec<i16>
 }
@@ -75,7 +77,7 @@ fn start(
 	}
 	*done = true;
 	let (mic_tx, mic_rx) = channel::<Vec<i16>>();
-	let (out_tx, out_rx) = channel::<(u16, Vec<f32>, f32)>();
+	let (out_tx, out_rx) = channel::<(u16, Vec<f32>, f32, u16)>();
 	// The microphone: whatever the device gives, down to 16 kHz mono.
 	std::thread::spawn(move || {
 		let host = cpal::default_host();
@@ -158,6 +160,7 @@ fn start(
 		// Per speaker: a sink, samples waiting to go in, when the last packet came, and the volume.
 		struct Voice {
 			key:  u16,
+			ch:   u16,
 			sink: rodio::Sink,
 			wait: Vec<f32>,
 			last: std::time::Instant,
@@ -172,7 +175,7 @@ fn start(
 			if let Err(std::sync::mpsc::RecvTimeoutError::Disconnected) = got {
 				return;
 			}
-			if let Ok((key, samples, vol)) = got {
+			if let Ok((key, samples, vol, ch)) = got {
 				let i = match voices.iter().position(|v| v.key == key) {
 					Some(i) => i,
 					None => {
@@ -181,6 +184,7 @@ fn start(
 						};
 						voices.push(Voice {
 							key,
+							ch,
 							sink,
 							wait: Vec::new(),
 							last: std::time::Instant::now(),
@@ -202,10 +206,13 @@ fn start(
 					v.sink.clear();
 					v.sink.play();
 				}
-				if !v.wait.is_empty() && (playing || v.wait.len() >= PREROLL || stale) {
+				if !v.wait.is_empty() && (playing || v.wait.len() >= PREROLL * v.ch as usize || stale) {
 					v.sink.set_volume(v.vol);
-					v.sink
-						.append(rodio::buffer::SamplesBuffer::new(1, RATE, std::mem::take(&mut v.wait)));
+					v.sink.append(rodio::buffer::SamplesBuffer::new(
+						v.ch,
+						RATE,
+						std::mem::take(&mut v.wait)
+					));
 				}
 			}
 		}
@@ -268,31 +275,136 @@ fn send(
 	}
 }
 
+/// What one remote speaker's voice goes through when acoustics are on.
+struct Vox {
+	fx:     ChannelFx,
+	/// Next time to look at the scene again (seconds).
+	next:   f32,
+	gain:   f32,
+	dir:    Vec3,
+	target: Vec3,
+	vol:    f32,
+	last:   f32,
+	ring:   f32
+}
+
+impl Vox {
+	fn new() -> Self {
+		Vox {
+			fx:     ChannelFx::new(RATE as f32, FxParams::default()),
+			next:   0.0,
+			gain:   1.0,
+			dir:    Vec3::Z,
+			target: Vec3::Z,
+			vol:    0.0,
+			last:   -10.0,
+			ring:   0.0
+		}
+	}
+}
+
+/// Mono samples to interleaved stereo, panned toward `pan` (-1 left .. 1 right).
+fn panned(
+	mono: &[f32],
+	pan: f32
+) -> Vec<f32> {
+	let a = (pan.clamp(-1.0, 1.0) + 1.0) * std::f32::consts::FRAC_PI_4;
+	let (l, r) = (a.cos(), a.sin());
+	mono.iter().flat_map(|x| [x * l, x * r]).collect()
+}
+
 /// Play what came in: by distance for nearby talk, crackly and flat for the radio.
+///
+/// With acoustics on (settings), nearby talk also goes through the traced scene:
+/// walls muffle and quieten it, a doorway turns it toward the opening, and the
+/// rooms (theirs and yours) ring and echo on it; with them off it is exactly as before.
+#[allow(clippy::too_many_arguments)]
 fn play(
+	time: Res<Time>,
 	mut events: EventReader<VoiceIn>,
 	player: Res<Player>,
 	mut radio: ResMut<Radio>,
 	mut rng: Local<u32>,
 	settings: Res<crate::settings::Settings>,
-	mut rooms: Local<std::collections::HashMap<u8, Reverb>>
+	mut rooms: Local<std::collections::HashMap<u8, Reverb>>,
+	mut vox: Local<std::collections::HashMap<u8, Vox>>,
+	mut ac: Option<ResMut<crate::audio::acoustics::Acoustics>>,
+	cam: Query<&GlobalTransform, With<crate::player::WorldCamera>>
 ) {
 	let gain = settings.voice * settings.master;
+	let now = time.elapsed_secs();
+	let dt = time.delta_secs();
 	let guard = AUDIO.lock().unwrap();
 	let Some(a) = guard.as_ref() else {
 		events.clear();
 		return;
 	};
+	let acoustic = ac.as_ref().is_some_and(|a| a.on());
+	let traced = ac
+		.as_ref()
+		.is_some_and(|a| a.mode == crate::audio::acoustics::Mode::Traced);
+	let right = cam.single().map(|t| t.right().as_vec3()).unwrap_or(Vec3::X);
+	let ear = player.pos + Vec3::Y * 1.6;
+	let mut heard: Vec<u8> = Vec::new();
 	for v in events.read() {
 		let d = v.pos.distance(player.pos);
 		let floors = ((v.pos.y - player.pos.y).abs() / crate::maps::extension::LEVEL).round();
+		let curve = (1.0 - ((d - 3.0) / (PROX_RANGE - 3.0)).clamp(0.0, 1.0)).powf(1.5);
+		// (Acoustics on: the floors in the way are walls to the tracer, not a flat factor.)
 		let near = if v.chan & 1 != 0 {
-			(1.0 - ((d - 3.0) / (PROX_RANGE - 3.0)).clamp(0.0, 1.0)).powf(1.5) * 0.35f32.powf(floors)
+			curve * if acoustic { 1.0 } else { 0.35f32.powf(floors) }
 		} else {
 			0.0
 		};
 		let on_radio = v.chan & 2 != 0 && radio.on && radio.battery > 0.0;
-		if near > 0.01 {
+		if near > 0.01 && acoustic {
+			let ac = ac.as_mut().unwrap();
+			let st = vox.entry(v.id).or_insert_with(Vox::new);
+			if now >= st.next {
+				st.next = now + 0.2;
+				let src = v.pos + Vec3::Y * 1.6;
+				let fx = ac.evaluate(src, ear, 9.0);
+				let mut p = FxParams {
+					gain: 1.0,
+					cutoff_hz: fx.cutoff_hz.min(7000.0),
+					..Default::default()
+				};
+				if traced && ac.voice_reverb {
+					let room = ac.room_for(src);
+					crate::audio::acoustics::systems::room_into(&mut p, &room, fx.path_len, 1.0);
+				}
+				st.gain = fx.gain;
+				st.target = fx.dir;
+				st.fx.set_target(p);
+			}
+			let smooth = 1.0 - (-dt / 0.2).exp();
+			st.dir = (st.dir + (st.target - st.dir) * smooth).normalize_or(st.target);
+			let s: Vec<f32> = v
+				.samples
+				.iter()
+				.map(|x| {
+					let mut y = *x as f32 / 32768.0;
+					if !traced {
+						// Simple: the old room colour, plus the walls.
+						let inside = crate::outside::from_building(v.pos.x, v.pos.z) <= 0.0 || v.pos.y > 1.0;
+						let far = ((d - 2.0) / (PROX_RANGE - 2.0)).clamp(0.0, 1.0);
+						let (wet, size) = if inside {
+							(0.22 + far * 0.45 + floors.min(2.0) * 0.1, 0.84)
+						} else {
+							(0.06 + far * 0.1, 0.55)
+						};
+						y = rooms.entry(v.id).or_insert_with(Reverb::new).process(y, wet, size);
+					}
+					st.fx.process(y).clamp(-1.0, 1.0)
+				})
+				.collect();
+			st.vol = near * st.gain * 1.6 * gain;
+			st.last = now;
+			st.ring = 2.5;
+			heard.push(v.id);
+			let pan = st.dir.dot(right);
+			let _ = a.out.send((512 + v.id as u16, panned(&s, pan), st.vol, 2));
+		} else if near > 0.01 {
 			// The room they're in: the concrete halls ring, outside there's hardly anything
 			// to bounce off. The further away, the more of what reaches you is the room.
 			let inside = crate::outside::from_building(v.pos.x, v.pos.z) <= 0.0 || v.pos.y > 1.0;
@@ -308,7 +420,7 @@ fn play(
 				.iter()
 				.map(|x| room.process(*x as f32 / 32768.0, wet, size))
 				.collect();
-			let _ = a.out.send((v.id as u16 * 2, s, near * 1.6 * gain));
+			let _ = a.out.send((v.id as u16 * 2, s, near * 1.6 * gain, 1));
 		}
 		if on_radio {
 			radio.heard = 0.0;
@@ -326,7 +438,24 @@ fn play(
 					((hp * 2.2).clamp(-0.6, 0.6) + hiss).clamp(-1.0, 1.0)
 				})
 				.collect();
-			let _ = a.out.send((v.id as u16 * 2 + 1, s, 0.9 * gain));
+			let _ = a.out.send((v.id as u16 * 2 + 1, s, 0.9 * gain, 1));
+		}
+	}
+	// Let the room ring out after someone stops talking: feed it silence for a while.
+	if acoustic {
+		for (id, st) in vox.iter_mut() {
+			if heard.contains(id) || st.ring <= 0.0 || now - st.last < 0.03 {
+				continue;
+			}
+			st.ring -= dt;
+			if st.fx.level < 2e-4 {
+				st.ring = 0.0;
+				continue;
+			}
+			let n = ((dt * RATE as f32) as usize).min(RATE as usize / 4);
+			let s: Vec<f32> = (0..n).map(|_| st.fx.process(0.0).clamp(-1.0, 1.0)).collect();
+			let pan = st.dir.dot(right);
+			let _ = a.out.send((512 + *id as u16, panned(&s, pan), st.vol, 2));
 		}
 	}
 }

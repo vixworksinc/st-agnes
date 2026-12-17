@@ -1,0 +1,35 @@
+// Above and in the drop ceiling (3.6 m, tiles and rails are random and built in Rust, ceiling.rs):
+// the main duct, its hangers, the pipes, and the five light fixtures.
+//@from dims.ron
+(
+	items: [
+		// ---- Ducts, pipes ----
+		// The main duct along the hall at z = -4, 24 m long, with a pair of hangers every 2 m up to the roof.
+		Piece(at: (0, 4.15, -4), size: (24, 0.45, 0.8), mat: "galv"),
+		Group(at: ($(X0 + 1), 0, 0), repeat: (count: 12, step: (2, 0, 0)), items: [
+			Rod(a: (0, 4.37, -4.4), b: (0, $H, -4.4), radius: 0.008, mat: "galv"),
+			Rod(a: (0, 4.37, -3.6), b: (0, $H, -3.6), radius: 0.008, mat: "galv"),
+		]),
+		// The water pipe at z = 5.6 that stops at the roof hole: a stretch of it each side, and a broken end
+		// bent down on the west side.
+		Rod(a: ($X0, 4.3, 5.6), b: (-3.7, 4.3, 5.6), radius: 0.06, mat: "pipe"),
+		Rod(a: (1.6, 4.3, 5.6), b: ($X1, 4.3, 5.6), radius: 0.06, mat: "pipe"),
+		Polyline(pts: [(-3.7, 4.3, 5.6), (-2.7, 3.2, 5.4), (-2.2, 2.4, 5.1)], radius: 0.06, mat: "pipe"),
+
+		// ---- Light fixtures: 0.6 x 1.2 m grids with a diffuser panel under each ----
+		// (-3.3, -4.4), (5.7, 2.8) and (-8.7, 3.4): fine, sitting in the drop ceiling.
+		Piece(at: (-3.3, $(DROP + 0.05), -4.4), size: (0.6, 0.1, 1.2), mat: "grid"),
+		Deco(shape: Cuboid((0.54, 0.01, 1.14)), at: (-3.3, $DROP, -4.4), mat: "diffuser"),
+		Piece(at: (5.7, $(DROP + 0.05), 2.8), size: (0.6, 0.1, 1.2), mat: "grid"),
+		Deco(shape: Cuboid((0.54, 0.01, 1.14)), at: (5.7, $DROP, 2.8), mat: "diffuser"),
+		Piece(at: (-8.7, $(DROP + 0.05), 3.4), size: (0.6, 0.1, 1.2), mat: "grid"),
+		Deco(shape: Cuboid((0.54, 0.01, 1.14)), at: (-8.7, $DROP, 3.4), mat: "diffuser"),
+		// (3.3, -4.4): hanging by one chain from the roof, the far end dropped 51 degrees.
+		Rod(a: (3.3, $H, -4.95), b: (3.3, $DROP, -4.95), radius: 0.004, mat: "galv"),
+		Piece(at: (3.3, 3.13, -4.577), size: (0.6, 0.1, 1.2), rot: (51.5662, 0, 8.5944), mat: "grid"),
+		Deco(shape: Cuboid((0.54, 0.01, 1.14)), at: (3.3075, 3.0993, -4.6158), rot: (51.5662, 0, 8.5944), mat: "diffuser"),
+		// (-9.3, -4.4): fallen to the floor, on its side.
+		Piece(at: (-8.9, 0.07, -3.8), size: (0.6, 0.1, 1.2), rot: (0, 34.3775, 14.3239), mat: "grid"),
+		Deco(shape: Cuboid((0.54, 0.01, 1.14)), at: (-8.8898, 0.0216, -3.807), rot: (0, 34.3775, 14.3239), mat: "diffuser"),
+	],
+)

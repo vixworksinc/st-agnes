@@ -1,0 +1,45 @@
+// The east wall, x = 12 to 12.3: the flooded back room's two high windows (the low sun shines
+// through them onto the water), then the hall. The room is on the -x side, so the painted half is the inner (-x) one.
+//@from dims.ron
+//@const WINDOW_SILL = 2.1        // the back room windows: 1.2 m wide, 3 m apart,
+//@const WINDOW_HEAD = 3.2        //   from 2.1 to 3.2 m up
+//@const WINDOW_W = 1.2
+//@const WINDOW_STEP = 3
+//@const WINDOW_1 = -6.6          // north edge of the first window
+(
+	prefabs: {
+		// One window; the prefab's z = 0 is the window's north edge.
+		"east_window": [
+			SplitWall(along: Z, min: ($X1, $WALL_BOTTOM, 0), max: ($OX1, $WINDOW_SILL, $WINDOW_W), neg: "wall_back", pos: "facade"),
+			SplitWall(along: Z, min: ($X1, $WINDOW_HEAD, 0), max: ($OX1, $H, $WINDOW_W), neg: "wall_back", pos: "facade"),
+			// Three rusty bars between the four panes (0.4 m apart), and the opening as a collider (it is not walkable).
+			Group(at: (0, 0, 0.2), repeat: (count: 3, step: (0, 0, 0.4)), items: [
+				Piece(at: ($(X1 + 0.08), $((WINDOW_SILL + WINDOW_HEAD) / 2), 0), size: (0.03, $(WINDOW_HEAD - WINDOW_SILL), 0.03), mat: "rust"),
+			]),
+			Invisible(min: ($X1, $WINDOW_SILL, 0), max: ($OX1, $WINDOW_HEAD, $WINDOW_W)),
+		],
+	},
+	items: [
+		// Back room, north of the first window, between the windows, and south of the second.
+		SplitWall(along: Z, min: ($X1, $WALL_BOTTOM, $Z0), max: ($OX1, $H, $WINDOW_1), neg: "wall_back", pos: "facade"),
+		SplitWall(along: Z, min: ($X1, $WALL_BOTTOM, $(WINDOW_1 + WINDOW_W)), max: ($OX1, $H, $(WINDOW_1 + WINDOW_STEP)), neg: "wall_back", pos: "facade"),
+		SplitWall(along: Z, min: ($X1, $WALL_BOTTOM, $(WINDOW_1 + WINDOW_STEP + WINDOW_W)), max: ($OX1, $H, $BACK_Z), neg: "wall_back", pos: "facade"),
+		// The two windows.
+		Group(at: (0, 0, $WINDOW_1), repeat: (count: 2, step: (0, 0, $WINDOW_STEP)), items: [Use(prefab: "east_window")]),
+		// Hall, south of the back room, with the back door (the way out of the endgame) at z 6.8 to 7.8:
+		// the wall either side of it, the lintel above (2.2 m) and the sill under it.
+		SplitWall(along: Z, min: ($X1, $WALL_BOTTOM, $BACK_Z), max: ($OX1, $H, 6.8), neg: "wall_grey", pos: "facade"),
+		SplitWall(along: Z, min: ($X1, $WALL_BOTTOM, 7.8), max: ($OX1, $H, $Z1), neg: "wall_grey", pos: "facade"),
+		SplitWall(along: Z, min: ($X1, 2.2, 6.8), max: ($OX1, $H, 7.8), neg: "wall_grey", pos: "facade"),
+		SplitWall(along: Z, min: ($X1, $WALL_BOTTOM, 6.8), max: ($OX1, 0, 7.8), neg: "wall_grey", pos: "facade"),
+		// The back door: a steel leaf hung off its north hinge. The story swings it open and drops the collider
+		// (hooks `back_door`: the hinge entity and the collider, see endgame/). Marked by a sign (maps/abandoned/back_door.rs).
+		Node(name: "back_door", at: (12.15, 0, 6.8),
+			interact: (prompt: "Open the service door", at: (12.15, 1.1, 7.3), size: (0.6, 2.2, 1.0), action: Story("BackDoor")),
+			children: [
+				Piece(at: (0, 1.08, 0.5), size: (0.06, 2.14, 0.98), mat: "rust"),
+				Piece(at: (-0.05, 1.05, 0.88), size: (0.04, 0.05, 0.22), mat: "galv"),
+			]),
+		Invisible(name: "back_door", min: ($X1, 0, 6.8), max: ($OX1, 2.2, 7.8)),
+	],
+)

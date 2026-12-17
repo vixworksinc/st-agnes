@@ -39,7 +39,21 @@ pub struct Built {
 	/// Index into the collider list of named colliders.
 	pub colliders: HashMap<String, usize>,
 	/// Problems met while building (items skipped); the map is built without them.
-	pub errors:    Vec<String>
+	pub errors:    Vec<String>,
+	/// Every `Mark` item: a label and where the map put it (see `Mark`).
+	pub marks:     Vec<Marked>,
+	/// Every material the map could name: its own and the game's (so Rust can paint with the map's).
+	pub mats:      HashMap<String, Mat>
+}
+
+/// A `Mark` item placed in the world.
+#[derive(Clone, Debug)]
+pub struct Marked {
+	pub tag:     String,
+	pub at:      Vec3,
+	/// Degrees, about +Y, as `Group` yaw.
+	pub yaw_deg: f32,
+	pub size:    Vec3
 }
 
 /// The story beats a map can trigger by name.
@@ -48,21 +62,29 @@ pub fn story_action(name: &str) -> Option<StoryAction> {
 		"OpenShed" => Some(StoryAction::OpenShed),
 		"TakeAxe" => Some(StoryAction::TakeAxe),
 		"TryDoor" => Some(StoryAction::TryDoor),
+		"BackDoor" => Some(StoryAction::BackDoor),
 		_ => None
 	}
 }
 
 /// A placement: a linear map (rotation about y and optional mirroring) plus an offset.
+///
+/// The map is `turn * flip`: `turn` a rotation about y, `flip` a diagonal of +-1 (the mirroring).
+/// Kept apart so that a turned item can be given its turn, see `rot`.
 #[derive(Clone, Copy, Debug)]
 pub struct Xf {
-	lin: Mat3,
-	off: Vec3
+	lin:  Mat3,
+	turn: Mat3,
+	flip: Mat3,
+	off:  Vec3
 }
 
 impl Xf {
 	pub const ID: Xf = Xf {
-		lin: Mat3::IDENTITY,
-		off: Vec3::ZERO
+		lin:  Mat3::IDENTITY,
+		turn: Mat3::IDENTITY,
+		flip: Mat3::IDENTITY,
+		off:  Vec3::ZERO
 	};
 
 	pub fn place(
@@ -76,8 +98,11 @@ impl Xf {
 			1.0,
 			flip(matches!(mirror, Mirror::Z | Mirror::XZ))
 		));
+		let turn = Mat3::from_rotation_y(yaw_deg.to_radians());
 		Xf {
-			lin: Mat3::from_rotation_y(yaw_deg.to_radians()) * m,
+			lin: turn * m,
+			turn,
+			flip: m,
 			off: at
 		}
 	}
@@ -87,8 +112,13 @@ impl Xf {
 		self,
 		inner: Xf
 	) -> Xf {
+		// (T1 F1)(T2 F2) = T1 (F1 T2 F1) F1 F2: a mirror turns the other way round.
+		let turn = self.turn * (self.flip * inner.turn * self.flip);
+		let flip = self.flip * inner.flip;
 		Xf {
 			lin: self.lin * inner.lin,
+			turn,
+			flip,
 			off: self.lin * inner.off + self.off
 		}
 	}
@@ -100,11 +130,13 @@ impl Xf {
 		self.lin * p + self.off
 	}
 
+	/// The orientation of an item that has `q` inside this placement: its own turn mirrored
+	/// (a mirrored left turn is a right turn), then the placement's turn on top.
 	pub fn rot(
 		&self,
 		q: Quat
 	) -> Quat {
-		Quat::from_mat3(&(self.lin * Mat3::from_quat(q) * self.lin.transpose())).normalize()
+		Quat::from_mat3(&(self.turn * self.flip * Mat3::from_quat(q) * self.flip)).normalize()
 	}
 
 	/// Does this keep boxes axis-aligned (quarter turns, mirrors)?
@@ -153,6 +185,11 @@ impl Xf {
 
 fn v(t: V3) -> Vec3 {
 	Vec3::new(t.0, t.1, t.2)
+}
+
+/// The mesh with tangents (a normal map needs them), or as it was when it cannot have them.
+fn with_tangents(mesh: Mesh) -> Mesh {
+	mesh.clone().with_generated_tangents().unwrap_or(mesh)
 }
 
 fn col(t: V3) -> Color {
@@ -261,12 +298,30 @@ pub fn build(
 	let mut grid: Option<Handle<Image>> = None;
 	for file in set.files.values() {
 		for (name, d) in &file.materials {
+			// `base`: repaint a material the game supplies, keeping its textures.
+			let from = d
+				.base
+				.as_ref()
+				.and_then(|n| host.lib.get(n))
+				.and_then(|m| host.mats.get(&m.handle).cloned());
 			let mut m = StandardMaterial {
 				base_color: Color::srgba(d.color.0, d.color.1, d.color.2, d.alpha),
 				perceptual_roughness: d.rough,
 				metallic: d.metallic,
 				..default()
 			};
+			if let Some(base) = from {
+				m = StandardMaterial {
+					metallic: if d.metallic != 0.0 { d.metallic } else { base.metallic },
+					base_color: m.base_color,
+					perceptual_roughness: if d.keep_rough {
+						base.perceptual_roughness
+					} else {
+						m.perceptual_roughness
+					},
+					..base
+				};
+			}
 			if let Some(e) = d.emissive {
 				m.emissive = LinearRgba::rgb(e.0, e.1, e.2);
 			}
@@ -328,6 +383,7 @@ pub fn build(
 			None => it.built.errors.push(format!("ToggleLight: no light named {target:?}"))
 		}
 	}
+	it.built.mats = it.mats.clone();
 	it.built
 }
 
@@ -441,10 +497,7 @@ impl Interp<'_, '_, '_, '_, '_> {
 		};
 		for k in 0..count_of(repeat) {
 			let step = repeat.as_ref().map(|r| v(r.step) * k as f32).unwrap_or(Vec3::ZERO);
-			let here = xf.then(place).then(Xf {
-				lin: Mat3::IDENTITY,
-				off: step
-			});
+			let here = xf.then(place).then(Xf { off: step, ..Xf::ID });
 			self.items(file, items, here, &inner_scope, parent, depth + 1);
 		}
 	}
@@ -561,6 +614,12 @@ impl Interp<'_, '_, '_, '_, '_> {
 				let m = self.mat(mat).ok_or("unknown material")?;
 				let wall = |this: &mut Self, a: Vec3, b: Vec3| -> Result<(), String> {
 					let (lo, hi) = xf.aabb(a, b)?;
+					// A hole that touches the slab's edge leaves a zero-width strip: its
+					// faces would sit exactly on the neighbouring slab's and z-fight.
+					let d = hi - lo;
+					if d.x < 0.005 || d.y < 0.005 || d.z < 0.005 {
+						return Ok(());
+					}
 					this.b.wall(lo, hi, &m);
 					Ok(())
 				};
@@ -589,11 +648,40 @@ impl Interp<'_, '_, '_, '_, '_> {
 				self.adopt(parent, e);
 				self.register(scope, name, Some(e), None);
 			}
+			Item::SplitWall {
+				along,
+				min,
+				max,
+				neg,
+				pos
+			} => {
+				let (neg, pos) = (
+					self.mat(neg).ok_or("unknown material")?,
+					self.mat(pos).ok_or("unknown material")?
+				);
+				let (min, max) = (v(*min), v(*max));
+				// The cut runs through the middle of the thickness (z for a wall along x).
+				let (a_max, b_min) = match along {
+					Along::X => {
+						let mid = (min.z + max.z) / 2.0;
+						(Vec3::new(max.x, max.y, mid), Vec3::new(min.x, min.y, mid))
+					}
+					Along::Z => {
+						let mid = (min.x + max.x) / 2.0;
+						(Vec3::new(mid, max.y, max.z), Vec3::new(mid, min.y, min.z))
+					}
+				};
+				for (lo, hi, m) in [(min, a_max, &neg), (b_min, max, &pos)] {
+					let (lo, hi) = xf.aabb(lo, hi)?;
+					self.b.wall(lo, hi, m);
+				}
+			}
 			Item::Deco {
 				name,
 				shape,
 				at,
 				rot,
+				scale,
 				mat,
 				interact
 			} => {
@@ -602,10 +690,16 @@ impl Interp<'_, '_, '_, '_, '_> {
 					Shape::Cuboid(s) => Cuboid::new(s.0, s.1, s.2).into(),
 					Shape::Sphere(r) => Sphere::new(*r).into(),
 					Shape::UvSphere(r, a, b) => Sphere::new(*r).mesh().uv(*a, *b),
-					Shape::Cylinder(r, h) => Cylinder::new(*r, *h).into(),
+					Shape::Cylinder(r, h) => with_tangents(Cylinder::new(*r, *h).into()),
+					Shape::Prism(r, h, sides) => Cylinder::new(*r, *h).mesh().resolution(*sides).into(),
+					Shape::Quad(w, h) => with_tangents(Rectangle::new(*w, *h).into()),
+					Shape::Disc(r, n) => with_tangents(Circle::new(*r).mesh().resolution(*n).into()),
+					Shape::Triangle(a, b, c) => Triangle3d::new(v(*a), v(*b), v(*c)).into(),
 					Shape::Gable { w, d, rise } => crate::outside::gable(*w, *d, *rise, m.tile)
 				};
-				let t = Transform::from_translation(xf.point(v(*at))).with_rotation(xf.rot(euler(*rot)));
+				let t = Transform::from_translation(xf.point(v(*at)))
+					.with_rotation(xf.rot(euler(*rot)))
+					.with_scale(v(*scale));
 				let e = self.b.deco(mesh, &m.handle, t);
 				self.adopt(parent, e);
 				if let Some(i) = interact {
@@ -667,6 +761,81 @@ impl Interp<'_, '_, '_, '_, '_> {
 				let e = e.id();
 				self.adopt(parent, e);
 				self.register(scope, name, Some(e), None);
+			}
+			Item::Text {
+				text,
+				at,
+				px,
+				depth,
+				mat,
+				skip,
+				tilt
+			} => {
+				let m = self.mat(mat).ok_or("unknown material")?;
+				let fate = |i: usize| {
+					if skip.contains(&(i as u32)) {
+						None
+					} else {
+						Some(tilt.get(&(i as u32)).copied().unwrap_or(0.0).to_radians())
+					}
+				};
+				for (c, size, q) in crate::hospital::letter_boxes(text, v(*at), *px, *depth, &fate) {
+					let t = Transform::from_translation(xf.point(c)).with_rotation(xf.rot(q));
+					let e = self.b.deco(Cuboid::new(size.x, size.y, size.z).into(), &m.handle, t);
+					self.adopt(parent, e);
+				}
+			}
+			Item::Part {
+				name,
+				model,
+				mesh,
+				material,
+				primitive,
+				shadow,
+				at,
+				rot,
+				scale
+			} => {
+				let path = if model.contains('/') || model.contains('.') {
+					model.clone()
+				} else {
+					format!("models/{model}/{model}.gltf")
+				};
+				let mesh_h = self.host.assets.load::<Mesh>(
+					GltfAssetLabel::Primitive {
+						mesh:      *mesh as usize,
+						primitive: *primitive as usize
+					}
+					.from_asset(path.clone())
+				);
+				let mat_h = self.host.assets.load::<StandardMaterial>(
+					GltfAssetLabel::Material {
+						index:             *material as usize,
+						is_scale_inverted: false
+					}
+					.from_asset(path)
+				);
+				let t = Transform::from_translation(xf.point(v(*at)))
+					.with_rotation(xf.rot(euler(*rot)))
+					.with_scale(Vec3::splat(*scale));
+				let mut e = self.b.commands.spawn((Mesh3d(mesh_h), MeshMaterial3d(mat_h), t));
+				if !*shadow {
+					e.insert(bevy::pbr::NotShadowCaster);
+				}
+				let e = e.id();
+				self.adopt(parent, e);
+				self.register(scope, name, Some(e), None);
+			}
+			Item::Mark { tag, at, yaw, size } => {
+				// Where the mark faces (-Z turned by its yaw) through the placement.
+				let facing = xf.lin * (Quat::from_rotation_y(yaw.to_radians()) * Vec3::NEG_Z);
+				let yaw_deg = (-facing.x).atan2(-facing.z).to_degrees();
+				self.built.marks.push(Marked {
+					tag: tag.clone(),
+					at: xf.point(v(*at)),
+					yaw_deg,
+					size: v(*size)
+				});
 			}
 			Item::Point {
 				name,
@@ -879,6 +1048,43 @@ mod tests {
 	}
 
 	#[test]
+	fn a_turned_placement_turns_what_is_in_it() {
+		let near = |a: Quat, b: Quat| a.dot(b).abs() > 0.99999;
+		let q = Quat::from_rotation_x(0.5);
+		for yaw in [90.0f32, 33.0, 180.0, -90.0] {
+			let xf = Xf::place(Vec3::ZERO, yaw, Mirror::None);
+			// A box with no turn of its own comes out turned by the placement ...
+			assert!(
+				near(xf.rot(Quat::IDENTITY), Quat::from_rotation_y(yaw.to_radians())),
+				"yaw {yaw}"
+			);
+			// ... and one with a tilt keeps it, the placement's turn on top.
+			assert!(
+				near(xf.rot(q), Quat::from_rotation_y(yaw.to_radians()) * q),
+				"yaw {yaw} tilted"
+			);
+		}
+		// Placements nest: a group turned 90 inside one turned 90 turns 180.
+		let two = Xf::place(Vec3::ZERO, 90.0, Mirror::None).then(Xf::place(Vec3::ZERO, 90.0, Mirror::None));
+		assert!(near(
+			two.rot(Quat::IDENTITY),
+			Quat::from_rotation_y(std::f32::consts::PI)
+		));
+		// A mirror only mirrors the item's own turn (as it always did), and nothing else comes in.
+		let m = Xf::place(Vec3::ZERO, 0.0, Mirror::Z);
+		assert!(near(m.rot(q), Quat::from_rotation_x(-0.5)));
+		assert!(near(m.rot(Quat::IDENTITY), Quat::IDENTITY));
+		// Mirrored then turned: the mirrored tilt, the turn on top.
+		let mt = Xf::place(Vec3::ZERO, 90.0, Mirror::Z);
+		assert!(near(
+			mt.rot(q),
+			Quat::from_rotation_y(std::f32::consts::FRAC_PI_2) * Quat::from_rotation_x(-0.5)
+		));
+		// The points still go where the map says.
+		assert!((mt.point(Vec3::X) - (Mat3::from_rotation_y(std::f32::consts::FRAC_PI_2) * Vec3::X)).length() < 1e-5);
+	}
+
+	#[test]
 	fn mirroring_flips_a_yaw() {
 		let m = Xf::place(Vec3::ZERO, 0.0, Mirror::X);
 		let q = m.rot(Quat::from_rotation_y(0.4));
@@ -989,5 +1195,43 @@ mod tests {
 			(blo - Vec3::new(30.0, 0.0, 0.8)).length() < 1e-4 && (bhi - Vec3::new(36.0, 3.0, 6.0)).length() < 1e-4,
 			"{blo} {bhi}"
 		);
+	}
+
+	#[test]
+	fn a_split_wall_is_two_boxes_cut_through_its_thickness() {
+		let (built, cols) = built(&[(
+			"a.ron",
+			r#"(
+				materials: { "in": (color: (1, 0, 0)), "out": (color: (0, 0, 1)) },
+				items: [
+					SplitWall(along: X, min: (0, 0, 2), max: (4, 3, 2.4), neg: "in", pos: "out"),
+					SplitWall(along: Z, min: (5, 0, 0), max: (5.4, 3, 4), neg: "in", pos: "out")
+				]
+			)"#
+		)]);
+		assert!(built.errors.is_empty(), "{:?}", built.errors);
+		let at = |i: usize| (cols[i].min.to_array(), cols[i].max.to_array());
+		// Along x the cut is in z, along z it is in x; the lower half comes first.
+		assert_eq!(at(0), ([0.0, 0.0, 2.0], [4.0, 3.0, 2.2]));
+		assert_eq!(at(1), ([0.0, 0.0, 2.2], [4.0, 3.0, 2.4]));
+		assert_eq!(at(2), ([5.0, 0.0, 0.0], [5.2, 3.0, 4.0]));
+		assert_eq!(at(3), ([5.2, 0.0, 0.0], [5.4, 3.0, 4.0]));
+	}
+
+	#[test]
+	fn flat_shapes_scale_and_triangles_build() {
+		let (built, cols) = built(&[(
+			"a.ron",
+			r#"(
+				materials: { "m": (color: (1, 1, 1)) },
+				items: [
+					Deco(shape: Quad(2, 3), at: (0, 1, 0), rot: (-90, 0, 0), mat: "m"),
+					Deco(shape: Disc(1, 16), at: (5, 1, 0), scale: (2, 0.5, 1), mat: "m"),
+					Deco(shape: Triangle((0, 0, 0), (0, 1, 0), (0, 0, 1)), at: (9, 1, 0), mat: "m")
+				]
+			)"#
+		)]);
+		assert!(built.errors.is_empty(), "{:?}", built.errors);
+		assert!(cols.is_empty());
 	}
 }

@@ -13,7 +13,8 @@ pub(super) fn pump(
 	flashlight: Option<Res<crate::viewmodel::FlashlightState>>,
 	mut guards: Query<(&mut Guard, &mut Transform)>,
 	mut noise_out: EventWriter<Noise>,
-	mut voice: EventWriter<VoiceIn>
+	mut voice: EventWriter<VoiceIn>,
+	look: Res<crate::customize::Look>
 ) {
 	if !net.active() {
 		return;
@@ -30,6 +31,7 @@ pub(super) fn pump(
 	}
 
 	send_state(&mut net, dt, &player, &story, &flashlight, &guards);
+	send_look(&mut net, dt, &look.0);
 
 	for (from, pkt) in receive(&mut net) {
 		if pkt.is_empty() {
@@ -147,6 +149,21 @@ fn send_state(
 	}
 }
 
+/// How we look, every couple of seconds (the customiser's compact encoding).
+fn send_look(
+	net: &mut Net,
+	dt: f32,
+	look: &crate::customize::Appearance
+) {
+	net.look_t -= dt;
+	if net.look_t <= 0.0 && net.ready {
+		net.look_t = 2.0;
+		let mut p = vec![LOOK, net.my_id];
+		p.extend(crate::customize::wire::encode(look));
+		net.broadcast(&p);
+	}
+}
+
 /// Everything that has arrived, by socket and by the broker.
 fn receive(net: &mut Net) -> Vec<(Route, Vec<u8>)> {
 	let mut buf = [0u8; 4096];
@@ -191,6 +208,7 @@ fn handle_packet(
 		NOISE => on_noise(net, pkt, &mut r, noise_out),
 		EVENT => on_event(net, pkt, &mut r),
 		PUSH if is_client() => on_push(&mut r),
+		LOOK => on_look(net, pkt, &mut r),
 		_ => {}
 	}
 }
@@ -283,8 +301,33 @@ fn on_state(
 			body: Vec::new(),
 			tag: None,
 			torch: None,
-			gait: Gait::default()
+			gait: Gait::default(),
+			look: None,
+			built: None
 		})
+	}
+}
+
+/// Someone's customised character: keep it for their body, and pass it on if we host.
+fn on_look(
+	net: &mut Net,
+	pkt: &[u8],
+	r: &mut Rd
+) {
+	let Some(id) = r.u8() else { return };
+	if id == net.my_id {
+		return;
+	}
+	if is_host() {
+		net.relay(id, pkt);
+	}
+	let Some(look) = crate::customize::wire::decode(r.rest()) else {
+		return;
+	};
+	if let Some(x) = net.remotes.iter_mut().find(|x| x.id == id) {
+		if x.look.as_ref() != Some(&look) {
+			x.look = Some(look);
+		}
 	}
 }
 

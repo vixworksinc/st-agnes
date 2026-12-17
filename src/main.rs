@@ -22,12 +22,12 @@ use bevy::{
 	window::{CursorGrabMode, PrimaryWindow}
 };
 use gameplay::{
-	archives, body, characters, ending, guard, hazards, interact, items, player, power, pushable, security, story,
-	struggle, viewmodel
+	archives, backrooms, bhop, body, characters, customize, endgame, ending, escape, guard, hazards, interact, items, lift, party, player, power, pushable,
+	security, slender, story, struggle, viewmodel
 };
 use multiplayer::{lobby, net, spectate, voice};
 use render::{antitile, envmap, facade, film, footage, overgrowth, parallax, sky, textures};
-use ui::{credits, hud, loading, lore, minimap, settings, title, tv};
+use ui::{credits, hud, loading, lore, minimap, readables, settings, title, tv};
 
 /// Mouse-lock state and look settings, shared by every system that reads input.
 #[derive(Resource)]
@@ -52,6 +52,11 @@ impl Default for Controls {
 }
 
 fn main() {
+	// `--acoustics-test`: print what the sound model computes for a hall, a closet and a doorway.
+	if std::env::args().any(|a| a == "--acoustics-test") {
+		println!("{}", audio::acoustics::report());
+		return;
+	}
 	let boot = settings::Settings::load();
 	let shots = std::env::args().any(|a| {
 		a == "--shots"
@@ -70,6 +75,16 @@ fn main() {
 			|| a == "--net-host"
 			|| a == "--net-join"
 			|| a == "--power-test"
+			|| a == "--escape-test"
+			|| a == "--guitar-test"
+			|| a == "--backrooms-test"
+			|| a == "--party-test"
+			|| a == "--endgame-test"
+			|| a == "--edit"
+			|| a == "--edit-shot"
+			|| a == "--customize-shot"
+			|| a == "--readables-shot"
+			|| a == "--slender-test"
 	});
 	App::new()
 		.add_plugins(
@@ -85,6 +100,8 @@ fn main() {
 						},
 						..default()
 					}),
+					// The map editor asks before closing with unsaved changes.
+					close_when_requested: !maps::editor::active(),
 					..default()
 				})
 				.set(AssetPlugin {
@@ -97,6 +114,10 @@ fn main() {
 				})
 		)
 		.add_plugins(film::FilmPlugin)
+		.add_systems(
+			Update,
+			render::darkness::follow_ambient.run_if(resource_equals(world::MapChoice::Abandoned))
+		)
 		.add_plugins(mods::ModsPlugin)
 		.add_plugins(credits::CreditsPlugin)
 		.add_plugins(tv::TvPlugin)
@@ -151,9 +172,20 @@ fn main() {
 		))
 		.add_plugins(parallax::ParallaxPlugin)
 		.add_plugins(power::PowerPlugin)
+		.add_plugins(lift::LiftPlugin)
+		.add_plugins(party::PartyPlugin)
+		.add_plugins(escape::EscapePlugin)
+		.add_plugins(backrooms::BackroomsPlugin)
+		.add_plugins(endgame::EndgamePlugin)
+		.add_plugins(customize::CustomizePlugin)
+		.add_plugins(readables::ReadablesPlugin)
+		.add_plugins(slender::SlenderPlugin)
+		.add_plugins(gameplay::guitar::GuitarPlugin)
 		.init_resource::<spectate::Watching>()
 		.add_plugins(spectate::SpectatePlugin)
 		.add_plugins(render::vfx::VfxPlugin)
+		.add_plugins(maps::editor::EditorPlugin)
+		.add_plugins(render::zfight::ZFightPlugin)
 		.add_systems(Update, cursor_lock)
 		.run();
 }
@@ -167,7 +199,9 @@ pub fn cursor_lock(
 	menu: Res<settings::Menu>,
 	buttons: Query<&Interaction, With<Button>>,
 	title: Res<title::Title>,
-	mods: Res<mods::Mods>
+	mods: Res<mods::Mods>,
+	customizer: Res<customize::Customizer>,
+	journal: Res<readables::Journal>
 ) {
 	let Ok(mut window) = windows.single_mut() else { return };
 	if std::env::args().any(|a| {
@@ -181,14 +215,24 @@ pub fn cursor_lock(
 			|| a == "--net-host"
 			|| a == "--net-join"
 			|| a == "--power-test"
+			|| a == "--escape-test"
+			|| a == "--guitar-test"
+			|| a == "--backrooms-test"
+			|| a == "--party-test"
+			|| a == "--endgame-test"
+			|| a == "--edit"
+			|| a == "--edit-shot"
+			|| a == "--customize-shot"
+			|| a == "--readables-shot"
+			|| a == "--slender-test"
 	}) {
 		return;
 	}
 
-	let in_menu = menu.settings_open || mods.open || settings::over_button(&buttons);
+	let in_menu = menu.settings_open || mods.open || customizer.open || journal.open || settings::over_button(&buttons);
 	let lock = if !controls.locked && !in_menu && !title.on && mouse.just_pressed(MouseButton::Left) && window.focused {
 		Some(true)
-	} else if controls.locked && (keys.just_pressed(KeyCode::Escape) || !window.focused) {
+	} else if controls.locked && ((keys.just_pressed(KeyCode::Escape) && !readables::reading()) || !window.focused) {
 		Some(false)
 	} else {
 		None

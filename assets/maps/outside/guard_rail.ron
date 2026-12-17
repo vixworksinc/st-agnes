@@ -1,0 +1,81 @@
+// A W-beam guard rail along the road's north verge between x = 34 and 54, in ten 2 m sections.
+// Each section has a post (0.12 m square, 0.85 m tall) and a rusty beam on it 0.68 m up with two
+// pressed ridges, and is turned a degree or three to follow the road. Sections 4 and 5 are knocked down: the
+// posts gone, the beams lying on the ground. Section 7 has lost its beam, leaving the post.
+// An invisible box (0.27 m deep) stands in for each standing beam.
+(
+	materials: {
+		"rail_rust": (color: (0.42, 0.34, 0.27), rough: 0.75, metallic: 0.7),
+		"rail_post": (color: (0.18, 0.15, 0.12), rough: 0.95),
+	},
+	items: [
+		// Section 0, x 34 .. 36.
+		Group(at: (34, 0, -53.1211), items: [
+			Deco(shape: Cuboid((0.12, 0.85, 0.12)), at: (0, 0.4, 0.05), rot: (0, -1.9247, 0), mat: "rail_post"),
+			Deco(shape: Cuboid((2, 0.3, 0.05)), at: (1, 0.68, -0.07), rot: (0, -1.9247, 0), mat: "rail_rust"),
+			Deco(shape: Cuboid((2, 0.035, 0.08)), at: (1, 0.61, -0.08), rot: (0, -1.9247, 0), mat: "rail_rust"),
+			Deco(shape: Cuboid((2, 0.035, 0.08)), at: (1, 0.75, -0.08), rot: (0, -1.9247, 0), mat: "rail_rust"),
+			Invisible(min: (0, 0.2, -0.15), max: (2, 0.9, 0.12)),
+		]),
+		// Section 1, x 36 .. 38.
+		Group(at: (36, 0, -53.043), items: [
+			Deco(shape: Cuboid((0.12, 0.85, 0.12)), at: (0, 0.4, 0.05), rot: (0, -2.4448, 0), mat: "rail_post"),
+			Deco(shape: Cuboid((2, 0.3, 0.05)), at: (1, 0.68, -0.07), rot: (0, -2.4448, 0), mat: "rail_rust"),
+			Deco(shape: Cuboid((2, 0.035, 0.08)), at: (1, 0.61, -0.08), rot: (0, -2.4448, 0), mat: "rail_rust"),
+			Deco(shape: Cuboid((2, 0.035, 0.08)), at: (1, 0.75, -0.08), rot: (0, -2.4448, 0), mat: "rail_rust"),
+			Invisible(min: (0, 0.2, -0.15), max: (2, 0.9, 0.12)),
+		]),
+		// Section 2, x 38 .. 40.
+		Group(at: (38, 0, -52.9519), items: [
+			Deco(shape: Cuboid((0.12, 0.85, 0.12)), at: (0, 0.4, 0.05), rot: (0, -2.6543, 0), mat: "rail_post"),
+			Deco(shape: Cuboid((2, 0.3, 0.05)), at: (1, 0.68, -0.07), rot: (0, -2.6543, 0), mat: "rail_rust"),
+			Deco(shape: Cuboid((2, 0.035, 0.08)), at: (1, 0.61, -0.08), rot: (0, -2.6543, 0), mat: "rail_rust"),
+			Deco(shape: Cuboid((2, 0.035, 0.08)), at: (1, 0.75, -0.08), rot: (0, -2.6543, 0), mat: "rail_rust"),
+			Invisible(min: (0, 0.2, -0.15), max: (2, 0.9, 0.12)),
+		]),
+		// Section 3, x 40 .. 42.
+		Group(at: (40, 0, -52.8594), items: [
+			Deco(shape: Cuboid((0.12, 0.85, 0.12)), at: (0, 0.4, 0.05), rot: (0, -2.5129, 0), mat: "rail_post"),
+			Deco(shape: Cuboid((2, 0.3, 0.05)), at: (1, 0.68, -0.07), rot: (0, -2.5129, 0), mat: "rail_rust"),
+			Deco(shape: Cuboid((2, 0.035, 0.08)), at: (1, 0.61, -0.08), rot: (0, -2.5129, 0), mat: "rail_rust"),
+			Deco(shape: Cuboid((2, 0.035, 0.08)), at: (1, 0.75, -0.08), rot: (0, -2.5129, 0), mat: "rail_rust"),
+			Invisible(min: (0, 0.2, -0.15), max: (2, 0.9, 0.12)),
+		]),
+		// Section 4, x 42 .. 44 (knocked down).
+		Group(at: (42, 0, -52.7779), items: [
+			Deco(shape: Cuboid((2, 0.3, 0.05)), at: (1, 0.16, 0.45), rot: (5.7009, 3.7109, 0.5739), mat: "rail_rust"),
+		]),
+		// Section 5, x 44 .. 46 (knocked down).
+		Group(at: (44, 0, -52.718), items: [
+			Deco(shape: Cuboid((2, 0.3, 0.05)), at: (1, 0.16, 0.9), rot: (5.4729, 15.9859, 1.6984), mat: "rail_rust"),
+		]),
+		// Section 6, x 46 .. 48.
+		Group(at: (46, 0, -52.6894), items: [
+			Deco(shape: Cuboid((0.12, 0.85, 0.12)), at: (0, 0.4, 0.05), rot: (0, -0.2558, 0), mat: "rail_post"),
+			Deco(shape: Cuboid((2, 0.3, 0.05)), at: (1, 0.68, -0.07), rot: (0, -0.2558, 0), mat: "rail_rust"),
+			Deco(shape: Cuboid((2, 0.035, 0.08)), at: (1, 0.61, -0.08), rot: (0, -0.2558, 0), mat: "rail_rust"),
+			Deco(shape: Cuboid((2, 0.035, 0.08)), at: (1, 0.75, -0.08), rot: (0, -0.2558, 0), mat: "rail_rust"),
+			Invisible(min: (0, 0.2, -0.15), max: (2, 0.9, 0.12)),
+		]),
+		// Section 7, x 48 .. 50 (beam gone).
+		Group(at: (48, 0, -52.7005), items: [
+			Deco(shape: Cuboid((0.12, 0.85, 0.12)), at: (0, 0.4, 0.05), rot: (0, 0.995, 0), mat: "rail_post"),
+		]),
+		// Section 8, x 50 .. 52.
+		Group(at: (50, 0, -52.7584), items: [
+			Deco(shape: Cuboid((0.12, 0.85, 0.12)), at: (0, 0.4, 0.05), rot: (0, 2.4204, 0), mat: "rail_post"),
+			Deco(shape: Cuboid((2, 0.3, 0.05)), at: (1, 0.68, -0.07), rot: (0, 2.4204, 0), mat: "rail_rust"),
+			Deco(shape: Cuboid((2, 0.035, 0.08)), at: (1, 0.61, -0.08), rot: (0, 2.4204, 0), mat: "rail_rust"),
+			Deco(shape: Cuboid((2, 0.035, 0.08)), at: (1, 0.75, -0.08), rot: (0, 2.4204, 0), mat: "rail_rust"),
+			Invisible(min: (0, 0.2, -0.15), max: (2, 0.9, 0.12)),
+		]),
+		// Section 9, x 52 .. 54.
+		Group(at: (52, 0, -52.8687), items: [
+			Deco(shape: Cuboid((0.12, 0.85, 0.12)), at: (0, 0.4, 0.05), rot: (0, 3.971, 0), mat: "rail_post"),
+			Deco(shape: Cuboid((2, 0.3, 0.05)), at: (1, 0.68, -0.07), rot: (0, 3.971, 0), mat: "rail_rust"),
+			Deco(shape: Cuboid((2, 0.035, 0.08)), at: (1, 0.61, -0.08), rot: (0, 3.971, 0), mat: "rail_rust"),
+			Deco(shape: Cuboid((2, 0.035, 0.08)), at: (1, 0.75, -0.08), rot: (0, 3.971, 0), mat: "rail_rust"),
+			Invisible(min: (0, 0.2, -0.15), max: (2, 0.9, 0.12)),
+		]),
+	],
+)

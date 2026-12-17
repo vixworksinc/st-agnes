@@ -42,7 +42,9 @@ pub(super) struct Bank {
 	pub(super) files:     Files,
 	pub(super) rng:       Rng,
 	/// The effects volume from the settings.
-	pub(super) gain:      f32
+	pub(super) gain:      f32,
+	/// The bytes behind the positional effects, for the acoustic filter chain.
+	pub(super) raw:       std::collections::HashMap<AssetId<AudioSource>, AudioSource>
 }
 
 /// The recorded effects.
@@ -109,15 +111,55 @@ pub(super) fn play_handle(
 		let d = src - ear;
 		let dist = d.length();
 		v *= 1.0 / (1.0 + (dist / reach).powi(2));
+		// With acoustics the walls and floors in the way do this job; without, the old
+		// rule: a floor between is a factor of 0.3.
+		let v_free = v;
 		if d.y.abs() > 2.5 {
 			v *= 0.3;
-		}
-		if v < 0.004 {
-			return;
 		}
 		// Pan only: the emitter sits a metre from the listener in the sound's direction.
 		transform.translation = ear + d.normalize_or_zero() * 1.0;
 		settings = settings.with_spatial(true);
+		if v_free >= 0.004 {
+			if let Some(raw) = bank.raw.get(&handle.id()).cloned() {
+				let base = volume * bank.gain;
+				commands.queue(move |world: &mut World| {
+					use super::acoustics::{
+						reverb::{FxParams, SharedParams},
+						AcousticEmitter, AcousticSource, Acoustics, Mode
+					};
+					let on = world.get_resource::<Acoustics>().is_some_and(|a| a.mode != Mode::Off);
+					if !on {
+						if v >= 0.004 {
+							world.spawn((
+								AudioPlayer::new(handle),
+								settings.with_volume(Volume::Linear(v)),
+								transform
+							));
+						}
+						return;
+					}
+					let shared = std::sync::Arc::new(SharedParams::new(FxParams {
+						gain: 0.0,
+						..Default::default()
+					}));
+					let h = world.resource_mut::<Assets<AcousticSource>>().add(AcousticSource {
+						inner:  raw,
+						shared: shared.clone()
+					});
+					world.spawn((
+						AudioPlayer::<AcousticSource>(h),
+						settings,
+						transform,
+						AcousticEmitter::new(src, base, reach, shared)
+					));
+				});
+				return;
+			}
+		}
+		if v < 0.004 {
+			return;
+		}
 	}
 	commands.spawn((
 		AudioPlayer::new(handle),

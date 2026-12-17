@@ -1,6 +1,7 @@
 //! The leak's valves and the steam itself.
 
 use super::*;
+use crate::player::WorldCamera;
 
 pub(super) fn valves(
 	mut events: EventReader<StoryAction>,
@@ -46,18 +47,21 @@ pub(super) fn steam(
 	mut b: ResMut<Burst>,
 	kit: Option<Res<SteamKit>>,
 	mut puffs: Query<(Entity, &mut Transform, &mut Puff, &mut MeshMaterial3d<StandardMaterial>)>,
+	cam: Query<&GlobalTransform, With<WorldCamera>>,
 	mut noise: EventWriter<Noise>,
 	mut rng: Local<Option<Rng>>
 ) {
 	let dt = time.delta_secs();
 	let rng = rng.get_or_insert_with(|| Rng::new(77));
 	let Some(kit) = kit else { return };
+	let facing = cam.single().map(|c| c.rotation()).unwrap_or(Quat::IDENTITY);
 	if let Some(l) = b.active.as_mut() {
 		l.t += dt;
 		// Less pressure with every turn of the valves.
 		let shut = l.valves.iter().map(|(_, n)| *n as f32).sum::<f32>() / (TURNS * 2) as f32;
 		let rate = 40.0 * (1.0 - shut * 0.8) * if l.t < 1.5 { 2.0 } else { 1.0 };
 		l.puffs += rate * dt;
+		if std::env::var("NOPUFF").is_ok() { l.puffs = 0.0; }
 		while l.puffs >= 1.0 {
 			l.puffs -= 1.0;
 			let spread = Vec3::new(rng.range(-0.6, 0.6), rng.range(-0.25, 0.5), 0.0);
@@ -93,7 +97,8 @@ pub(super) fn steam(
 		p.vel *= (-dt * 2.2).exp();
 		p.vel.y += dt * 0.9;
 		t.translation += p.vel * dt;
-		t.scale = Vec3::splat(0.15 + f * 1.4);
+		t.rotation = facing;
+		t.scale = Vec3::splat(0.3 + f * 2.2);
 		let stage = ((f * kit.mats.len() as f32) as usize).min(kit.mats.len() - 1);
 		if m.0 != kit.mats[stage] {
 			m.0 = kit.mats[stage].clone();

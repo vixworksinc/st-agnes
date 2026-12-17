@@ -1,0 +1,82 @@
+//@from consts.ron
+// What hangs in the corridors and round the building: the air duct and pipes under each
+// corridor ceiling, wall lamps, the payphone and fuse boxes, the round duct across the back of
+// every upper hall, and the air-conditioners outside. All of it is the same on every floor, so
+// each is written once, with y = 0 at the top of a floor slab, and repeated up the building.
+//
+// Not here (random, so Rust places it, src/maps/extension/services.rs): the dead strip lights
+// along the ceiling and which still flicker, the fire extinguishers, the vents' grilles.
+//
+// The model pieces are single meshes of the modular kits (`Part`): `mesh` and `material` are
+// indices in the model's glTF file, `primitive` picks one of a mesh's materials.
+(
+	prefabs: {
+		// One 1.8 m length of the rectangular duct: the duct itself (two primitives), the wire
+		// it hangs on, and every fourth length a grille on its side. The wire and grille cast no shadow.
+		"duct_length": [
+			Part(model: "modular_airduct_rectangular_01", mesh: 2,  material: 0, primitive: 0, at: (0, 0, 0), rot: (0, 90, 0)),
+			Part(model: "modular_airduct_rectangular_01", mesh: 2,  material: 1, primitive: 1, at: (0, 0, 0), rot: (0, 90, 0)),
+			Part(model: "modular_airduct_rectangular_01", mesh: 16, material: 1, shadow: false, at: (0.1, 0, 0), rot: (0, 90, 0)),
+		],
+		"duct_grille": [
+			Part(model: "modular_airduct_rectangular_01", mesh: 12, material: 1, shadow: false, at: (0.9, 0, -0.36), rot: (0, 180, 0)),
+		],
+		// Three small pipes (two steel, one grey plastic) and the bracket behind each, every 2 m.
+		"pipe_run": [
+			Part(model: "modular_pipes", mesh: 32, material: 0, shadow: false, at: (0, -0.16, 0.1)),
+			Part(model: "modular_pipes", mesh: 41, material: 0, shadow: false, at: (0.3, -0.16, 0)),
+			Part(model: "modular_pipes", mesh: 32, material: 0, shadow: false, at: (0, -0.29, 0.1)),
+			Part(model: "modular_pipes", mesh: 41, material: 0, shadow: false, at: (0.3, -0.29, 0)),
+			Part(model: "modular_pipes", mesh: 85, material: 1, shadow: false, at: (0, -0.43, 0.1)),
+			Part(model: "modular_pipes", mesh: 41, material: 0, shadow: false, at: (0.3, -0.43, 0)),
+		],
+		// The round duct across the back of an upper hall, 1.42 m a length with a brace by each.
+		"round_length": [
+			Part(model: "modular_airduct_circular_01", mesh: 10, material: 0, at: (0, 0, 0), rot: (0, 90, 0)),
+			Part(model: "modular_airduct_circular_01", mesh: 8,  material: 1, shadow: false, at: (0.2, 0, 0), rot: (0, 90, 0)),
+		],
+
+		// The corridor's fittings on one floor (origin: slab top, corridor centre line).
+		"corridor_services": [
+			// Duct down the south side near the ceiling, 19 lengths from x = -50 (every fourth from the third has a grille).
+			Group(at: (-50, $(H - 0.27), 0.48), repeat: (count: 19, step: (1.8, 0, 0)), items: [
+				Use(prefab: "duct_length"),
+			]),
+			Group(at: (-50, $(H - 0.27), 0.48), repeat: (count: 5, step: (7.2, 0, 0)), items: [
+				Group(at: (3.6, 0, 0), items: [ Use(prefab: "duct_grille") ]),
+			]),
+			// Pipes on the north wall, 18 runs from x = -50.5, a little under the ceiling.
+			Group(at: (-50.5, $H, $(-CORR + PART)), repeat: (count: 18, step: (2, 0, 0)), items: [
+				Use(prefab: "pipe_run"),
+			]),
+			// Caged lamps over the doors, every 8 m on the south wall.
+			Group(at: (-46, $(H - 0.7), $(CORR - PART - 0.01)), repeat: (count: 4, step: (8, 0, 0)), items: [
+				Prop(model: "industrial_wall_lamp", at: (0, 0, 0), yaw: 180),
+			]),
+			// The payphone, north wall.
+			Prop(model: "korean_public_payphone_01", at: (-38, 0.95, $(-CORR + PART + 0.01))),
+			// Two fuse boxes on the south wall.
+			Prop(model: "utility_box_01", at: (-44.5, 0.9, $(CORR - PART - 0.22)), yaw: 180, scale: 0.8),
+			Prop(model: "utility_box_01", at: (-27.5, 0.9, $(CORR - PART - 0.22)), yaw: 180, scale: 0.8),
+		],
+		"hall_duct": [
+			Group(at: (-9.6, $(H - 0.26), -6.3), repeat: (count: 14, step: (1.42, 0, 0)), items: [
+				Use(prefab: "round_length"),
+			]),
+		],
+	},
+	items: [
+		// ---- every floor's corridor, ground to top
+		Group(repeat: (count: 8, step: (0, $LEVEL, 0)), items: [
+			Use(prefab: "corridor_services"),
+		]),
+		// ---- the hall block's duct, floors 1 to 7
+		Group(at: (0, $LEVEL, 0), repeat: (count: 7, step: (0, $LEVEL, 0)), items: [
+			Use(prefab: "hall_duct"),
+		]),
+		// ---- air-conditioners on the ground outside the wing's south wall, between the windows
+		Prop(model: "exterior_aircon_unit", at: (-44, 0.32, $(Z1 + T + 0.24)), collider: (half: (0.9, 0.2), height: 0.93)),
+		Prop(model: "exterior_aircon_unit", at: (-36, 0.32, $(Z1 + T + 0.24)), collider: (half: (0.9, 0.2), height: 0.93)),
+		Prop(model: "exterior_aircon_unit", at: (-28, 0.32, $(Z1 + T + 0.24)), collider: (half: (0.9, 0.2), height: 0.93)),
+	],
+)

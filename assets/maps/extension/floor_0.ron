@@ -1,0 +1,43 @@
+//@from consts.ron
+// Floor 0 (ground floor): Admissions. y = 0 is the top of this floor's slab.
+// Rooms, their furniture, windows' glass, vents' ducts and the guard's route are Rust;
+// this is the shell: slabs, outer walls, corridor walls and the stairwell.
+(
+	items: [
+		// ---- floor slab
+		// With the way down to the basement cut through it at the corridor's west end.
+		Wall(min: (-52.3, -1, -8.3),        max: ($STAIR_HOLE, 0, 8.3),        mat: "floor"),
+		Wall(min: ($STAIR_HOLE, -1, -8.3),  max: ($STAIR_TOP, 0, $(-CORR + PART)), mat: "floor"),
+		Wall(min: ($STAIR_HOLE, -1, $(CORR - PART)), max: ($STAIR_TOP, 0, 8.3),  mat: "floor"),
+		Wall(min: ($STAIR_TOP, -1, -8.3),   max: (-12.3, 0, 8.3),              mat: "floor"),
+
+		// ---- the wing's outer walls (north is mirrored about z = -8; west is turned)
+		Use(prefab: "wing_south_ground", at: (0, 0, $Z1)),
+		Use(prefab: "wing_north_ground", at: (0, 0, $Z0), mirror: Z),
+		Use(prefab: "wing_west_ground",  at: ($WX0, 0, 0), yaw: -90),
+
+		// ---- corridor walls (z = -1.3 .. -1.1 and 1.1 .. 1.3), split where the rooms are divided
+		// so each room gets its own surface. Doors 1.4 m wide; vents crawl-height holes.
+		// north side
+		HoledWall(along: X, u: ($WX0, $ROOM_SPLIT), w: ($(-CORR - PART), $(-CORR + PART)), y: (0, $H), mat: "wall_1", holes: [
+			(u: ($(DOOR_NW - HD), $(DOOR_NW + HD)), bottom: 0, top: $DOOR_H),   // door
+		]),
+		HoledWall(along: X, u: ($ROOM_SPLIT, $(SX1)), w: ($(-CORR - PART), $(-CORR + PART)), y: (0, $H), mat: "wall_2", holes: [
+			(u: ($(DOOR_NE - HD), $(DOOR_NE + HD)), bottom: 0, top: $DOOR_H),   // door
+			(u: ($(SMID - HD_STAIR), $(SMID + HD_STAIR)), bottom: 0, top: $DOOR_H),   // door
+		]),
+		// south side
+		HoledWall(along: X, u: ($WX0, $ROOM_SPLIT), w: ($(CORR - PART), $(CORR + PART)), y: (0, $H), mat: "wall_3", holes: [
+			(u: ($(DOOR_SW - HD), $(DOOR_SW + HD)), bottom: 0, top: $DOOR_H),   // door
+		]),
+		HoledWall(along: X, u: ($ROOM_SPLIT, $(SX1)), w: ($(CORR - PART), $(CORR + PART)), y: (0, $H), mat: "wall_4", holes: [
+			(u: ($(DOOR_SE - HD), $(DOOR_SE + HD)), bottom: 0, top: $DOOR_H),   // door
+		]),
+
+		// ---- room dividers and the lift shaft's walls
+		Use(prefab: "wing_core"),
+
+		// ---- the stairwell
+		Use(prefab: "stair_spine"),
+	],
+)

@@ -32,8 +32,8 @@ pub(super) fn light(mut b: &mut Builder) {
 	b.commands.spawn((
 		DirectionalLight {
 			// Moonlight: cool and dim, still with crisp shadows.
-			color: Color::srgb(0.68, 0.78, 1.0),
-			illuminance: 1_300.0,
+			color: crate::render::darkness::MOON_COLOR,
+			illuminance: crate::render::darkness::MOON_LUX,
 			shadows_enabled: true,
 			shadow_depth_bias: 0.02,
 			shadow_normal_bias: 1.0,
@@ -61,7 +61,7 @@ pub(super) fn light(mut b: &mut Builder) {
 		b.commands.spawn((
 			PointLight {
 				color: Color::srgb(0.62, 0.72, 1.0),
-				intensity: intensity * 0.05,
+				intensity: intensity * crate::render::darkness::WINDOW_BOUNCE,
 				range,
 				shadows_enabled: false,
 				..default()
@@ -140,13 +140,13 @@ pub(super) fn air(
 	// Air: patchy dust fog for the shafts, and dust motes
 	// ========================================================================
 	let density = images.add(tex::fog_density(48, 909));
-	b.commands.spawn((
+	if std::env::var("NOFOG").is_err() { b.commands.spawn((
 		FogVolume {
-			density_factor: 0.24,
+			density_factor: 0.12,
 			density_texture: Some(density),
 			scattering: 0.6,
 			absorption: 0.04,
-			scattering_asymmetry: 0.7,
+			scattering_asymmetry: 0.45,
 			light_tint: Color::srgb(0.7, 0.8, 1.0),
 			light_intensity: 1.0,
 			..default()
@@ -161,7 +161,7 @@ pub(super) fn air(
 			crate::maps::extension::LEVEL * crate::maps::extension::FLOORS as f32,
 			Z1 - Z0
 		))
-	));
+	)); }
 	let mote_m = mats.add(StandardMaterial {
 		base_color: Color::srgb(0.32, 0.29, 0.25),
 		alpha_mode: AlphaMode::Add,

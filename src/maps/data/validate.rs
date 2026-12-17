@@ -9,7 +9,7 @@ use super::{
 };
 
 /// Story actions a map may name (see `story_action` in build.rs).
-pub const STORY_ACTIONS: &[&str] = &["OpenShed", "TakeAxe", "TryDoor"];
+pub const STORY_ACTIONS: &[&str] = &["OpenShed", "TakeAxe", "TryDoor", "BackDoor"];
 /// Built-in textures a material may name.
 pub const TEXTURES: &[&str] = &["grid"];
 /// Most copies a `repeat` may make (a typo like 1e6 would hang the game).
@@ -217,6 +217,12 @@ impl Check<'_> {
 				}
 				self.mat(at, mat);
 			}
+			Item::SplitWall { min, max, neg, pos, .. } => {
+				self.v3(at, "min", *min);
+				self.v3(at, "max", *max);
+				self.mat(at, neg);
+				self.mat(at, pos);
+			}
 			Item::Slab { x, z, y, hole, mat } => {
 				self.range(at, "x", *x);
 				self.range(at, "z", *z);
@@ -249,6 +255,7 @@ impl Check<'_> {
 				shape,
 				at: p,
 				rot,
+				scale,
 				mat,
 				interact,
 				..
@@ -268,12 +275,35 @@ impl Check<'_> {
 						self.num(at, "shape", *r);
 						self.num(at, "shape", *h);
 					}
+					Shape::Prism(r, h, sides) => {
+						self.num(at, "shape", *r);
+						self.num(at, "shape", *h);
+						if *sides < 3 {
+							self.err(at, "field `shape`: a prism needs at least 3 sides".into());
+						}
+					}
+					Shape::Quad(w, h) => {
+						self.num(at, "shape", *w);
+						self.num(at, "shape", *h);
+					}
+					Shape::Disc(r, segments) => {
+						self.num(at, "shape", *r);
+						if *segments < 3 {
+							self.err(at, "field `shape`: a disc needs at least 3 segments".into());
+						}
+					}
+					Shape::Triangle(a, b, c) => {
+						for p in [a, b, c] {
+							self.v3(at, "shape", *p);
+						}
+					}
 					Shape::Gable { w, d, rise } => {
 						for v in [w, d, rise] {
 							self.num(at, "shape", *v);
 						}
 					}
 				}
+				self.v3(at, "scale", *scale);
 				self.mat(at, mat);
 				if let Some(i) = interact {
 					self.interact(at, i);
@@ -314,6 +344,57 @@ impl Check<'_> {
 					self.num(at, "collider", b.height);
 					self.num(at, "collider", b.half.0);
 					self.num(at, "collider", b.half.1);
+				}
+			}
+			Item::Text {
+				text,
+				at: p,
+				px,
+				depth,
+				mat,
+				skip,
+				tilt
+			} => {
+				self.v3(at, "at", *p);
+				self.num(at, "px", *px);
+				self.num(at, "depth", *depth);
+				if text.is_empty() {
+					self.err(at, "field `text` is empty".into());
+				}
+				let n = text.chars().count() as u32;
+				for i in skip.iter().chain(tilt.keys()) {
+					if *i >= n {
+						self.err(
+							at,
+							format!("field `skip`/`tilt`: letter {i} is past the end of {text:?}")
+						);
+					}
+				}
+				for d in tilt.values() {
+					self.num(at, "tilt", *d);
+				}
+				self.mat(at, mat);
+			}
+			Item::Part {
+				model,
+				at: p,
+				rot,
+				scale,
+				..
+			} => {
+				self.v3(at, "at", *p);
+				self.v3(at, "rot", *rot);
+				self.num(at, "scale", *scale);
+				if model.trim().is_empty() {
+					self.err(at, "field `model` is empty".into());
+				}
+			}
+			Item::Mark { tag, at: p, yaw, size } => {
+				self.v3(at, "at", *p);
+				self.v3(at, "size", *size);
+				self.num(at, "yaw", *yaw);
+				if tag.trim().is_empty() {
+					self.err(at, "field `tag` is empty".into());
 				}
 			}
 			Item::Point {
@@ -469,6 +550,22 @@ pub fn validate(
 			}
 			if let Some(e) = def.emissive {
 				c.v3(&at, "emissive", e);
+			}
+			if let Some(base) = &def.base {
+				if !c.host.contains(base) {
+					c.err(
+						&at,
+						format!(
+							"field `base`: {base:?} is not a material the game supplies (closest: {})",
+							{
+								let mut near: Vec<&str> = c.host.iter().map(String::as_str).collect();
+								near.sort_by_key(|n| edit_distance(n, base));
+								near.truncate(3);
+								near.join(", ")
+							}
+						)
+					);
+				}
 			}
 			if let Some(t) = &def.texture {
 				if !TEXTURES.contains(&t.as_str()) {

@@ -1,0 +1,11 @@
+// How worn the car park's concrete is: the numbers for the cracks, potholes and heaved chunks Rust
+// scatters over it (`car_park.ron` is the concrete itself). Distances in meters.
+(
+	cracks: 70,                    // long cracks start at 70 random spots, wander, and fork
+	crack_steps: (8, 30),          // each is 8 to 37 steps (0.25 to 0.6 m) long
+	crack_width: (0.015, 0.045),
+	potholes: 22,                  // ragged patches where the concrete is gone and soil shows
+	pothole_r: (0.3, 1.1),
+	chunks: 12,                    // slabs pushed up by roots
+	chunk_r: (0.2, 0.5),
+)

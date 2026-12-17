@@ -1,0 +1,29 @@
+// Faded road signs on their posts. All have gone pale, and one is bent.
+// (The road's centre line is a curve; positions below were read off it. At x = -6 the road is at z = -47.96.)
+(
+	materials: {
+		"sign_red":    (color: (0.36, 0.09, 0.08), rough: 0.55, metallic: 0.3, reflectance: 0.4),
+		"sign_white":  (color: (0.55, 0.54, 0.5),  rough: 0.55, metallic: 0.3, reflectance: 0.4),
+		"sign_yellow": (color: (0.5, 0.41, 0.12),  rough: 0.55, metallic: 0.3, reflectance: 0.4),
+		"sign_black":  (color: (0.03, 0.03, 0.03), rough: 0.55, metallic: 0.3, reflectance: 0.4),
+	},
+	items: [
+		// ---- A stop sign on the spur's west verge (spur x = -6): a 2.3 m post, an octagon of 0.74 m
+		//      (white rim, red face) and a white bar across it.
+		Rod(a: (-10.9, 0, -40.46), b: (-10.9, 2.3, -40.46), radius: 0.03, mat: "metal"),
+		Deco(shape: Prism(0.37, 0.02, 8), at: (-10.9, 2.2, -40.425), rot: (67.5, 90, 90), mat: "sign_white"),
+		Deco(shape: Prism(0.33, 0.02, 8), at: (-10.9, 2.2, -40.415), rot: (67.5, 90, 90), mat: "sign_red"),
+		Deco(shape: Cuboid((0.46, 0.08, 0.01)), at: (-10.9, 2.2, -40.402), mat: "sign_white"),
+		Invisible(min: (-11, 0, -40.56), max: (-10.8, 2, -40.36)),
+
+		// ---- A warning diamond on the far verge, on a bent post: the post leans 6.9 degrees to the east
+		//      (roll) and 2.8 degrees forward (pitch); the 0.62 m yellow square is turned 45 degrees on it.
+		Rod(a: (18, 0, -52.9643), b: (18.2511, 2.0823, -52.8593), radius: 0.03, mat: "metal"),
+		Deco(shape: Cuboid((0.62, 0.62, 0.015)), at: (18.2629, 2.18, -52.8244), rot: (2.8442, -0.3432, 38.116), mat: "sign_yellow"),
+		Deco(shape: Cuboid((0.07, 0.3, 0.017)), at: (18.2676, 2.2191, -52.8124), rot: (2.8442, -0.3432, -6.884), mat: "sign_black"),
+		Invisible(min: (17.9, 0, -53.0643), max: (18.1, 2, -52.8643)),
+
+		// ---- A speed sign knocked flat in the grass, a little askew.
+		Deco(shape: Cylinder(0.3, 0.015), at: (-52, -0.01, -43.2003), rot: (0, 0, 4.584), mat: "sign_white"),
+	],
+)

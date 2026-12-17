@@ -12,6 +12,7 @@ use bevy::{
 	render::render_resource::{Extent3d, TextureDimension, TextureFormat}
 };
 
+mod carpark;
 mod decals;
 mod graffiti;
 mod image;
@@ -19,6 +20,7 @@ mod noise;
 mod pbr;
 mod road;
 
+pub use carpark::*;
 pub use decals::*;
 pub use graffiti::*;
 pub use image::*;

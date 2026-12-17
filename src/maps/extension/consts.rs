@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use crate::world::Aabb;
 
 // Same frame as the hall (see abandoned.rs).
-pub(super) const X0: f32 = -12.0;
+pub const X0: f32 = -12.0;
 
 pub(super) const X1: f32 = 12.0;
 
@@ -13,7 +13,7 @@ pub(super) const Z0: f32 = -8.0;
 
 pub(super) const Z1: f32 = 8.0;
 
-pub(super) const T: f32 = 0.3;
+pub const T: f32 = 0.3;
 
 pub(super) const ROOF: f32 = 0.35;
 
@@ -40,17 +40,15 @@ pub const CORR: f32 = 1.2; // corridor half width
 
 pub const PART: f32 = 0.1; // partition half thickness
 
-pub(super) const DOOR_H: f32 = 2.5;
-
 // The lift shaft, in the south-east wing room: the only way from the ground floor
 // to the first (the ground-floor stairs are buried). Interior bounds.
-pub(super) const SH_X0: f32 = -15.0;
+pub const SH_X0: f32 = -15.0;
 
-pub(super) const SH_X1: f32 = X0 - T;
+pub const SH_X1: f32 = X0 - T;
 
-pub(super) const SH_Z0: f32 = CORR + PART;
+pub const SH_Z0: f32 = CORR + PART;
 
-pub(super) const SH_Z1: f32 = 3.9;
+pub const SH_Z1: f32 = 3.9;
 
 /// The landing doors' opening, along z, in the wall onto the main hall (east side).
 pub const SH_DOOR: (f32, f32) = (2.0, 3.2);
@@ -78,13 +76,11 @@ pub(super) const BY: f32 = -4.2;
 
 pub(super) const BC: f32 = -1.0;
 
-/// The stairs down run west from the ground-floor corridor: their head, their
-/// foot, and the west edge of the hole in the slab above them.
+/// The stairs down run west from the ground-floor corridor: their head and their
+/// foot (the hole in the slab above them is data).
 pub(super) const STAIR_TOP: f32 = -43.4;
 
 pub(super) const STAIR_FOOT: f32 = -50.4;
-
-pub(super) const STAIR_HOLE: f32 = -51.0;
 
 /// The basement's east wall: it only runs under the west half of the wing.
 pub(super) const BX1: f32 = -32.0;
@@ -174,4 +170,17 @@ pub(super) const ROOM_NAMES: [[&str; 5]; FLOORS] = [
 	],
 	// Top: what nobody wanted to see - the archive, laundry, the porter's room, the plant.
 	["Top floor", "Archive", "Laundry", "Staff quarters", "Plant room"]
+];
+
+/// The guard's patrol ring through each upper hall (x, z): it keeps well clear of the lift's
+/// doors in the west wall (`lift` tests that).
+pub const HALL_RING: [(f32, f32); 8] = [
+	(-10.5, 0.0),
+	(-8.0, -4.0),
+	(-1.0, -5.5),
+	(4.0, -4.0),
+	(8.5, 0.0),
+	(8.0, 6.2),
+	(-1.0, 6.4),
+	(-8.0, 5.5)
 ];

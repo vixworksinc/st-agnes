@@ -1,0 +1,348 @@
+// The wards, theatres and offices on the upper floors.
+[
+	(
+		id: "directors_memo_board",
+		kind: Memo,
+		title: "Director to the Board, 11 Jan",
+		surface: Desk,
+		at: ["Director's office", "Board room"],
+		pages: [(text: "MEMO - DIRECTOR TO THE BOARD\n11 January 1994\n\nThe Ward C programme is entering its final phase. Subjects 4 through 8 have shown the response I predicted: they no longer perceive the walls of the room as walls.\n\nI request that no visits be approved and that the night staff be kept on short contracts. The less they remember the better.\n\n- V.")],
+		thought: Some("He talked about them as subjects.")
+	),
+	(
+		id: "mkultra_lab_notes",
+		kind: Book,
+		title: "Laboratory notebook, Dr V",
+		surface: Desk,
+		at: ["Director's office", "MKULTRA room", "Consulting room"],
+		pages: [
+			(text: "NOTEBOOK I - sub-basement trials\n\nThe hypothesis is simple. Space is a habit. Fatigue, sedation and a particular tone at 17 Hz loosen the habit. The subject stops expecting the walls to be where they are.\n\nOn the fourth night subject 2 walked through the north wall of Treatment Room 3 and was gone eleven minutes. He returned with yellow dust on his shoes."),
+			(text: "NOTEBOOK I (cont.)\n\nHe could not describe it except as 'the same room, again and again, and the lights humming'. He asked why the carpet was damp.\n\nSubject 2 has asked to go back. I have refused. I will not refuse for long.", image: Some("yellow_hall"), layout: ImageBelow),
+			(text: "NOTEBOOK II\n\nSix subjects have now entered and returned. Two have not returned. I have done what any scientist would do: I have stopped looking for them and started looking at the door.\n\nThe door appears where the structure is weakest. At St. Agnes that is the east service door, which is not a door in the original plans."),
+			(text: "NOTEBOOK II (cont.)\n\nThe porter has begun hearing it. He says it knocks. He is a simple man; I have told him it is the pipes.\n\nI am going to go through myself. I am going to leave a record here for whoever comes after, in case what returns is not what went in.\n\n  V.", image: Some("door_yellow"), layout: ImageBelow),
+		],
+		clue: Some("hale_letter"),
+		thought: Some("The east service door isn't in the original plans.")
+	),
+	(
+		id: "hale_letter",
+		kind: Letter,
+		title: "Letter, never posted",
+		surface: Desk,
+		at: ["Recovery ward", "Ward D", "Psychiatric ward"],
+		pages: [(text: "Mum,\n\nthere is a nurse here, Kath, who is nice to me. She says if I keep quiet and sleep they will let me home. They have not.\n\nI found the door in my room. It is only there if you do not look at it. I opened it once. The other side is yellow and there are a lot of rooms and it hums. I shut it quickly.\n\nSam")],
+		thought: Some("Sam found the door and shut it. Smart.")
+	),
+	(
+		id: "nurse_marg_diary",
+		kind: Diary,
+		title: "Marg's diary, torn page",
+		surface: Floor,
+		at: ["Nurses' station", "Staff quarters", "Ward B"],
+		pages: [(text: "Weds.\n\nKath didn't come in. Her coat is on the peg. Her tea is on the desk and it's still warm.\n\nThursday.\n\nI went down to the east passage to look for her because I thought I heard her. There's a door there that wasn't there at Christmas. I put my hand on it and I could hear a fluorescent tube buzzing on the other side and I could hear Kath, singing, in the next room, and the next.\n\nI did not go through. I'm leaving tomorrow.")],
+		thought: Some("Marg heard Kath singing, in room after room.")
+	),
+	(
+		id: "ward_c_transfer_list",
+		kind: Chart,
+		title: "C Ward transfer list",
+		surface: Desk,
+		at: ["Ward C", "Nurses' station"],
+		pages: [(text: "C-WARD TRANSFERS - FINAL\n\nOKAFOR, J.   (transferred 21 Jan)   destination: --\nPRICE, M.    (transferred 25 Jan)   destination: --\nWHITLOW, A.  (transferred 10 Feb)   destination: --\nHALE, S.     (transferred 14 Mar)   destination: top floor, bed 1\nDALE, R.     (returned to Ward B)\n\nA note in the margin: 'There is no destination. There is only the door.'")],
+		clue: Some("hale_letter")
+	),
+	(
+		id: "theatre_list",
+		kind: Chart,
+		title: "Theatre list, cancelled",
+		surface: Desk,
+		at: ["Operating theatre", "Surgery floor"],
+		pages: [(text: "THEATRE 2 - THE LIST\n\n08:00  cancelled\n09:30  cancelled\n11:00  cancelled\n\nAll elective theatre sessions are suspended. The theatre is to be locked. The theatre light is NOT to be left on, whatever the circumstance. It does not need to be.\n\n(the lamp over the table has been on for three weeks without being switched on)", image: Some("operating_light"), layout: ImageBelow)],
+		thought: Some("A light that stays on by itself.")
+	),
+	(
+		id: "xray_ribcage",
+		kind: Xray,
+		title: "Chest X-ray, 1993",
+		surface: Wall,
+		at: ["X-ray room"],
+		glow: true,
+		pages: [(text: "FILM 22/93.  Chest PA.\nAnnotated in red: 'There is a tiny, bright thing under the sternum on all eight films. It is the same shape on all eight. It is not metal. It is not bone. I held it up to the lamp and it was a key.'", image: Some("xray_ribcage"), layout: ImageFull)],
+		thought: Some("A key. Inside a chest.")
+	),
+	(
+		id: "xray_sleeve_note",
+		kind: Note,
+		title: "X-ray sleeve",
+		surface: Floor,
+		at: ["X-ray room", "Treatment room"],
+		pages: [(text: "SAME AS THE OTHERS.\nASK HIM WHY.\n\nI did. He said: 'Because the door needs a key and a key needs a lock and a lock needs a person.'")],
+		thought: Some("A lock needs a person. Oh no.")
+	),
+	(
+		id: "chapel_hymn_sheet",
+		kind: Paper,
+		title: "Hymn sheet",
+		surface: Floor,
+		at: ["Chapel"],
+		pages: [(text: "HYMN 441\n\nThe night is dark and I am far from home\nLead Thou me on\n\n(pencilled below, in a child's hand)\nthe man with the torch goes round and round and he never comes in")],
+		thought: Some("The man with the torch. That's Rowe.")
+	),
+	(
+		id: "chapel_confession",
+		kind: Letter,
+		title: "Unsent confession",
+		surface: Desk,
+		at: ["Chapel", "Matron's office"],
+		pages: [(text: "Father,\n\nI have signed the sheets for eight patients and I know where seven of them are not.\n\nI helped to carry the eighth to the stairs. He was awake, and he said thank you.\n\nI do not think I can take Communion.\n\n- a nurse")],
+		thought: Some("'He said thank you.' God.")
+	),
+	(
+		id: "padded_cell_scratch",
+		kind: Paper,
+		title: "Page scratched with a nail",
+		surface: Floor,
+		at: ["Padded cells", "Isolation ward", "Psychiatric ward"],
+		pages: [(text: "1 2 3 4 5 6 7 8 9 1 2 3 4 5 6\n\nstop the count\nthere is always one more stair than there ought to be\nthere is always one more room than there ought to be\n\ndon't count the doors")],
+		thought: Some("'Don't count the doors.' Too late.")
+	),
+	(
+		id: "psych_session",
+		kind: Report,
+		title: "Session transcript 14",
+		surface: Desk,
+		at: ["Session room", "Psychiatric unit", "Consulting room"],
+		pages: [(text: "SESSION 14 - WHITLOW, A.\n\nDR: What do you see?\nPT: A long yellow room. It goes on.\nDR: Are you in it?\nPT: I'm in all of them. The one before and the one after.\nDR: Is there anybody there?\nPT: A man in a uniform. He's counting. He's counting the wrong way.\nDR: Which way?\nPT: Up.")],
+		thought: Some("A man in a uniform, counting up.")
+	),
+	(
+		id: "maternity_register",
+		kind: Chart,
+		title: "Birth register, last page",
+		surface: Desk,
+		at: ["Maternity unit", "Maternity ward", "Delivery room", "Nursery"],
+		pages: [(text: "BIRTH REGISTER - 1993\n\nBorn alive: 41\nTransferred to special care: 3\nTransferred to the Director's care: 3\n\nThe last three have not been named. The mothers were told 'all well' and discharged the same day. One mother came back each evening for a week and stood in the car park and looked up.")],
+		thought: Some("The mothers who stood in the car park.")
+	),
+	(
+		id: "nursery_mobile_note",
+		kind: Paper,
+		title: "Card on a cot",
+		surface: Desk,
+		at: ["Nursery", "Special care baby unit"],
+		pages: [(text: "Baby Doe 3\n\nDoes not cry.\nDoes not sleep.\nWatches the corner of the ceiling where there is no lamp and smiles.\n\n(someone has written under it, much later, in different ink:)\nthe corner is where the door comes from")],
+		thought: Some("A baby watching the corner.")
+	),
+	(
+		id: "storage_inventory",
+		kind: Report,
+		title: "Stores inventory",
+		surface: Floor,
+		at: ["Boiler room", "Linen store", "Laundry", "any"],
+		pages: [(text: "STORES - ANNUAL\nBed linen (sets):  412\nWheelchairs:  18   (-1, found)\nStretchers:  9\nKeys, master:  1   (-1; missing since Jan)\nKeys, assorted: 61  (+1; this one is not ours, it is cast in a metal we cannot identify and it is warm)")],
+		thought: Some("A warm key. Like the one in the X-ray.")
+	),
+	(
+		id: "stair_graffiti_note",
+		kind: Note,
+		title: "Stairwell note",
+		surface: Wall,
+		at: ["upper"],
+		pages: [(text: "DO NOT TAKE THE LIFT.\nDO NOT TAKE THE STAIRS DOWN PAST THE GROUND FLOOR.\nIf you reach the bottom and there is another flight, go back UP.\nThere is always another flight.")],
+		thought: Some("Another flight, always.")
+	),
+	(
+		id: "recovery_poster",
+		kind: Poster,
+		title: "Recovery ward poster",
+		surface: Wall,
+		at: ["Recovery ward", "Ward D", "Ward B"],
+		pages: [(text: "YOU ARE GETTING BETTER\n\nRest. Eat. Sleep.\nDo not speak to the night staff.\nDo not follow the night staff.\nIf you wake at 3 am and your door is open, close it.\nIf you wake at 3 am and your door is not there, call a nurse.")],
+		thought: Some("Posters like this shouldn't exist.")
+	),
+	(
+		id: "matron_complaint",
+		kind: Memo,
+		title: "Matron's complaint",
+		surface: Desk,
+		at: ["Matron's office", "Administration", "Medical records"],
+		pages: [(text: "To the Director.\n\nI have counted the beds three times and the number on the ward is not the number on the list. I have counted the rooms on the plan three times and the number on the floor is not the number on the plan.\n\nI will not be counting again. I resign. I will be gone by Monday. Please do not send anyone after me.\n\n- Matron")],
+		thought: Some("She stopped counting.")
+	),
+	(
+		id: "day_room_crossword",
+		kind: Magazine,
+		title: "Weekly Puzzler, May 1993",
+		surface: Floor,
+		at: ["Day room", "Waiting hall", "Dormitory"],
+		pages: [
+			(text: "THE WEEKLY PUZZLER\n\nCROSSWORD NO. 2186\n\n1 across: A way out (4)\n3 down: Where the lost are kept (5)\n7 across: What follows you down the hall (6)\n\n(someone has filled it in in ink: DOOR, ROOMS, STEPS)"),
+			(text: "HOROSCOPES\n\nScorpio: A familiar voice will call you in the night. Do not answer.\nAquarius: A door will open where there is no wall. Think twice.\n\nAdvertisement: Is YOUR home too quiet? Buy a wireless today!", image: Some("corridor"), layout: ImageBelow)
+		],
+		thought: None
+	),
+	(
+		id: "day_room_tv_guide",
+		kind: Paper,
+		title: "TV listings",
+		surface: Floor,
+		at: ["Day room", "Waiting hall"],
+		pages: [(text: "THURSDAY\n7:00  News\n8:00  Tomorrow's World\n9:00  A film (the man in the yellow room)\n10:00 News\n3:07  ..\n\n(there is no 3:07 on a TV guide)")],
+		thought: Some("There is no 3:07 on a TV guide.")
+	),
+	(
+		id: "records_index",
+		kind: Chart,
+		title: "Records index card",
+		surface: Desk,
+		at: ["Records room", "Archive", "Medical records"],
+		pages: [(text: "RECORDS - C-WARD FILES\n\nMoved to cabinets, upper floors, per Dr V:\n1  top floor\n2  top floor (rusted shut)\n3, 4  second floor\n5, 6  third\n\nFile 6 is the only one that has the whole truth in it. It is also the only one that is heavy.")],
+		thought: Some("File 6 is the heavy one.")
+	),
+	(
+		id: "records_missing_poster",
+		kind: Poster,
+		title: "Missing: S. Hale",
+		surface: Wall,
+		at: ["Records room", "Reception", "Main hall"],
+		pages: [(text: "MISSING\n\nSAMUEL HALE, 19\nLast seen: St. Agnes General, Mar 1994\nHeight 5'10\", dark hair, grey eyes\n\nIf you have seen him, please contact his mother.\nIf you have seen him recently, please contact her sooner.\n\nSYLVIA HALE", image: Some("portrait_child"), layout: ImageBelow)],
+		thought: Some("Sam. The one who found the door.")
+	),
+	(
+		id: "wanted_poster_rowe",
+		kind: Poster,
+		title: "Police notice",
+		surface: Wall,
+		at: ["Security office", "Entrance", "outside:front"],
+		pages: [(text: "POLICE NOTICE\n\nTHIS PROPERTY IS UNDER INVESTIGATION\nUnauthorised entry is an offence. All persons found on the premises will be detained and questioned.\n\nA reward is offered for information on the whereabouts of J. ROWE, night porter, last seen 14 March 1994.", image: Some("guard_back"), layout: ImageBelow)],
+		thought: Some("Rowe's wanted. And he's still here.")
+	),
+	(
+		id: "lift_maintenance",
+		kind: Report,
+		title: "Lift maintenance sheet",
+		surface: Desk,
+		at: ["Boiler room", "Administration", "Operating theatre"],
+		pages: [(text: "LIFT 1 - ENGINEER'S REPORT\n\nCable: sound. Brakes: sound. Car: sound. Shaft depth: measured 21 m. Measured again: 34 m. Measured again with a weight: 'not found'.\n\nI have disconnected the supply and bolted the top hatch. If anyone is in the car they are not our concern.", image: Some("lift_shaft"), layout: ImageBelow)],
+		thought: Some("The shaft is longer each time it's measured.")
+	),
+	(
+		id: "stair_photo",
+		kind: Polaroid,
+		title: "Polaroid: the stairs",
+		surface: Desk,
+		at: ["upper"],
+		glow: false,
+		pages: [(text: "On the back: 'Took this at 2:40. It was one flight. I turned round. It's the same flight but it goes down further than it did.'", image: Some("stairs_down"), layout: ImageFull)],
+		thought: Some("The same flight, but longer.")
+	),
+	(
+		id: "hands_polaroid",
+		kind: Polaroid,
+		title: "Polaroid: the wall",
+		surface: Floor,
+		at: ["Isolation ward", "Padded cells", "Ward C"],
+		pages: [(text: "On the back: 'Found these in the isolation room. Not paint. Not ours.'", image: Some("hands_wall"), layout: ImageFull)],
+		thought: None
+	),
+	(
+		id: "figure_door_photo",
+		kind: Photo,
+		title: "Photograph: a figure in a doorway",
+		surface: Desk,
+		at: ["Ward C", "Nurses' station", "Day room"],
+		pages: [(text: "A security photograph, 3 am. The corridor lights are off and the doorway is full of someone too tall for it. Beneath: 'Who let him up?'", image: Some("doorway_figure"), layout: ImageFull)],
+		thought: Some("Too tall for the doorway.")
+	),
+	(
+		id: "woods_photo",
+		kind: Photo,
+		title: "Photograph: the tree line",
+		surface: Desk,
+		at: ["Board room", "Director's office", "Matron's office"],
+		pages: [(text: "Taken from the Director's window at dusk. On the back: 'They don't go in the building. They stand at the trees and look at the lit window. I counted eleven. I did not count the twelfth.'", image: Some("woods_figure"), layout: ImageFull)],
+		thought: Some("Eleven, and a twelfth.")
+	),
+	(
+		id: "building_exterior_photo",
+		kind: Photo,
+		title: "Photograph: the top window",
+		surface: Wall,
+		at: ["Director's office", "Administration", "Staff quarters"],
+		pages: [(text: "St. Agnes from the road, March 1994. A light in one window on the top floor. Every other window is dark. On the back: 'Sam's room. Please. Someone go up.'", image: Some("exterior_light"), layout: ImageFull)],
+		thought: Some("The light in the top window. His room.")
+	),
+	(
+		id: "child_drawing_day",
+		kind: Paper,
+		title: "Child's drawing",
+		surface: Wall,
+		at: ["Day room", "Nursery", "Waiting hall"],
+		pages: [(text: "MY GRANDAD'S HOSPITAL\n\n(a crayon building with every window black, and a small man with a torch walking round it)", image: Some("crayon_hospital"), layout: ImageFull)],
+		thought: Some("The little man with the torch.")
+	),
+	(
+		id: "child_drawing_horns",
+		kind: Paper,
+		title: "Child's drawing: the tall man",
+		surface: Floor,
+		at: ["Nursery", "Day room", "Special care baby unit", "Psychiatric unit"],
+		pages: [(text: "(on the back, in pencil) \"This is the man who stands in the corner at night. He has horns. He says if I am quiet he won't take me through the door.\"", image: Some("crayon_horns"), layout: ImageFull)],
+		thought: Some("Horns. A child drew that.")
+	),
+	(
+		id: "storybook_picture",
+		kind: Book,
+		title: "The Little Lamp (picture book)",
+		surface: Floor,
+		at: ["Nursery", "Day room", "Special care baby unit", "Dormitory"],
+		pages: [
+			(text: "THE LITTLE LAMP\n\nOnce there was a little lamp that lived at the top of a very tall house."),
+			(text: "Every night the lamp stayed on, so that the people in the house would know where the stairs were.", image: Some("stairs_down"), layout: ImageBelow),
+			(text: "But the lamp grew tired, because the house was bigger than anyone knew, and went on, and on."),
+			(text: "One night, a little boy came up the stairs to ask the lamp the way out.\n\nThe lamp said:\n\n'The way out is the way you came.'", image: Some("crayon_hospital"), layout: ImageBelow),
+			(text: "But when the little boy turned round, the stairs had gone, and the house was yellow, and humming.\n\nTHE END\n\n(pencilled on the back cover: don't read the last page to anyone)")
+		],
+		thought: Some("A children's book with a last page you shouldn't read aloud.")
+	),
+	(
+		id: "medical_text",
+		kind: Book,
+		title: "A Textbook of Neuro-Spatial Disorders",
+		surface: Desk,
+		at: ["Medical records", "Consulting room", "Director's office", "Records room"],
+		pages: [
+			(text: "NEURO-SPATIAL DISORDERS\nChapter 9: The Persistent Corridor\n\nPatients under fatigue, sedation and certain sustained tones have reported a recurring delusion: an interior of identical rooms, yellow, lit by buzzing tubes, with damp carpet and no windows."),
+			(text: "The delusion is remarkably consistent across subjects who have never met. The descriptions agree on wallpaper pattern, smell (old, wet) and a low hum. Some report a sense of being counted.\n\nThe author's footnote: 'Consistency across independent reports is, in any other discipline, called evidence.'"),
+			(text: "Treatment: none recommended. Patients should not be encouraged to describe the rooms, as description appears to strengthen them.\n\nFurther reading: V., 'The Weakest Wall' (unpublished; confiscated).", image: Some("yellow_hall"), layout: ImageBelow),
+		],
+		thought: Some("Description strengthens them. Better stop thinking about it.")
+	),
+	(
+		id: "ledger_book",
+		kind: Book,
+		title: "Cash ledger",
+		surface: Desk,
+		at: ["Administration", "Board room", "Director's office"],
+		pages: [
+			(text: "ST. AGNES - PAYMENTS\n\nPorter (J. Rowe), weekly, cash:  \u{a3}210\nCleaner (Maureen), weekly, cash:  \u{a3}95\nDelivery (service door, nights):  \u{a3}400\n\nAll other payments cease on closure.", image: Some("ledger_rows"), layout: ImageBelow),
+			(text: "ENTRIES AFTER CLOSURE\n\n1994  Porter, as above.\n1995  Porter, as above.\n...\n2019  Porter, as above.\n\nThe handwriting has not changed in 25 years. The ink is still wet."),
+			(text: "LAST ENTRY\n\nTo be paid: one night's work to whoever comes after.\nBy: the Board.\nFor: keeping the doors shut. Keeping the files safe. Keeping the others out.\n\nSigned: V.")
+		],
+		thought: Some("Twenty-five years of cash, ink still wet.")
+	),
+	(
+		id: "missing_file_book",
+		kind: Book,
+		title: "Missing person file: S. Hale",
+		surface: Desk,
+		at: ["Security office", "Records room", "Director's office"],
+		pages: [
+			(text: "MISSING PERSON FILE - HALE, SAMUEL\n\nOpened: 20 March 1994\nBy: Constable D. Reeve\n\nLast known location: St. Agnes General, top floor. No forced entry. No exit recorded. Mother reports a light in the window every night.", image: Some("portrait_child"), layout: ImageBelow),
+			(text: "INTERVIEW WITH J. ROWE (night porter)\n\nQ: Did you see him leave?\nA: Nobody leaves.\nQ: Did anyone enter after 14 March?\nA: Not through a door.\nQ: Mr Rowe, where were you when the boy disappeared?\nA: Round the back."),
+			(text: "CONSTABLE'S NOTE\n\nWent back alone, nights of the 2nd and 3rd April. The east service door has been sealed with a plate. Something is knocking on it from inside the building. Three knocks, a pause, three knocks.\n\nI have asked to be taken off this case."),
+			(text: "NOTE ADDED, YEARS LATER\n\nAny officer called to St. Agnes: the guard will report an intruder. DO NOT follow the intruder through the back. Pull your men out. We have lost three constables. They are walking around in there somewhere.", image: Some("police_lights"), layout: ImageBelow)
+		],
+		thought: Some("The police have lost three constables in there.")
+	),
+]

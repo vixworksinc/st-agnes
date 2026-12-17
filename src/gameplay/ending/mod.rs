@@ -33,7 +33,8 @@ pub use debug::falldeath_test;
 use debug::test;
 use fall::fall;
 use logic::{beat, black, look_from, smooth, Script};
-use scene::{broken_roof, flash, police};
+use scene::{broken_roof, flash};
+pub use scene::police;
 
 pub struct EndingPlugin;
 

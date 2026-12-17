@@ -272,6 +272,7 @@ pub(super) fn objective_ui(
 	detection: Res<Detection>,
 	controls: Res<Controls>,
 	power: Res<crate::power::PowerState>,
+	eg: Res<crate::endgame::Endgame>,
 	mut text: Query<&mut Text, (With<ObjectiveText>, Without<ObjectiveDetail>)>,
 	mut detail: Query<&mut Text, (With<ObjectiveDetail>, Without<ObjectiveText>)>,
 	mut panel: Query<&mut Visibility, (With<ObjectivePanel>, Without<DetectBar>)>,
@@ -344,8 +345,14 @@ pub(super) fn objective_ui(
 			"Look around the back of the building.".to_string()
 		)
 	};
+	// The endgame has its own goals: the police, the back door, the backrooms, the morning.
+	let (goal, mut more) = match crate::endgame::logic::objective(eg.phase, eg.since) {
+		Some(o) => o,
+		None if eg.phase == crate::endgame::Phase::Dawn => ("It's morning.".to_string(), String::new()),
+		None => (goal, more)
+	};
 	// The building's dead: how many of the power boxes you've brought back.
-	if story.been_inside && !archives.all_done() && power.total() > 0 {
+	if eg.phase == crate::endgame::Phase::Free && story.been_inside && !archives.all_done() && power.total() > 0 {
 		more = format!("{more}\nPower restored: {} / {}", power.count(), power.total());
 	}
 	if let Ok(mut tt) = text.single_mut() {

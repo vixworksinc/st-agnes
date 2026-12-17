@@ -1,0 +1,66 @@
+// The numbers the upper floors, the west wing and the stairwell are built from, in meters.
+// Every file of the extension starts with `//@from consts.ron` (path relative to it) and
+// then writes `$NAME`, or `$(NAME * 2 + 0.5)` for a sum. The same values live in
+// src/maps/extension/consts.rs for the code that places signs, vents and guards.
+//
+// Frame: the main hall is x -12..12, z -8..8. The wing runs west from it to x = -52.
+// Each floor's file is written with y = 0 at the top of its own floor slab and is
+// placed by extension.ron at y = floor * LEVEL.
+()
+
+// ---- the storeys
+//@const LEVEL      = 4.95        // floor to floor
+//@const ROOF       = 0.35        // thickness of a floor slab
+//@const H          = LEVEL - ROOF // clear height of a storey (slab top to the slab above)
+
+// ---- the main hall's block (x -12..12, z -8..8), walls this thick on the outside
+//@const X0         = -12
+//@const X1         = 12
+//@const Z0         = -8
+//@const Z1         = 8
+//@const T          = 0.3
+
+// ---- the wing: a corridor with big rooms either side
+//@const WX0        = -52         // west end (inside face)
+//@const CORR       = 1.2         // corridor half width
+//@const PART       = 0.1         // partition half thickness
+//@const DOOR_H     = 2.5         // door height
+//@const ROOM_SPLIT = -32         // the divider between the two rooms on each side
+//@const HD         = 0.7         // half width of a room door (1.4 m)
+//@const HD_STAIR   = 0.8         // half width of the stairwell door (1.6 m)
+//@const DOOR_NW    = -42         // the doors off the corridor: centre x of each room's
+//@const DOOR_NE    = -25
+//@const DOOR_SW    = -42
+//@const DOOR_SE    = -22
+//@const VENT_HW    = 0.45        // a crawl-in vent in a corridor wall: half width ...
+//@const VENT_H     = 0.72        // ... and height
+
+// ---- windows
+//@const BAY        = 4           // a facade is a row of 4 m bays
+//@const WINDOW     = 2           // each with a 2 m wide window in the middle
+//@const SILL       = 1.0         // upper floors: window from 1.0 ...
+//@const HEAD       = 3.4         // ... to 3.4
+//@const SILL_G     = 0.95        // ground floor
+//@const HEAD_G     = 3.3
+//@const SKIN       = 0.02        // inner plaster skin on the facade walls
+
+// ---- the stairwell: north side of the wing's east end
+//@const SX0        = -18.3       // west wall
+//@const SX1        = X0 - T      // east wall
+//@const SMID       = -15.3       // spine wall between the two flights
+//@const STRIP      = -2.4        // south edge of the flights, and of the hole in each floor
+//@const FLIGHT_END = -6.4        // north end of the flights, beneath the half landing
+//@const STEPS      = 12          // steps per flight
+//@const RISE       = LEVEL / 2 / STEPS
+//@const RUN        = (STRIP - FLIGHT_END) / STEPS
+//@const WAIST      = 0.24        // thickness of the concrete under the treads
+
+// ---- the lift shaft: south-east room of the wing
+//@const SH_X0      = -15
+//@const SH_X1      = X0 - T
+//@const SH_Z0      = CORR + PART
+//@const SH_Z1      = 3.9
+
+// ---- the stairs down to the basement (ground floor corridor, west end)
+//@const STAIR_HOLE = -51
+//@const STAIR_TOP  = -43.4

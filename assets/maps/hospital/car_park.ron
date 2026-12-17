@@ -1,0 +1,14 @@
+// The car park's concrete and its painted lines. Rust cracks the concrete afterwards (`carpark.rs`).
+//
+// The lot: x -44 .. 24, z -34 .. -9 (matches `hospital::LOT`).
+(
+	items: [
+		// One old pour over the whole lot: 68 by 25 m, 3 cm thick, its top 1 cm above the ground. The asphalt sheet lies 1 cm above it; the pour shows (dark) only where the sheet's edge crumbles.
+		Piece(at: (-10, -0.005, -21.5), size: (68, 0.03, 25), mat: "soil"),
+
+		// The bay lines, numbers, disabled bays, arrows and the ambulance hatching (six stripes 0.9 m apart from
+		// x = 6, turned 34.4 degrees) are painted into the asphalt texture instead, so nothing lies coplanar
+		// on the surface: see `render/textures/carpark.rs` (layout constants at its top) and `hospital/carpark_dress.rs`
+		// (kerbs, wheel stops, booth, barrier, signs, litter). The pour stays underneath as the lot's collider-free base.
+	],
+)

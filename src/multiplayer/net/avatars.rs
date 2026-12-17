@@ -21,44 +21,37 @@ pub(super) fn avatars(
 	bodies: Query<Entity, With<RemoteBody>>,
 	mut tf: Query<&mut Transform>,
 	mut vis: Query<&mut Visibility>,
-	mut cloth: Local<Option<Handle<StandardMaterial>>>
+	colliders: Option<Res<crate::world::Colliders>>
 ) {
 	let dt = time.delta_secs().min(0.05);
-	let cloth = cloth
-		.get_or_insert_with(|| {
-			mats.add(StandardMaterial {
-				base_color: Color::srgb(0.09, 0.09, 0.1),
-				perceptual_roughness: 0.9,
-				..default()
-			})
-		})
-		.clone();
+	let boxes = colliders.as_deref().map(|c| c.0.as_slice()).unwrap_or(&[]);
 	for x in net.remotes.iter_mut() {
-		// (Re)spawn the body: first sight, or after a restart cleared the world.
-		if x.body.first().is_none_or(|(_, e)| alive.get(*e).is_err()) {
-			x.body = crate::body::part_meshes(&mut meshes)
-				.into_iter()
-				.map(|(part, mesh)| {
-					(
-						part,
-						commands
-							.spawn((
-								RemoteBody,
-								Mesh3d(mesh),
-								MeshMaterial3d(cloth.clone()),
-								Transform::default(),
-								RenderLayers::layer(0)
-							))
-							.id()
-					)
-				})
-				.collect();
+		// (Re)spawn the body: first sight, after a restart cleared the world, or
+		// when they changed how they look.
+		let app = x.look.clone().unwrap_or_default();
+		let lost = x.body.first().is_none_or(|(_, e)| alive.get(*e).is_err());
+		let changed = x.look.is_some() && x.built != x.look;
+		if lost || changed {
+			if !lost {
+				for (_, e) in &x.body {
+					commands.entity(*e).despawn();
+				}
+				if let Some(t) = x.torch.take() {
+					commands.entity(t).despawn();
+				}
+			}
+			x.body =
+				crate::customize::spawn_figure(&mut commands, &mut meshes, &mut mats, &app, RenderLayers::layer(0));
+			for (_, e) in &x.body {
+				commands.entity(*e).insert(RemoteBody);
+			}
+			x.built = x.look.clone();
 			x.torch = Some(
 				commands
 					.spawn((
 						RemoteBody,
 						SpotLight {
-							color: Color::srgb(1.0, 0.92, 0.8),
+							color: Color::srgb(app.gear.beam[0], app.gear.beam[1], app.gear.beam[2]),
 							intensity: 300_000.0,
 							range: 26.0,
 							outer_angle: 0.38,
@@ -86,7 +79,14 @@ pub(super) fn avatars(
 			sprinting: s.sprinting,
 			bob_time:  s.bob
 		};
-		let mut parts = crate::body::solve(&cam, &p, &mut x.gait, dt);
+		let ground = crate::body::ground_under(boxes, s.pos.y);
+		let rig = crate::body::Rig {
+			dims:      crate::customize::skeleton::Dims::from(&app),
+			ground:    &ground,
+			head_look: None,
+			off_hand:  None
+		};
+		let mut parts = crate::body::solve_with(&cam, &p, &mut x.gait, dt, &rig);
 		// Dead: on their back on the floor where they went down, for good.
 		if s.caught {
 			let right = Quat::from_rotation_y(s.yaw) * Vec3::X;

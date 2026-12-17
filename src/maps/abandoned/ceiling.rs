@@ -7,14 +7,14 @@ use bevy::prelude::*;
 use super::{
 	effects::Floating,
 	logic::{
-		grid_counts, in_collapse, COLLAPSE, COLLAPSE_R, DROP, FIXTURES, FLOOD_FLOOR, FLOOD_WATER, H, HOLE_MAX,
-		HOLE_MIN, TD, TW, X0, X1, Z0, Z1
+		grid_counts, in_collapse, COLLAPSE, COLLAPSE_R, DROP, FIXTURES, FLOOD_FLOOR, FLOOD_WATER, TD, TW, X0, X1, Z0,
+		Z1
 	},
 	materials::Scene
 };
 use crate::{
 	textures::{self as tex, Rng},
-	world::{Builder, Mat}
+	world::Builder
 };
 
 /// The drop ceiling: tiles, missing, sagging or hanging. Returns the spots where tiles fell.
@@ -148,22 +148,14 @@ pub(super) fn ceiling_rails(
 	}
 }
 
-/// Fallen tiles on the floor and the light fixtures.
+/// Fallen tiles on the floor.
 pub(super) fn ceiling_fallen(
 	b: &mut Builder,
 	rng: &mut Rng,
 	scene: &Scene,
 	fallen_tiles: Vec<(f32, f32)>
 ) {
-	let Scene {
-		grid_m,
-		galv_m,
-		diffuser_m,
-		tile_ms,
-		tile_mesh,
-		..
-	} = scene;
-	let fixtures = FIXTURES;
+	let Scene { tile_ms, tile_mesh, .. } = scene;
 	// Fallen tiles on the floor, mostly broken.
 	for (cx, cz) in fallen_tiles {
 		let floor_y = if cx > 5.0 && cz < -1.0 { FLOOD_FLOOR } else { 0.0 };
@@ -195,100 +187,17 @@ pub(super) fn ceiling_fallen(
 			}
 		}
 	}
-	// Light fixtures: one fine, one hanging on a single chain, one fallen.
-	for (i, f) in fixtures.iter().enumerate() {
-		let c = Vec3::new(f.x, DROP + 0.05, f.y);
-		let (center, rot) = match i {
-			1 => {
-				let rot = Quat::from_rotation_x(0.9) * Quat::from_rotation_z(0.15);
-				let hang = Vec3::new(f.x, DROP, f.y - 0.55);
-				b.rod(Vec3::new(f.x, H, f.y - 0.55), hang, 0.004, &galv_m);
-				(hang + rot * Vec3::new(0.0, 0.0, 0.6), rot)
-			}
-			4 => (
-				Vec3::new(f.x + 0.4, 0.07, f.y + 0.6),
-				Quat::from_rotation_y(0.6) * Quat::from_rotation_z(0.25)
-			),
-			_ => (c, Quat::IDENTITY)
-		};
-		b.piece(
-			center,
-			Vec3::new(0.6, 0.1, 1.2),
-			rot,
-			&Mat {
-				handle: grid_m.clone(),
-				tile:   1.0
-			},
-			Vec3::ZERO
-		);
-		b.deco(
-			Cuboid::new(0.54, 0.01, 1.14).into(),
-			&diffuser_m,
-			Transform::from_translation(center + rot * Vec3::new(0.0, -0.05, 0.0)).with_rotation(rot)
-		);
-	}
+	// The light fixtures are ceiling.ron.
 }
 
-/// Ducts, pipes and cables above the grid, and the burst pipe in the back room.
+/// Cables hanging above the grid.
 pub(super) fn ceiling_ducts(
 	b: &mut Builder,
 	rng: &mut Rng,
 	scene: &Scene
 ) {
-	let Scene {
-		galv_m,
-		cable_m,
-		pipe_m,
-		..
-	} = scene;
-	// Ducts, pipes and cables above the grid.
-	b.piece(
-		Vec3::new(0.0, 4.15, -4.0),
-		Vec3::new(24.0, 0.45, 0.8),
-		Quat::IDENTITY,
-		&Mat {
-			handle: galv_m.clone(),
-			tile:   1.0
-		},
-		Vec3::ZERO
-	);
-	for k in 0..12 {
-		let x = X0 + 1.0 + k as f32 * 2.0;
-		b.rod(Vec3::new(x, 4.37, -4.4), Vec3::new(x, H, -4.4), 0.008, &galv_m);
-		b.rod(Vec3::new(x, 4.37, -3.6), Vec3::new(x, H, -3.6), 0.008, &galv_m);
-	}
-	b.rod(
-		Vec3::new(X0, 4.3, 5.6),
-		Vec3::new(HOLE_MIN.x - 0.2, 4.3, 5.6),
-		0.06,
-		&pipe_m
-	);
-	b.rod(
-		Vec3::new(HOLE_MAX.x + 0.6, 4.3, 5.6),
-		Vec3::new(X1, 4.3, 5.6),
-		0.06,
-		&pipe_m
-	);
-	b.polyline(
-		&[
-			Vec3::new(HOLE_MIN.x - 0.2, 4.3, 5.6),
-			Vec3::new(HOLE_MIN.x + 0.8, 3.2, 5.4),
-			Vec3::new(HOLE_MIN.x + 1.3, 2.4, 5.1)
-		],
-		0.06,
-		&pipe_m
-	);
-	// The burst pipe in the back room.
-	b.rod(Vec3::new(5.0, 4.3, -5.0), Vec3::new(8.8, 4.3, -5.0), 0.05, &pipe_m);
-	b.polyline(
-		&[
-			Vec3::new(8.8, 4.3, -5.0),
-			Vec3::new(9.1, 3.6, -4.8),
-			Vec3::new(9.2, 3.05, -4.6)
-		],
-		0.05,
-		&pipe_m
-	);
+	let Scene { cable_m, .. } = scene;
+	// The duct, its hangers and the pipes are ceiling.ron, the burst pipe is back_room.ron. Cables hang at random.
 	for _ in 0..12 {
 		let x = rng.range(X0 + 1.0, X1 - 1.0);
 		let z = rng.range(Z0 + 1.0, Z1 - 1.0);

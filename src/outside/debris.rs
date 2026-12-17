@@ -6,7 +6,8 @@ use bevy::prelude::*;
 
 use super::{
 	logic::{door_path, near_wall},
-	meshes::brick_texture
+	meshes::brick_texture,
+	scatter::Debris
 };
 use crate::{
 	textures::Rng,
@@ -35,16 +36,17 @@ pub(super) fn debris(
 	images: &mut Assets<Image>,
 	rng: &mut Rng,
 	raw: &Mat,
-	wood: &Mat
+	wood: &Mat,
+	p: &Debris
 ) {
 	let kit = debris_kit(b, mats, images, raw);
-	loose_bricks(b, rng, &kit);
-	concrete_chunks(b, rng, &kit);
-	rubble_heaps(b, rng, &kit);
-	wall_stumps(b, rng, &kit);
-	brush_heaps(b, rng, &kit);
-	beams(b, rng, wood);
-	vent_stacks(b, mats, rng, raw, &kit);
+	loose_bricks(b, rng, &kit, p);
+	concrete_chunks(b, rng, &kit, p);
+	rubble_heaps(b, rng, &kit, p);
+	wall_stumps(b, rng, &kit, p);
+	brush_heaps(b, rng, &kit, p);
+	beams(b, rng, wood, p);
+	vent_stacks(b, mats, rng, raw, &kit, p);
 }
 
 /// The brick texture, tinted brick and render bits, and the shared meshes.
@@ -110,7 +112,8 @@ fn debris_kit(
 fn loose_bricks(
 	b: &mut Builder,
 	rng: &mut Rng,
-	kit: &DebrisKit
+	kit: &DebrisKit,
+	d: &Debris
 ) {
 	let DebrisKit {
 		brick_mesh,
@@ -121,12 +124,12 @@ fn loose_bricks(
 		..
 	} = kit;
 	// Loose bricks, halves and broken render along the walls.
-	for i in 0..1400 {
-		let p = near_wall(rng, 9.0);
+	for i in 0..d.bricks {
+		let p = near_wall(rng, d.brick_spread);
 		if door_path(p) {
 			continue;
 		}
-		let (mesh, m) = if i % 5 == 0 {
+		let (mesh, m) = if i % d.half_every == 0 {
 			(half_mesh.clone(), &brick_bits[rng.below(4)])
 		} else {
 			(brick_mesh.clone(), &brick_bits[rng.below(4)])
@@ -141,8 +144,8 @@ fn loose_bricks(
 			Transform::from_xyz(p.x, y, p.y).with_rotation(rot)
 		));
 	}
-	for _ in 0..500 {
-		let p = near_wall(rng, 5.0);
+	for _ in 0..d.flakes {
+		let p = near_wall(rng, d.flake_spread);
 		if door_path(p) {
 			continue;
 		}
@@ -164,13 +167,14 @@ fn loose_bricks(
 fn concrete_chunks(
 	b: &mut Builder,
 	rng: &mut Rng,
-	kit: &DebrisKit
+	kit: &DebrisKit,
+	d: &Debris
 ) {
 	let DebrisKit {
 		chunk_mesh, concrete, ..
 	} = kit;
-	for _ in 0..260 {
-		let p = near_wall(rng, 16.0);
+	for _ in 0..d.chunks {
+		let p = near_wall(rng, d.chunk_spread);
 		if door_path(p) {
 			continue;
 		}
@@ -201,7 +205,8 @@ fn concrete_chunks(
 fn rubble_heaps(
 	b: &mut Builder,
 	rng: &mut Rng,
-	kit: &DebrisKit
+	kit: &DebrisKit,
+	d: &Debris
 ) {
 	let DebrisKit {
 		chunk_mesh,
@@ -210,16 +215,9 @@ fn rubble_heaps(
 		concrete,
 		..
 	} = kit;
-	// Rubble heaps: brick and concrete piled into mounds.
-	let heaps = [
-		(Vec2::new(-30.0, -13.5), 2.6, 1.0),
-		(Vec2::new(-45.0, 12.0), 3.2, 1.3),
-		(Vec2::new(16.5, -3.0), 2.2, 0.8),
-		(Vec2::new(-8.0, -12.5), 1.6, 0.55),
-		(Vec2::new(5.0, 13.0), 2.4, 0.9)
-	];
-	for (centre, r, h) in heaps {
-		let n = (r * r * 40.0) as usize;
+	for &((cx, cz), r, h) in &d.heaps {
+		let centre = Vec2::new(cx, cz);
+		let n = (r * r * d.heap_density) as usize;
 		for _ in 0..n {
 			let ang = rng.range(0.0, TAU);
 			let rr = r * rng.f().sqrt();
@@ -266,15 +264,12 @@ fn rubble_heaps(
 fn wall_stumps(
 	b: &mut Builder,
 	rng: &mut Rng,
-	kit: &DebrisKit
+	kit: &DebrisKit,
+	d: &Debris
 ) {
 	let DebrisKit { brick, .. } = kit;
-	let stumps = [
-		(Vec2::new(17.0, -8.0), Vec2::new(26.0, -8.0)),
-		(Vec2::new(26.0, -8.0), Vec2::new(26.0, 2.0)),
-		(Vec2::new(-58.0, -4.0), Vec2::new(-58.0, 6.0))
-	];
-	for (from, to) in stumps {
+	for &((x0, z0), (x1, z1)) in &d.wall_stumps {
+		let (from, to) = (Vec2::new(x0, z0), Vec2::new(x1, z1));
 		let len = from.distance(to);
 		let dir = (to - from) / len;
 		let cols = (len / 0.25) as usize;
@@ -303,21 +298,18 @@ fn wall_stumps(
 fn brush_heaps(
 	b: &mut Builder,
 	rng: &mut Rng,
-	kit: &DebrisKit
+	kit: &DebrisKit,
+	d: &Debris
 ) {
 	let DebrisKit { twig_m, .. } = kit;
-	for centre in [
-		Vec2::new(-14.0, -14.0),
-		Vec2::new(-38.0, 13.5),
-		Vec2::new(14.5, 9.0),
-		Vec2::new(-55.5, -10.0),
-		Vec2::new(-2.0, 15.0)
-	] {
-		for _ in 0..70 {
+	let reach = d.brush_radius;
+	for &(cx, cz) in &d.brush_heaps {
+		let centre = Vec2::new(cx, cz);
+		for _ in 0..d.twigs {
 			let ang = rng.range(0.0, TAU);
-			let rr = 1.3 * rng.f().sqrt();
+			let rr = reach * rng.f().sqrt();
 			let p0 = centre + Vec2::new(ang.cos(), ang.sin()) * rr;
-			let y0 = 0.6 * (1.0 - (rr / 1.3).powi(2)) * rng.f();
+			let y0 = 0.6 * (1.0 - (rr / reach).powi(2)) * rng.f();
 			let len = rng.range(0.4, 1.6);
 			let d = Vec3::new(rng.range(-1.0, 1.0), rng.range(-0.25, 0.5), rng.range(-1.0, 1.0)).normalize() * len;
 			let a0 = Vec3::new(p0.x, y0, p0.y);
@@ -336,10 +328,11 @@ fn brush_heaps(
 fn beams(
 	b: &mut Builder,
 	rng: &mut Rng,
-	wood: &Mat
+	wood: &Mat,
+	d: &Debris
 ) {
-	for _ in 0..14 {
-		let p = near_wall(rng, 6.0);
+	for _ in 0..d.beams {
+		let p = near_wall(rng, d.beam_spread);
 		if door_path(p) {
 			continue;
 		}
@@ -361,7 +354,8 @@ fn vent_stacks(
 	mats: &mut Assets<StandardMaterial>,
 	rng: &mut Rng,
 	raw: &Mat,
-	kit: &DebrisKit
+	kit: &DebrisKit,
+	d: &Debris
 ) {
 	let DebrisKit { brick_bits, .. } = kit;
 	let base = mats.get(&raw.handle).cloned().unwrap_or_default();
@@ -375,9 +369,9 @@ fn vent_stacks(
 	let stack = b.meshes.add(Cylinder::new(0.38, 0.9).mesh().resolution(20));
 	let cap = b.meshes.add(Cylinder::new(0.46, 0.06).mesh().resolution(20));
 	let rust_cap = tinted(mats, Color::srgb(0.6, 0.35, 0.22));
-	for x in [-46.0, -34.0, -22.0, -10.0, 2.0] {
-		for z in [-3.2, 3.2] {
-			if rng.chance(0.35) {
+	for &x in &d.vent_x {
+		for &z in &d.vent_z {
+			if rng.chance(d.vent_skip) {
 				continue;
 			}
 			b.commands.spawn((

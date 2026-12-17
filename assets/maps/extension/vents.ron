@@ -1,0 +1,90 @@
+//@from consts.ron
+// The crawl-in vents in the corridor walls: a sheet-metal duct running back into the room behind
+// the opening, a steel frame round it on the corridor side and the duct's floor pan. The holes in
+// the corridor walls themselves are in each floor's file (floor_N.ron). Where the vents are is
+// also `vent_spots` in src/maps/extension/logic.rs (the guard's hiding places and the furniture's
+// keep-out zones use it): keep the two in step. The grille, left on the corridor floor, is Rust
+// (it lies on either side by chance).
+//
+// One prefab, written for the south wall (z > 0) with its centre at x = 0, floor at y = 0;
+// a vent in the north wall is the same mirrored in z.
+(
+	prefabs: {
+		"vent": [
+			// the duct: top, two sides and a back, 1.5 m deep behind the corridor wall (z 1.3 .. 2.8)
+			Wall(min: ($(-VENT_HW - 0.05), $VENT_H, $(CORR + PART)), max: ($(VENT_HW + 0.05), $(VENT_H + 0.05), $(CORR + PART + 1.5)), mat: "duct"),
+			Wall(min: ($(-VENT_HW - 0.05), 0, $(CORR + PART)), max: ($(-VENT_HW), $VENT_H, $(CORR + PART + 1.5)), mat: "duct"),
+			Wall(min: ($VENT_HW, 0, $(CORR + PART)), max: ($(VENT_HW + 0.05), $VENT_H, $(CORR + PART + 1.5)), mat: "duct"),
+			Wall(min: ($(-VENT_HW), 0, $(CORR + PART + 1.45)), max: ($VENT_HW, $VENT_H, $(CORR + PART + 1.5)), mat: "duct"),
+			// the steel frame round the opening, on the corridor side (lintel, then the two jambs)
+			Deco(shape: Cuboid((1.02, 0.06, 0.03)), at: (0, $(VENT_H + 0.03), $(CORR - PART - 0.01)), mat: "metal"),
+			Deco(shape: Cuboid((0.06, 0.78, 0.03)), at: (-0.48, $(VENT_H * 0.5), $(CORR - PART - 0.01)), mat: "metal"),
+			Deco(shape: Cuboid((0.06, 0.78, 0.03)), at: (0.48, $(VENT_H * 0.5), $(CORR - PART - 0.01)), mat: "metal"),
+		],
+	},
+	items: [
+		// ---- floor 1 (general medicine)
+		Group(at: (0, $(1 * LEVEL), 0), items: [
+			Group(at: (-47, 0, 0), mirror: Z, items: [ Use(prefab: "vent") ]),   // x = -47, north wall
+			Piece(at: (-47, 0.01, -2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-47, 0, 0)),   // the duct's floor pan
+			Group(at: (-36.5, 0, 0), mirror: Z, items: [ Use(prefab: "vent") ]),   // x = -36.5, north wall
+			Piece(at: (-36.5, 0.01, -2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-36.5, 0, 0)),   // the duct's floor pan
+			Group(at: (-28.5, 0, 0), items: [ Use(prefab: "vent") ]),   // x = -28.5, south wall
+			Piece(at: (-28.5, 0.01, 2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-28.5, 0, 0)),   // the duct's floor pan
+		]),
+		// ---- floor 2 (surgery)
+		Group(at: (0, $(2 * LEVEL), 0), items: [
+			Group(at: (-46, 0, 0), items: [ Use(prefab: "vent") ]),   // x = -46, south wall
+			Piece(at: (-46, 0.01, 2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-46, 0, 0)),   // the duct's floor pan
+			Group(at: (-37, 0, 0), mirror: Z, items: [ Use(prefab: "vent") ]),   // x = -37, north wall
+			Piece(at: (-37, 0.01, -2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-37, 0, 0)),   // the duct's floor pan
+			Group(at: (-28, 0, 0), items: [ Use(prefab: "vent") ]),   // x = -28, south wall
+			Piece(at: (-28, 0.01, 2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-28, 0, 0)),   // the duct's floor pan
+		]),
+		// ---- floor 3 (administration)
+		Group(at: (0, $(3 * LEVEL), 0), items: [
+			Group(at: (-47.5, 0, 0), mirror: Z, items: [ Use(prefab: "vent") ]),   // x = -47.5, north wall
+			Piece(at: (-47.5, 0.01, -2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-47.5, 0, 0)),   // the duct's floor pan
+			Group(at: (-36, 0, 0), items: [ Use(prefab: "vent") ]),   // x = -36, south wall
+			Piece(at: (-36, 0.01, 2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-36, 0, 0)),   // the duct's floor pan
+			Group(at: (-29, 0, 0), mirror: Z, items: [ Use(prefab: "vent") ]),   // x = -29, north wall
+			Piece(at: (-29, 0.01, -2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-29, 0, 0)),   // the duct's floor pan
+		]),
+		// ---- floor 4 (outpatients)
+		Group(at: (0, $(4 * LEVEL), 0), items: [
+			Group(at: (-46.5, 0, 0), items: [ Use(prefab: "vent") ]),   // x = -46.5, south wall
+			Piece(at: (-46.5, 0.01, 2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-46.5, 0, 0)),   // the duct's floor pan
+			Group(at: (-36.5, 0, 0), mirror: Z, items: [ Use(prefab: "vent") ]),   // x = -36.5, north wall
+			Piece(at: (-36.5, 0.01, -2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-36.5, 0, 0)),   // the duct's floor pan
+			Group(at: (-28.5, 0, 0), mirror: Z, items: [ Use(prefab: "vent") ]),   // x = -28.5, north wall
+			Piece(at: (-28.5, 0.01, -2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-28.5, 0, 0)),   // the duct's floor pan
+		]),
+		// ---- floor 5 (maternity)
+		Group(at: (0, $(5 * LEVEL), 0), items: [
+			Group(at: (-47, 0, 0), mirror: Z, items: [ Use(prefab: "vent") ]),   // x = -47, north wall
+			Piece(at: (-47, 0.01, -2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-47, 0, 0)),   // the duct's floor pan
+			Group(at: (-37, 0, 0), items: [ Use(prefab: "vent") ]),   // x = -37, south wall
+			Piece(at: (-37, 0.01, 2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-37, 0, 0)),   // the duct's floor pan
+			Group(at: (-28, 0, 0), items: [ Use(prefab: "vent") ]),   // x = -28, south wall
+			Piece(at: (-28, 0.01, 2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-28, 0, 0)),   // the duct's floor pan
+		]),
+		// ---- floor 6 (psychiatry)
+		Group(at: (0, $(6 * LEVEL), 0), items: [
+			Group(at: (-46, 0, 0), items: [ Use(prefab: "vent") ]),   // x = -46, south wall
+			Piece(at: (-46, 0.01, 2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-46, 0, 0)),   // the duct's floor pan
+			Group(at: (-36, 0, 0), mirror: Z, items: [ Use(prefab: "vent") ]),   // x = -36, north wall
+			Piece(at: (-36, 0.01, -2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-36, 0, 0)),   // the duct's floor pan
+			Group(at: (-29, 0, 0), items: [ Use(prefab: "vent") ]),   // x = -29, south wall
+			Piece(at: (-29, 0.01, 2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-29, 0, 0)),   // the duct's floor pan
+		]),
+		// ---- floor 7 (archive and services)
+		Group(at: (0, $(7 * LEVEL), 0), items: [
+			Group(at: (-47.5, 0, 0), mirror: Z, items: [ Use(prefab: "vent") ]),   // x = -47.5, north wall
+			Piece(at: (-47.5, 0.01, -2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-47.5, 0, 0)),   // the duct's floor pan
+			Group(at: (-36.5, 0, 0), items: [ Use(prefab: "vent") ]),   // x = -36.5, south wall
+			Piece(at: (-36.5, 0.01, 2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-36.5, 0, 0)),   // the duct's floor pan
+			Group(at: (-28.5, 0, 0), mirror: Z, items: [ Use(prefab: "vent") ]),   // x = -28.5, north wall
+			Piece(at: (-28.5, 0.01, -2.05), size: (0.9, 0.02, 1.5), mat: "duct", uv: (-28.5, 0, 0)),   // the duct's floor pan
+		]),
+	],
+)

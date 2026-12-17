@@ -261,7 +261,8 @@ fn render(sign: &Sign) -> Image {
 	)
 }
 
-/// Puts the signs up: each face is a textured panel on a thin backing board.
+/// Puts the signs up: each face is a textured panel on a thin backing board, whose front face
+/// sits 4.5 mm behind the panel so the two never share a depth.
 pub fn spawn(
 	commands: &mut Commands,
 	meshes: &mut Assets<Mesh>,
@@ -293,9 +294,9 @@ pub fn spawn(
 			NotShadowCaster
 		));
 		commands.spawn((
-			Mesh3d(meshes.add(Cuboid::new(size.x + 0.02, size.y + 0.02, 0.018))),
+			Mesh3d(meshes.add(Cuboid::new(size.x + 0.02, size.y + 0.02, 0.014))),
 			MeshMaterial3d(board.clone()),
-			Transform::from_translation(sign.at - normal * 0.0095).with_rotation(rot)
+			Transform::from_translation(sign.at - normal * 0.0115).with_rotation(rot)
 		));
 	}
 }

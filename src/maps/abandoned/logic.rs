@@ -11,7 +11,6 @@ pub(super) const T: f32 = 0.3; // wall thickness
 pub(super) const H: f32 = 4.6; // underside of the roof slab
 pub(super) const ROOF: f32 = 0.35;
 pub(super) const DROP: f32 = 3.6; // drop ceiling height
-pub(super) const WALL_BOTTOM: f32 = -0.45;
 pub(super) const FLOOD_FLOOR: f32 = -0.35;
 
 /// Ground-floor puddles: centre (x, z), radii, rotation about Y. The audio splashes in them.
@@ -71,10 +70,7 @@ pub(super) const WIN_HALF: f32 = 1.15;
 pub(super) const SILL: f32 = 0.95;
 pub(super) const HEAD: f32 = 3.3;
 
-/// Outside faces of the walls.
-pub(super) const OX0: f32 = X0 - T;
-pub(super) const OX1: f32 = X1 + T;
-pub(super) const OZ0: f32 = Z0 - T;
+/// Outside face of the south wall.
 pub(super) const OZ1: f32 = Z1 + T;
 
 /// Half width of the roll-up door in the north wall.
@@ -82,7 +78,6 @@ pub(super) const DOOR_HALF: f32 = 1.6;
 /// The west-wall breach: z range and top.
 pub(super) const BREACH_Z0: f32 = -1.2;
 pub(super) const BREACH_Z1: f32 = 1.2;
-pub(super) const BREACH_TOP: f32 = 2.6;
 /// The back room's doorway: x range.
 pub(super) const BD0: f32 = 7.0;
 pub(super) const BD1: f32 = 8.6;

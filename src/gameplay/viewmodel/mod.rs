@@ -15,7 +15,7 @@ use crate::{
 
 pub const VM_LAYER: usize = 1;
 /// The flashlight beam, in lumens (lowered while you hold something else).
-pub const BEAM_LUMENS: f32 = 480_000.0;
+pub const BEAM_LUMENS: f32 = 320_000.0;
 /// Where the hand rests in camera space.
 const REST_POS: Vec3 = Vec3::new(0.14, -0.15, -0.34);
 
@@ -43,6 +43,10 @@ pub struct ViewmodelRoot;
 #[derive(Component)]
 pub struct Flashlight;
 
+/// The beam's bounce on the hand: only there while the torch is on.
+#[derive(Component)]
+pub struct HandSpill;
+
 /// The camera the held items are drawn with.
 #[derive(Component)]
 pub struct VmCamera;
@@ -65,9 +69,11 @@ fn toggle_flashlight(
 	controls: Res<Controls>,
 	mut state: ResMut<FlashlightState>,
 	mut beam: Query<&mut Visibility, With<Flashlight>>,
+	mut spill: Query<&mut Visibility, (With<HandSpill>, Without<Flashlight>)>,
+	mut env: Query<&mut EnvironmentMapLight, With<VmCamera>>,
 	mut mats: ResMut<Assets<StandardMaterial>>
 ) {
-	if !controls.locked || !keys.just_pressed(KeyCode::KeyF) {
+	if !controls.locked || controls.frozen || !keys.just_pressed(KeyCode::KeyF) {
 		return;
 	}
 	state.on = !state.on;
@@ -77,6 +83,20 @@ fn toggle_flashlight(
 			Visibility::Inherited
 		} else {
 			Visibility::Hidden
+		};
+	}
+	for mut v in &mut spill {
+		*v = if state.on {
+			Visibility::Inherited
+		} else {
+			Visibility::Hidden
+		};
+	}
+	for mut e in &mut env {
+		e.intensity = if state.on {
+			crate::render::darkness::HAND_ENV_ON
+		} else {
+			crate::render::darkness::HAND_ENV_OFF
 		};
 	}
 	if let Some(m) = mats.get_mut(&state.lens) {

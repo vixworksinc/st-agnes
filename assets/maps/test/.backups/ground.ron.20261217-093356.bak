@@ -1,0 +1,22 @@
+// The ground, the boundary walls, and the crates near the spawn.
+(
+	items: [
+		// The ground: 120 x 120, its top at y = 0.
+		Solid(min: (-60, -1, -60), max: (60, 0, 60), mat: "floor"),
+		// Boundary walls, 4 m high.
+		Solid(min: (-60.5, 0, -60.5), max: (60.5, 4, -60), mat: "dark_concrete"),
+		Solid(min: (-60.5, 0, 60), max: (60.5, 4, 60.5), mat: "dark_concrete"),
+		Solid(min: (-60.5, 0, -60), max: (-60, 4, 60), mat: "dark_concrete"),
+		Solid(min: (60, 0, -60), max: (60.5, 4, 60), mat: "dark_concrete"),
+
+		// Crates near spawn.
+		Solid(min: (-5.5, 0, 1.5), max: (-4.5, 1, 2.5), mat: "crate"),
+		Solid(min: (-6.6, 0, 1.7), max: (-5.6, 1, 2.7), mat: "crate_dark"),
+		Solid(min: (-6.1, 0, 2.7), max: (-4.9, 1.2, 3.9), mat: "crate"),
+		Solid(min: (-8.25, 0, -0.75), max: (-6.75, 1.5, 0.75), mat: "crate_dark"),
+		Solid(min: (4.6, 0, 4.6), max: (5.4, 0.8, 5.4), mat: "crate"),
+		Solid(min: (5.6, 0, 5.0), max: (6.2, 0.6, 5.6), mat: "crate_dark"),
+		// One stacked on the first.
+		Solid(min: (-6, 1, 1.5), max: (-5, 2, 2.5), mat: "crate"),
+	],
+)

@@ -1,44 +1,23 @@
 //! The roof slab with its collapse, the debris that fell through, the columns and the rubble.
 
-use std::f32::consts::{FRAC_PI_2, PI, TAU};
+use std::f32::consts::{PI, TAU};
 
 use bevy::prelude::*;
 
 use super::{
-	logic::{COLLAPSE, H, HOLE_MAX, HOLE_MIN, OX0, OX1, OZ0, OZ1, ROOF},
+	logic::{COLLAPSE, H, HOLE_MAX, HOLE_MIN, ROOF},
 	materials::Scene
 };
 use crate::{textures::Rng, world::Builder};
 
 /// Roof slab with the collapse: jagged teeth and rebar around the hole.
 pub(super) fn roof_slab(
-	mut b: &mut Builder,
+	b: &mut Builder,
 	rng: &mut Rng,
 	scene: &Scene
 ) {
 	let Scene { raw, rebar_m, .. } = scene;
-	let ox0 = OX0;
-	let ox1 = OX1;
-	let oz0 = OZ0;
-	let oz1 = OZ1;
-	// ========================================================================
-	// Roof slab with the collapse
-	// ========================================================================
-	let roof = |b: &mut Builder, min: Vec3, max: Vec3| {
-		b.wall(min, max, &raw);
-	};
-	roof(&mut b, Vec3::new(ox0, H, oz0), Vec3::new(HOLE_MIN.x, H + ROOF, oz1));
-	roof(&mut b, Vec3::new(HOLE_MAX.x, H, oz0), Vec3::new(ox1, H + ROOF, oz1));
-	roof(
-		&mut b,
-		Vec3::new(HOLE_MIN.x, H, oz0),
-		Vec3::new(HOLE_MAX.x, H + ROOF, HOLE_MIN.y)
-	);
-	roof(
-		&mut b,
-		Vec3::new(HOLE_MIN.x, H, HOLE_MAX.y),
-		Vec3::new(HOLE_MAX.x, H + ROOF, oz1)
-	);
+	// The slab itself is roof.ron.
 	// Jagged teeth around the hole, with rebar poking out.
 	for i in 0..44 {
 		let side = i % 4;
@@ -108,55 +87,13 @@ pub(super) fn collapse_debris(
 	scene: &Scene
 ) {
 	let Scene {
-		raw,
 		rubble_m,
 		rebar_m,
 		rocks,
 		..
 	} = scene;
-	// A slab hanging off the east edge of the hole on its rebar.
-	let hinge = Vec3::new(HOLE_MAX.x, H + 0.05, 2.8);
-	let a: f32 = 1.05;
-	let dir = Vec3::new(-a.cos(), -a.sin(), 0.0);
-	b.piece(
-		hinge + dir * 0.75,
-		Vec3::new(1.5, 0.3, 1.9),
-		Quat::from_rotation_z(a),
-		&raw,
-		hinge
-	);
-	for k in 0..6 {
-		let z = 2.0 + k as f32 * 0.32;
-		let p = Vec3::new(HOLE_MAX.x + 0.02, H + 0.12, z);
-		b.polyline(
-			&[
-				p,
-				p + Vec3::new(-0.1, -0.15, 0.0),
-				p + dir * 0.25 + Vec3::new(0.0, -0.05, 0.0)
-			],
-			0.007,
-			&rebar_m
-		);
-	}
-	// A slab fallen on the rubble, forming a ramp.
-	let (fs_x0, fs_x1, fs_z0, fs_z1, fs_h): (f32, f32, f32, f32, f32) = (-3.0, -0.4, 1.3, 3.3, 1.1);
-	let fs_len = ((fs_z1 - fs_z0).powi(2) + fs_h * fs_h).sqrt();
-	let fs_ang = (fs_h / (fs_z1 - fs_z0)).atan();
-	b.piece(
-		Vec3::new((fs_x0 + fs_x1) / 2.0, fs_h / 2.0 + 0.02, (fs_z0 + fs_z1) / 2.0),
-		Vec3::new(fs_x1 - fs_x0, 0.3, fs_len + 0.2),
-		Quat::from_rotation_x(-fs_ang) * Quat::from_rotation_y(0.0),
-		&raw,
-		Vec3::new(3.0, 0.0, 1.0)
-	);
-	b.slope_z(fs_x0, fs_x1, fs_z0, fs_z1, 0.0, fs_h + 0.15);
-	// Broken column under the collapse, its top lying beside it.
+	// The hanging slab, the ramp slab, the column's stump and its fallen top are collapse.ron and roof.ron.
 	let col_c = Vec2::new(0.0, 3.5);
-	b.wall(
-		Vec3::new(col_c.x - 0.25, 0.0, col_c.y - 0.25),
-		Vec3::new(col_c.x + 0.25, 1.25, col_c.y + 0.25),
-		&raw
-	);
 	for _ in 0..6 {
 		let c = Vec3::new(
 			col_c.x + rng.range(-0.2, 0.2),
@@ -176,43 +113,21 @@ pub(super) fn collapse_debris(
 		let top = base + Vec3::new(dx * rng.range(0.5, 2.5), rng.range(0.5, 1.1), dz * rng.range(0.5, 2.5));
 		b.polyline(&[base, base + Vec3::Y * 0.4, top], 0.009, &rebar_m);
 	}
-	let fallen = Quat::from_rotation_y(0.7) * Quat::from_rotation_z(FRAC_PI_2);
-	let fallen_c = Vec3::new(1.4, 0.25, 2.0);
-	b.piece(
-		fallen_c,
-		Vec3::new(0.5, 2.6, 0.5),
-		fallen,
-		&raw,
-		Vec3::new(9.0, 0.0, 0.0)
-	);
-	let axis = fallen * Vec3::Y;
-	for k in -2..=2 {
-		let p = fallen_c + axis * (k as f32 * 0.5);
-		b.invisible(p - Vec3::new(0.28, 0.25, 0.28), p + Vec3::new(0.28, 0.27, 0.28));
-	}
 }
 
-/// Concrete columns, spalled to show their bars.
+/// Bars showing where the concrete columns (columns.ron) have spalled.
 pub(super) fn columns(
 	b: &mut Builder,
 	rng: &mut Rng,
 	scene: &Scene
 ) {
-	let Scene { raw, rebar_m, .. } = scene;
-	// ========================================================================
-	// Columns
-	// ========================================================================
+	let Scene { rebar_m, .. } = scene;
 	for c in [
 		Vec2::new(-6.0, 3.5),
 		Vec2::new(6.0, 3.5),
 		Vec2::new(-3.0, -4.5),
 		Vec2::new(3.0, -4.5)
 	] {
-		b.wall(
-			Vec3::new(c.x - 0.25, 0.0, c.y - 0.25),
-			Vec3::new(c.x + 0.25, H, c.y + 0.25),
-			&raw
-		);
 		// Spalled corners showing their bars.
 		for _ in 0..2 {
 			let (sx, sz) = (

@@ -1,0 +1,93 @@
+// The grounds: the front, the car park and the shed.
+[
+	(
+		id: "car_park_ticket",
+		kind: Paper,
+		title: "Car park ticket",
+		surface: Floor,
+		at: ["outside:carpark"],
+		pages: [(text: "ST. AGNES GENERAL - STAFF AND VISITORS\n\nPay on exit.\nENTERED: 14/03/94 22:41\nEXITED: --\n\nCars left in this car park after closure will be removed.\nCars left in this car park after closure have not been removed. They are still here. Some of them are warm.")],
+		thought: Some("Some are warm?")
+	),
+	(
+		id: "carpark_photo",
+		kind: Photo,
+		title: "Photograph: the car park, night",
+		surface: Floor,
+		at: ["outside:carpark"],
+		pages: [(text: "A photograph, someone's own: the car park under the lamps. A figure standing between two cars, looking up at the building. On the back: 'It's me. I took it from the top floor. Please don't tell Mum I'm still here.'", image: Some("carpark_night"), layout: ImageFull)],
+		thought: Some("He photographed himself from above?")
+	),
+	(
+		id: "windscreen_note",
+		kind: Note,
+		title: "Note under a wiper",
+		surface: Floor,
+		at: ["outside:carpark"],
+		pages: [(text: "Whoever owns this Rover,\n\nI waited 40 minutes. It's 3 am. I'm going in to find you.\n- D. Reeve\n\n(on the back, a different pen) He didn't.")],
+		thought: Some("Reeve. The constable from the file.")
+	),
+	(
+		id: "carpark_barrier_sign",
+		kind: Poster,
+		title: "Car park sign",
+		surface: Wall,
+		at: ["outside:carpark", "outside:front"],
+		pages: [(text: "NO PARKING AFTER 10 PM\nTHE BUILDING IS PATROLLED.\nTHE PATROL IS NOT OPTIONAL.\n\nSTAY IN YOUR VEHICLE IF YOU HEAR KNOCKING.")],
+		thought: None
+	),
+	(
+		id: "shed_tools_list",
+		kind: Paper,
+		title: "Tool inventory",
+		surface: Wall,
+		at: ["outside:shed"],
+		pages: [(text: "GROUNDS SHED - TOOLS\n1 axe, felling   (hung by the door)\n1 spade\n1 sledge\n1 bolt cutters\n1 padlock, for the east door. Does not hold. Replaced weekly.\n\nThe axe is for the east door. Not for trees. If it comes through, you will want the axe.")],
+		thought: Some("The axe is for the east door.")
+	),
+	(
+		id: "shed_site_map",
+		kind: Map,
+		title: "Site plan, annotated",
+		surface: Wall,
+		at: ["outside:shed", "outside:front"],
+		pages: [(text: "SITE PLAN, hand annotated. A red X at the back: THE DOOR. Beside it: 'If you must go, go when the guard is at the front. Take the way in, not the way through.'", image: Some("site_map"), layout: ImageFull)],
+		thought: Some("There's a back door marked on the map.")
+	),
+	(
+		id: "shed_gardener_note",
+		kind: Note,
+		title: "Gardener's note",
+		surface: Desk,
+		at: ["outside:shed"],
+		pages: [(text: "Mr Rowe,\n\nI'm not mowing round the back any more. The grass doesn't grow there. The earth is yellow and the carpet underneath it is damp.\n\nIf you want me, I'll be at the front.\n- Tom")],
+		thought: Some("Damp carpet under the earth.")
+	),
+	(
+		id: "front_notice_police",
+		kind: Poster,
+		title: "Trespass notice",
+		surface: Wall,
+		at: ["outside:front", "Entrance"],
+		pages: [(text: "NO TRESPASSING\nTHIS BUILDING IS MONITORED. ALL ENTRANTS WILL BE REPORTED TO THE POLICE.\n\nThere is a man who walks the building. He cannot be reasoned with. He reports. He has never missed.")],
+		thought: Some("He reports everyone.")
+	),
+	(
+		id: "front_floorplan_ripped",
+		kind: Map,
+		title: "Ripped floorplan",
+		surface: Floor,
+		at: ["outside:front", "outside:carpark"],
+		pages: [(text: "Half a floor plan, ground level. The east service passage has been drawn in by hand and underlined three times, and written beside it: THE BACK DOOR. DON'T.", image: Some("floorplan"), layout: ImageFull)],
+		thought: None
+	),
+	(
+		id: "police_notebook",
+		kind: Evidence,
+		title: "Constable's notebook page",
+		surface: Floor,
+		at: ["outside:front", "outside:carpark", "outside:shed"],
+		pages: [(text: "Reeve's notebook. 3 April, 02:15. 'Going round the back. I can hear someone behind the plate calling my name in my wife's voice. I'm going to answer it.'\n\nNo later page.", image: Some("police_lights"), layout: ImageBelow)],
+		thought: Some("He answered it.")
+	),
+]

@@ -1,0 +1,48 @@
+// The abandoned building's dimensions, shared by every file of it (`//@from dims.ron`).
+// Meters. +X right (east), +Y up, -Z north: the roll-up door is on the north wall, the windows on the south.
+// Keep in step with src/maps/abandoned/logic.rs (the Rust code that still builds the procedural parts).
+//
+// Materials the files use are named here once; the game supplies them (scanned photo surfaces):
+//   floor floor_back raw facade wall_hall wall_office wall_back wall_white wall_grey dado
+//   rust rust_orange wood desk_wood galv grid diffuser glass fabric bottle pipe
+//   flood_water puddle damp
+()
+
+//@const WALL_T = 0.3             // thickness of every outer wall
+//@const X0 = -12                 // hall inside faces: west
+//@const X1 = 12                  //   east
+//@const Z0 = -8                  //   north
+//@const Z1 = 8                   //   south
+//@const OX0 = X0 - WALL_T        // outside faces
+//@const OX1 = X1 + WALL_T
+//@const OZ0 = Z0 - WALL_T
+//@const OZ1 = Z1 + WALL_T
+
+//@const H = 4.6                  // underside of the roof slab (the ceiling of the hall)
+//@const ROOF_T = 0.35            // roof slab thickness
+//@const DROP = 3.6               // height of the drop ceiling
+//@const WALL_BOTTOM = -0.45      // outer walls go down below the floor
+//@const DOOR_H = 2.2             // height of the interior doorways
+//@const WALL_FACE = 0.15         // half the thickness of an interior partition
+
+//@const FLOOD_FLOOR = -0.35      // the back room's sunken floor
+//@const FLOOD_WATER = -0.12      // its water surface
+
+//@const BACK_X = 5               // back room (north-east): its west wall's centre line
+//@const BACK_Z = -1              //   and its south wall's
+//@const BACK_DOOR_X0 = 7         //   its doorway
+//@const BACK_DOOR_X1 = 8.6
+//@const OFFICE_X = -6            // office (north-west): its east wall's centre line
+//@const OFFICE_Z = -2            //   and its south wall's
+//@const OFFICE_DOOR_X0 = -9.6    //   its doorway
+//@const OFFICE_DOOR_X1 = -8.6
+
+//@const WIN_HALF = 1.15          // the five south windows: half width,
+//@const SILL = 0.95              //   sill height,
+//@const HEAD = 3.3               //   head height
+//@const BREACH_Z0 = -1.2         // the double doors (and breach) in the west wall: z range
+//@const BREACH_Z1 = 1.2
+//@const BREACH_TOP = 2.6         //   height
+//@const LIFT_Z0 = 2.0            // the lift in the west wall (extension::SH_DOOR)
+//@const LIFT_Z1 = 3.2
+//@const LIFT_TOP = 2.2           //   its doors are forced open up to here

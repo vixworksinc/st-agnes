@@ -29,6 +29,10 @@ pub(super) fn actions(
 			| StoryAction::Vent(_)
 			| StoryAction::Valve(_)
 			| StoryAction::Note(_)
+			| StoryAction::Readable(_)
+			| StoryAction::BackDoor
+			| StoryAction::Endgame(_)
+			| StoryAction::Lift(_)
 			| StoryAction::Power(_) => {}
 			StoryAction::TryDoor => try_door(&mut story, &mut subs),
 			StoryAction::OpenShed => open_shed(&mut commands, &mut story, &props, &mut cols, &mut transforms),
@@ -196,7 +200,6 @@ pub(super) fn door_trap(
 }
 
 pub(super) fn check_end(
-	player: Res<Player>,
 	archives: Res<crate::archives::Archives>,
 	mut story: ResMut<Story>,
 	mut controls: ResMut<Controls>,
@@ -207,13 +210,8 @@ pub(super) fn check_end(
 	}
 	if story.outcome == Outcome::Playing && controls.locked {
 		story.run_time += time.delta_secs();
-		if archives.all_done() && story.been_inside {
-			// Into the woods, and he gives up the chase.
-			let out = crate::outside::from_building(player.pos.x, player.pos.z) > 30.0;
-			if out {
-				story.outcome = Outcome::Escaped;
-			}
-		}
+		// (Getting out is no longer the end: the police are outside, and the way out is
+		// through the back door and the backrooms. See endgame/.)
 	}
 	if story.outcome != Outcome::Playing {
 		controls.frozen = true;

@@ -3,7 +3,8 @@
 use bevy::prelude::*;
 
 use super::{
-	logic::{from_building, EDGE, SHED},
+	logic::from_building,
+	scatter::{FallenLogs, Forest},
 	trees::{needle_card, tree},
 	Surfaces
 };
@@ -18,7 +19,8 @@ pub(super) fn forest(
 	mats: &mut Assets<StandardMaterial>,
 	images: &mut Assets<Image>,
 	rng: &mut Rng,
-	more: &Surfaces
+	more: &Surfaces,
+	p: &Forest
 ) {
 	// No grass: the ground round the building is dead.
 	// ---- the forest -------------------------------------------------------------------
@@ -34,39 +36,47 @@ pub(super) fn forest(
 		// crowns looked see-through.)
 		..default()
 	});
-	let variants: Vec<(Handle<Mesh>, Option<Handle<Mesh>>)> = (0..10)
+	let variants: Vec<(Handle<Mesh>, Option<Handle<Mesh>>)> = (0..p.variants)
 		.map(|i| {
-			let dead = i >= 8;
-			let (trunk, crown) = tree(&mut Rng::new(900 + i), dead);
+			let dead = i >= p.variants - p.dead;
+			let (trunk, crown) = tree(&mut Rng::new(p.seed + i as u64), dead);
 			(b.meshes.add(trunk), crown.map(|m| b.meshes.add(m)))
 		})
 		.collect();
 	let mut placed: Vec<Vec2> = Vec::new();
 	let mut tries = 0;
-	while placed.len() < 650 && tries < 20000 {
+	let live = p.variants - p.dead;
+	while placed.len() < p.count && tries < p.tries {
 		tries += 1;
-		let p = Vec2::new(rng.range(-EDGE, EDGE), rng.range(-EDGE, EDGE));
-		let d = from_building(p.x, p.y);
+		let at = Vec2::new(
+			rng.range(-p.half_width, p.half_width),
+			rng.range(-p.half_width, p.half_width)
+		);
+		let d = from_building(at.x, at.y);
 		// A clearing round the building that thins out into forest.
-		let keep = tex::smoothstep(16.0, 34.0, d);
+		let keep = tex::smoothstep(p.clearing.0, p.clearing.1, d);
 		let (lx0, lz0, lx1, lz1) = crate::hospital::LOT;
-		let in_lot = p.x > lx0 - 3.0 && p.x < lx1 + 3.0 && p.y > lz0 - 3.0 && p.y < lz1;
+		let m = p.lot_margin;
+		let in_lot = at.x > lx0 - m && at.x < lx1 + m && at.y > lz0 - m && at.y < lz1;
 		if in_lot
-			|| super::near_road(p, 5.5)
+			|| super::near_road(at, p.road_margin)
 			|| !rng.chance(keep)
-			|| p.distance(Vec2::new(SHED.x, SHED.z)) < 7.0
-			|| p.distance(Vec2::new(-6.0, -40.0)) < 9.0
+			|| p.keep_clear.iter().any(|&(x, z, r)| at.distance(Vec2::new(x, z)) < r)
 		{
 			continue;
 		}
-		if placed.iter().any(|q| q.distance(p) < 2.6) {
+		if placed.iter().any(|q| q.distance(at) < p.spacing) {
 			continue;
 		}
-		placed.push(p);
+		placed.push(at);
 		let v = (rng.f() * variants.len() as f32) as usize % variants.len();
-		let v = if v >= 8 && rng.chance(0.6) { v - 8 } else { v }; // dead trees are rarer
-		let scale = rng.range(0.8, 1.25);
-		let t = Transform::from_xyz(p.x, -0.05, p.y)
+		let v = if v >= live && rng.chance(p.dead_swap) {
+			v - live
+		} else {
+			v
+		}; // dead trees are rarer
+		let scale = rng.range(p.scale.0, p.scale.1);
+		let t = Transform::from_xyz(at.x, -p.sink, at.y)
 			.with_rotation(Quat::from_rotation_y(rng.range(0.0, 6.28)))
 			.with_scale(Vec3::splat(scale));
 		b.commands
@@ -75,9 +85,10 @@ pub(super) fn forest(
 			b.commands
 				.spawn((Mesh3d(crown.clone()), MeshMaterial3d(needles_m.clone()), t));
 		}
+		let half = p.trunk_half * scale;
 		b.invisible(
-			Vec3::new(p.x - 0.22 * scale, 0.0, p.y - 0.22 * scale),
-			Vec3::new(p.x + 0.22 * scale, 6.0, p.y + 0.22 * scale)
+			Vec3::new(at.x - half, 0.0, at.y - half),
+			Vec3::new(at.x + half, p.trunk_height, at.y + half)
 		);
 	}
 }
@@ -86,25 +97,30 @@ pub(super) fn forest(
 pub(super) fn fallen_logs(
 	b: &mut Builder,
 	rng: &mut Rng,
-	more: &Surfaces
+	more: &Surfaces,
+	p: &FallenLogs
 ) {
-	for _ in 0..30 {
-		let p = Vec2::new(rng.range(-90.0, 90.0), rng.range(-90.0, 90.0));
+	for _ in 0..p.tries {
+		let at = Vec2::new(
+			rng.range(-p.half_width, p.half_width),
+			rng.range(-p.half_width, p.half_width)
+		);
 		let (lx0, lz0, lx1, lz1) = crate::hospital::LOT;
-		if from_building(p.x, p.y) < 14.0
-			|| p.distance(Vec2::new(SHED.x, SHED.z)) < 6.0
-			|| (p.x > lx0 - 8.0 && p.x < lx1 + 8.0 && p.y > lz0 - 8.0 && p.y < lz1)
+		let m = p.lot_margin;
+		if from_building(at.x, at.y) < p.building_gap
+			|| p.keep_clear.iter().any(|&(x, z, r)| at.distance(Vec2::new(x, z)) < r)
+			|| (at.x > lx0 - m && at.x < lx1 + m && at.y > lz0 - m && at.y < lz1)
 		{
 			continue;
 		}
-		if super::near_road(p, 6.0) {
+		if super::near_road(at, p.road_margin) {
 			continue;
 		}
-		let len = rng.range(3.0, 8.0);
-		let r = rng.range(0.15, 0.3);
+		let len = rng.range(p.length.0, p.length.1);
+		let r = rng.range(p.radius.0, p.radius.1);
 		let yaw = rng.range(0.0, 6.28);
 		let dir = Vec3::new(yaw.cos(), 0.0, yaw.sin());
-		let centre = Vec3::new(p.x, r * 0.8, p.y);
+		let centre = Vec3::new(at.x, r * 0.8, at.y);
 		b.rod(centre - dir * len * 0.5, centre + dir * len * 0.5, r, &more.bark_flat);
 		b.invisible(
 			centre - Vec3::new(len * 0.5 * dir.x.abs() + r, r, len * 0.5 * dir.z.abs() + r),

@@ -2,6 +2,7 @@
 //! run time through `world::Builder`. See docs/maps.md for the format.
 //!
 //! - `schema`: the file format as types.
+//! - `consts`: `//@const` names and `$NAME` / `$(expr)` numbers, expanded before parsing.
 //! - `parse`: text to `MapFile`, includes loaded, cycles refused.
 //! - `validate`: names, references and numbers checked before anything is built.
 //! - `build`: the interpreter that drives the `Builder`.
@@ -10,6 +11,7 @@
 //! that restart by itself when a file under the maps directory changes.
 
 pub mod build;
+pub mod consts;
 pub mod parse;
 pub mod schema;
 pub mod validate;
@@ -39,6 +41,10 @@ pub fn maps_dir() -> PathBuf {
 
 /// A map file given on the command line: `--map <path>`.
 pub fn map_arg() -> Option<PathBuf> {
+	// `--edit` opens the map in the editor, which builds it like `--map`.
+	if let Some(p) = super::editor::target() {
+		return Some(p);
+	}
 	let mut args = std::env::args();
 	while let Some(a) = args.next() {
 		if a == "--map" {
@@ -124,7 +130,14 @@ pub fn build_level(
 		.file_name()
 		.map(|f| f.to_string_lossy().to_string())
 		.unwrap_or_default();
-	let set = match load_checked(&dir, &root, &HashSet::new()) {
+	// The building's file names the game's own materials; give it them (a plain map needs none).
+	let lib = if root == "abandoned.ron" {
+		super::abandoned::editor_library(commands, mats, images, assets)
+	} else {
+		Default::default()
+	};
+	let keys: HashSet<String> = lib.keys().cloned().collect();
+	let set = match load_checked(&dir, &root, &keys) {
 		Ok(s) => s,
 		Err(e) => {
 			report(path, &e);
@@ -147,7 +160,7 @@ pub fn build_level(
 		mats,
 		images,
 		assets,
-		lib: Default::default()
+		lib
 	};
 	let built = build::build(&mut b, &mut host, &set);
 	for e in &built.errors {

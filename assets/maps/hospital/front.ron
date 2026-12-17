@@ -1,0 +1,29 @@
+// The front of the building: the name in rusted letters near the roof, and the ambulance bay over the
+// loading door with EMERGENCY on its fascia and a red cross above it.
+//
+// The building's front wall is at z = -8.3.
+//@const ROOF = 39.6            // the roof's height: 8 floors of 4.95 m
+//@const FRONT = -8.3           // the front wall
+//@const CANOPY_Y = 3.85        // the ambulance bay's canopy, its underside
+(
+	items: [
+		// The name across the front. Letters count from 0, spaces too: letter 14 (the "I" of HOSPITAL) fell
+		// off, and letter 4 (the "A" of AGNES) hangs off one fixing, tilted 20 degrees.
+		Text(text: "ST. AGNES HOSPITAL", at: (0, $(ROOF - 2.3), $(FRONT - 0.12)), px: 0.22, depth: 0.12, mat: "rust",
+			skip: [14], tilt: {4: 20.05}),
+
+		// ---- The ambulance bay: a canopy 10.4 m wide, 5.9 m deep, 3.85 m up, on two posts.
+		Wall(min: (-5.2, $CANOPY_Y, -14.2), max: (5.2, $(CANOPY_Y + 0.14), $FRONT), mat: "raw"),         // the canopy slab
+		Wall(min: (-4.95, 0, -14.1), max: (-4.65, $CANOPY_Y, -13.8), mat: "raw"),        // west post
+		Wall(min: (4.65, 0, -14.1), max: (4.95, $CANOPY_Y, -13.8), mat: "raw"),          // east post
+		// The fascia: a white board along the canopy's front edge, EMERGENCY in red on it.
+		Deco(shape: Cuboid((10.4, 0.7, 0.12)), at: (0, 3.65, -14.22), mat: "white_board"),
+		Text(text: "EMERGENCY", at: (0, 3.65, -14.3), px: 0.075, depth: 0.03, mat: "red_letters"),
+		// The kerb along the bay's front.
+		Deco(shape: Cuboid((10.6, 0.15, 0.3)), at: (0, 0.07, -14.05), mat: "raw"),
+
+		// A red cross on the wall above the canopy: two bars, 1.8 m long.
+		Deco(shape: Cuboid((0.55, 1.8, 0.1)), at: (0, 6.2, -8.36), mat: "red_letters"),
+		Deco(shape: Cuboid((1.8, 0.55, 0.1)), at: (0, 6.2, -8.36), mat: "red_letters"),
+	],
+)

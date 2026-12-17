@@ -1,0 +1,16 @@
+//@from consts.ron
+// The roof, 8 storeys up (placed by extension.ron at y = 8 * LEVEL), and its parapet.
+// The hall's part has the collapse's hole (the jagged rim around it is Rust).
+(
+	items: [
+		// ---- wing roof
+		Wall(min: (-52.3, $(-ROOF), -8.3), max: (-12.3, 0, 8.3), mat: "raw"),
+		// ---- hall roof, with the hole 1.2 m in from the lower floors' collapse
+		Slab(x: (-12.3, 12.3), z: (-8.3, 8.3), y: ($(-ROOF), 0), hole: (-2.3, 2.2, -0.2, 3.3), mat: "raw"),
+		// ---- parapet, 0.9 m high, 0.25 m thick, all the way round
+		Wall(min: (-52.3, 0, -8.3),  max: (12.3, 0.9, -8.05), mat: "raw"),   // north
+		Wall(min: (-52.3, 0, 8.05),  max: (12.3, 0.9, 8.3),   mat: "raw"),   // south
+		Wall(min: (-52.3, 0, -8.05), max: (-52.05, 0.9, 8.05), mat: "raw"), // west
+		Wall(min: (12.05, 0, -8.05), max: (12.3, 0.9, 8.05),   mat: "raw"), // east
+	],
+)

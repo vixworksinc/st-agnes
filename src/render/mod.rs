@@ -1,4 +1,5 @@
 pub mod antitile;
+pub mod darkness;
 pub mod envmap;
 pub mod facade;
 pub mod film;
@@ -8,3 +9,4 @@ pub mod parallax;
 pub mod sky;
 pub mod textures;
 pub mod vfx;
+pub mod zfight;

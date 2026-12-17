@@ -241,20 +241,10 @@ fn accelerate(
 			p.vel.z *= k;
 		}
 		// --- ground acceleration -------------------------------------------------
-		let current = p.vel.dot(wish_dir);
-		let add = wish_speed - current;
-		if add > 0.0 {
-			let a = (GROUND_ACCEL * dt * wish_speed).min(add);
-			p.vel += wish_dir * a;
-		}
+		p.vel = crate::bhop::ground_accel(p.vel, wish_dir, wish_speed, GROUND_ACCEL, dt);
 	} else {
 		// --- air acceleration: strafe to turn, but no free speed in a straight line
-		let current = p.vel.dot(wish_dir);
-		let add = wish_speed.min(AIR_MAX_SPEED) - current;
-		if add > 0.0 {
-			let a = (AIR_ACCEL * dt * wish_speed).min(add);
-			p.vel += wish_dir * a;
-		}
+		p.vel = crate::bhop::air_accel(p.vel, wish_dir, wish_speed, AIR_ACCEL, AIR_MAX_SPEED, dt);
 	}
 }
 
@@ -324,14 +314,6 @@ fn move_with_collision(
 	}
 	if landed && fall_speed < -4.0 {
 		p.land_impact = ((-fall_speed - 4.0) / 8.0).min(1.0);
-	}
-	if landed {
-		// Landing too fast costs speed: bunny-hopping only goes so far.
-		let lat = Vec2::new(p.vel.x, p.vel.z).length();
-		if lat > WALK_SPEED * BHOP_LIMIT {
-			p.vel.x /= BHOP_DROP;
-			p.vel.z /= BHOP_DROP;
-		}
 	}
 	if p.on_ground {
 		p.air_time = 0.0;

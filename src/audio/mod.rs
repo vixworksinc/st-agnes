@@ -33,7 +33,8 @@ impl Plugin for AudioPlugin {
 		&self,
 		app: &mut App
 	) {
-		app.insert_resource(MusicDuck(1.0))
+		app.add_plugins(acoustics::AcousticsPlugin)
+			.insert_resource(MusicDuck(1.0))
 			.add_systems(Startup, (setup, listener))
 			.add_systems(
 				Update,
@@ -129,7 +130,7 @@ fn setup(
 	map: Res<MapChoice>
 ) {
 	let mut rng = Rng::new(9001);
-	let mut sounds = Vec::new();
+	let mut sounds: Vec<(Sfx, Vec<Handle<AudioSource>>)> = Vec::new();
 	use Sfx::*;
 	for s in [
 		StepConcrete,
@@ -197,6 +198,21 @@ fn setup(
 		inside:       sfx_file!(sources, "inside_ambience.wav"),
 		screamer:     sfx_file!(sources, "screamer.mp3")
 	};
+	// The raw bytes of every positional effect, so a sound can be re-decoded through
+	// the acoustic filter chain (see `acoustics::AcousticSource`).
+	let mut raw = std::collections::HashMap::new();
+	for h in sounds.iter().flat_map(|(_, v)| v.iter()).chain([
+		&files.puddle,
+		&files.walkie_close,
+		&files.lift_doors,
+		&files.lift_hatch,
+		&files.window_smash,
+		&files.crash
+	]) {
+		if let Some(a) = sources.get(h) {
+			raw.insert(h.id(), a.clone());
+		}
+	}
 	commands.insert_resource(ChaseLevel::default());
 	if *map == MapChoice::Abandoned
 		&& playing.is_empty()
@@ -215,7 +231,8 @@ fn setup(
 		chase,
 		files,
 		rng,
-		gain: 1.0
+		gain: 1.0,
+		raw
 	});
 }
 
@@ -229,6 +246,7 @@ fn listener(
 	}
 }
 
+pub mod acoustics;
 mod bank;
 mod music;
 mod sounds;

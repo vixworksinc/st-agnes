@@ -3,14 +3,17 @@
 
 use bevy::{
 	math::Affine2,
-	pbr::{DirectionalLightShadowMap, FogVolume},
+	pbr::{DirectionalLightShadowMap, FogVolume, PointLightShadowMap},
 	prelude::*
 };
 
-use crate::{player::WorldCamera, textures::smoothstep, world::Aabb};
+use crate::{player::WorldCamera, textures::smoothstep, ui::settings::ShadowQuality, world::Aabb};
 
 pub fn plugin(app: &mut App) {
-	app.insert_resource(DirectionalLightShadowMap { size: 4096 })
+	let tier = ShadowQuality::High;
+	app.insert_resource(tier)
+		.insert_resource(DirectionalLightShadowMap { size: tier.sun_map() })
+		.insert_resource(PointLightShadowMap { size: tier.light_map() })
 		.add_systems(Update, (dust, drips, ripples, floating, drift_fog, scroll_water));
 }
 

@@ -21,6 +21,8 @@ use crate::{
 };
 
 mod ambush;
+pub mod dread;
+mod dread_fx;
 mod nav;
 mod orders;
 mod spawn;
@@ -57,7 +59,28 @@ impl Plugin for GuardPlugin {
 		&self,
 		app: &mut App
 	) {
-		app.add_systems(
+		app.init_resource::<dread_fx::Dread>()
+			.add_event::<dread_fx::DreadCue>()
+			.add_systems(Startup, dread_fx::setup)
+			.add_systems(
+				Update,
+				(
+					dread_fx::sense,
+					dread_fx::layers,
+					dread_fx::cues,
+					dread_fx::figure,
+					dread_fx::follow_steps
+				)
+					.chain()
+					.run_if(resource_equals(MapChoice::Abandoned))
+			)
+			.add_systems(
+				PostUpdate,
+				(dread_fx::tilt, dread_fx::torch)
+					.before(bevy::transform::TransformSystem::TransformPropagate)
+					.run_if(resource_equals(MapChoice::Abandoned))
+			)
+			.add_systems(
 			Update,
 			(
 				spawn_guard,
@@ -187,7 +210,7 @@ const HALF_FOV: f32 = 1.05; // 60 degrees each side: peripheral vision included
 /// swing-through, elbows a little; the torch arm stays up.
 fn animate(
 	guards: Query<&Guard>,
-	mut joints: Query<(&Joint, &mut Transform)>
+	mut joints: Query<(&Joint, &mut Transform), Without<crate::backrooms::StalkerJoint>>
 ) {
 	let Ok(g) = guards.single() else { return };
 	let m = (g.stride_speed / WALK).clamp(0.0, 1.8);

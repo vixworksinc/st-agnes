@@ -3,7 +3,7 @@
 use bevy::{math::Affine2, pbr::NotShadowCaster, prelude::*, render::mesh::PrimitiveTopology};
 
 use super::{
-	geometry::decal,
+	geometry::{decal, layer},
 	logic::{in_collapse, BD0, BD1, BREACH_Z0, BREACH_Z1, DOOR_HALF, DROP, FLOOD_FLOOR, SILL, T, X0, X1, Z0, Z1},
 	materials::{decal_mat, Scene}
 };
@@ -120,7 +120,7 @@ pub(super) fn graffiti_text(
 	] {
 		let image = images.add(tex::graffiti(text, fill, outline, drippy, 1.0, 500 + seed));
 		let m = decal_mat(&mut mats, image, 0.55);
-		decal(&mut b, &m, center, size, normal, 0.0);
+		decal(&mut b, &m, center, size, normal, 0.0, layer::GRAFFITI);
 	}
 	// Leak stains under every window and down from the ceiling.
 	for (i, cx) in [-9.0f32, -4.5, 0.0, 9.0].iter().enumerate() {
@@ -130,7 +130,8 @@ pub(super) fn graffiti_text(
 			Vec3::new(*cx + rng.range(-0.4, 0.4), sill - 0.55, Z1),
 			Vec2::new(1.3, 1.6),
 			Vec3::NEG_Z,
-			0.0
+			0.0,
+			layer::STAIN
 		);
 	}
 	for (p, n, s) in [
@@ -148,7 +149,8 @@ pub(super) fn graffiti_text(
 			p,
 			Vec2::new(s * 0.6, s),
 			n,
-			0.0
+			0.0,
+			layer::STAIN
 		);
 	}
 	// Ceiling-tile leak stain on the slab under the hole edge, and mould in the damp corners.
@@ -168,7 +170,8 @@ pub(super) fn graffiti_text(
 			p,
 			Vec2::splat(s),
 			n,
-			0.0
+			0.0,
+			layer::MOULD
 		);
 	}
 	// Tide-lines round the flooded room.
@@ -180,7 +183,7 @@ pub(super) fn graffiti_text(
 			uv_transform: Affine2::from_scale(Vec2::new(len / 2.5, 1.0)),
 			..default()
 		});
-		decal(b, &m, center, Vec2::new(len, 1.1), n, 0.0);
+		decal(b, &m, center, Vec2::new(len, 1.1), n, 0.0, layer::TIDE);
 	};
 	let ty = FLOOD_FLOOR + 0.55;
 	tide(
@@ -242,7 +245,7 @@ pub(super) fn graffiti_art(
 			size *= room.x * 1.15 / size.x;
 		}
 		let m = decal_mat(mats, images.add(img), 0.5);
-		decal(b, &m, center, size, normal, 0.0);
+		decal(b, &m, center, size, normal, 0.0, layer::ART);
 	};
 	for (text, top, bottom, outline, center, size, normal, seed) in [
 		(
@@ -300,7 +303,7 @@ pub(super) fn graffiti_art(
 			700 + seed
 		));
 		let m = decal_mat(&mut mats, image, 0.5);
-		decal(&mut b, &m, center, size, normal, 0.0);
+		decal(&mut b, &m, center, size, normal, 0.0, layer::ART);
 	}
 	// Small tags all over.
 	let letters: Vec<char> = "ABCDEKLMNOPRSTUVWXY".chars().collect();
@@ -357,7 +360,15 @@ pub(super) fn graffiti_art(
 		));
 		let m = decal_mat(&mut mats, image, 0.55);
 		let w = rng.range(0.5, 1.4);
-		decal(&mut b, &m, p, Vec2::new(w, w * 0.375), n, rng.range(-0.12, 0.12));
+		decal(
+			&mut b,
+			&m,
+			p,
+			Vec2::new(w, w * 0.375),
+			n,
+			rng.range(-0.12, 0.12),
+			layer::TAG
+		);
 	}
 }
 
@@ -389,7 +400,7 @@ pub(super) fn streaks_and_weeds(
 			} else {
 				Vec3::new(fixed, DROP - 1.4, (a + bb) / 2.0)
 			};
-			decal(b, &m, c, Vec2::new(len, 2.8), n, 0.0);
+			decal(b, &m, c, Vec2::new(len, 2.8), n, 0.0, layer::STREAK);
 		};
 	streaks(&mut b, &mut mats, -5.85, -door_half, Z0, true, Vec3::Z);
 	streaks(&mut b, &mut mats, door_half, 4.85, Z0, true, Vec3::Z);
@@ -463,37 +474,5 @@ pub(super) fn streaks_and_weeds(
 			Transform::from_translation(p),
 			NotShadowCaster
 		));
-	}
-}
-
-/// A two-tone wall in the hall: a darker painted band below the windows.
-pub(super) fn dado_band(
-	mut b: &mut Builder,
-	scene: &Scene
-) {
-	let Scene { dado, .. } = scene;
-	// ========================================================================
-	// A two-tone wall in the hall: a darker painted band below the windows.
-	// ========================================================================
-	{
-		let band = 0.9;
-		let strip = |b: &mut Builder, min: Vec3, max: Vec3| {
-			let c = (min + max) * 0.5;
-			b.piece(c, max - min, Quat::IDENTITY, &dado, c);
-		};
-		for (x0, x1) in [(X0 + 0.02, 3.35), (5.65, X1 - 0.02)] {
-			strip(&mut b, Vec3::new(x0, 0.0, Z1 - 0.012), Vec3::new(x1, band, Z1));
-		}
-		for (x0, x1) in [(-5.85, -1.6), (1.6, 4.85)] {
-			strip(&mut b, Vec3::new(x0, 0.0, Z0), Vec3::new(x1, band, Z0 + 0.012));
-		}
-		for (z0, z1) in [(-1.85, 0.2), (3.8, Z1 - 0.02)] {
-			strip(&mut b, Vec3::new(X0, 0.0, z0), Vec3::new(X0 + 0.012, band, z1));
-		}
-		strip(
-			&mut b,
-			Vec3::new(X1 - 0.012, 0.0, -0.85),
-			Vec3::new(X1, band, Z1 - 0.02)
-		);
 	}
 }

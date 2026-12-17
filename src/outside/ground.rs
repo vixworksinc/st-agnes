@@ -1,10 +1,10 @@
-//! The ground: soil materials, leaf-litter and bare patches, the slabs and the
-//! cinder-block steps.
+//! The ground: soil materials, leaf-litter and bare patches (the slabs and cinder-block steps are data).
 
 use bevy::prelude::*;
 
 use super::{
-	logic::{from_building, EDGE},
+	logic::from_building,
+	scatter::{BareEarth, LeafLitter},
 	Surfaces
 };
 use crate::{
@@ -52,51 +52,49 @@ pub(super) fn soil_materials(
 	(ground, bare)
 }
 
-/// Break the litter's tiling up: overlapping patches at other scales.
+/// Break the litter's tiling up: overlapping patches at other scales, turned, shifted and
+/// tinted a little lighter or darker, so no repeat lines up across the clearing.
 pub(super) fn litter_patches(
 	b: &mut Builder,
 	mats: &mut Assets<StandardMaterial>,
 	rng: &mut Rng,
-	more: &Surfaces
+	more: &Surfaces,
+	p: &LeafLitter,
+	edge: f32
 ) {
-	// Break the litter's tiling up: overlapping patches at other scales, turned, shifted and
-	// tinted a little lighter or darker, so no repeat lines up across the clearing.
-	let litter: Vec<Mat> = [
-		(0.72, 0.66, 0.56, 4.3),
-		(0.55, 0.52, 0.47, 5.6),
-		(0.8, 0.7, 0.55, 3.1),
-		(0.6, 0.6, 0.5, 6.4)
-	]
-	.iter()
-	.map(|&(r, g, bl, tile)| Mat {
-		handle: mats
-			.get(&more.ground.handle)
-			.cloned()
-			.map(|m| {
-				mats.add(StandardMaterial {
-					base_color: Color::srgb(r, g, bl),
-					..m
+	let litter: Vec<Mat> = p
+		.tints
+		.iter()
+		.map(|&((r, g, bl), tile)| Mat {
+			handle: mats
+				.get(&more.ground.handle)
+				.cloned()
+				.map(|m| {
+					mats.add(StandardMaterial {
+						base_color: Color::srgb(r, g, bl),
+						..m
+					})
 				})
-			})
-			.unwrap_or_else(|| more.ground.handle.clone()),
-		tile
-	})
-	.collect();
+				.unwrap_or_else(|| more.ground.handle.clone()),
+			tile
+		})
+		.collect();
+	let reach = edge + p.margin;
 	let mut n = 0;
-	while n < 520 {
-		let (x, z) = (rng.range(-EDGE - 8.0, EDGE + 8.0), rng.range(-EDGE - 8.0, EDGE + 8.0));
-		if from_building(x, z) < 0.3 {
+	while n < p.count {
+		let (x, z) = (rng.range(-reach, reach), rng.range(-reach, reach));
+		if from_building(x, z) < p.building_gap {
 			continue;
 		}
 		n += 1;
-		let size = Vec3::new(rng.range(3.0, 9.0), 0.01, rng.range(3.0, 9.0));
-		let y = -0.019 + (n % 5) as f32 * 0.0006;
+		let size = Vec3::new(rng.range(p.size.0, p.size.1), 0.01, rng.range(p.size.0, p.size.1));
+		let y = p.y + (n % 5) as f32 * p.layer_step;
 		b.piece(
 			Vec3::new(x, y, z),
 			size,
 			Quat::from_rotation_y(rng.range(0.0, 6.28)),
 			&litter[n % litter.len()],
-			Vec3::new(rng.f() * 9.0, 0.0, rng.f() * 9.0)
+			Vec3::new(rng.f() * p.uv_shift, 0.0, rng.f() * p.uv_shift)
 		);
 	}
 }
@@ -105,17 +103,19 @@ pub(super) fn litter_patches(
 pub(super) fn bare_patches(
 	b: &mut Builder,
 	rng: &mut Rng,
-	bare: &Mat
+	bare: &Mat,
+	p: &BareEarth,
+	edge: f32
 ) {
 	let (a, c) = BUILDING;
-	for i in 0..170 {
+	for i in 0..p.count {
 		// Mostly hugging the building, a few out on the old paths.
-		let near = i < 120;
+		let near = i < p.near;
 		let (x, z) = if near {
 			let t = rng.f();
 			let per = 2.0 * ((c.x - a.x) + (c.y - a.y));
 			let mut u = t * per;
-			let out = rng.range(0.4, 3.2);
+			let out = rng.range(p.near_out.0, p.near_out.1);
 			let w = c.x - a.x;
 			let h = c.y - a.y;
 			if u < w {
@@ -135,83 +135,21 @@ pub(super) fn bare_patches(
 				}
 			}
 		} else {
-			(rng.range(-EDGE + 6.0, EDGE - 6.0), rng.range(-EDGE + 6.0, EDGE - 6.0))
+			let reach = edge - p.far_inset;
+			(rng.range(-reach, reach), rng.range(-reach, reach))
 		};
-		if from_building(x, z) < 0.05 {
+		if from_building(x, z) < p.building_gap {
 			continue;
 		}
-		let size = if near {
-			Vec3::new(rng.range(2.0, 4.5), 0.01, rng.range(1.5, 3.5))
-		} else {
-			Vec3::new(rng.range(1.5, 4.0), 0.01, rng.range(1.2, 3.0))
-		};
-		let y = -0.016 + (i % 7) as f32 * 0.0015;
+		let (sx, sz) = if near { p.near_size } else { p.far_size };
+		let size = Vec3::new(rng.range(sx.0, sx.1), 0.01, rng.range(sz.0, sz.1));
+		let y = p.y + (i % 7) as f32 * p.layer_step;
 		b.piece(
 			Vec3::new(x, y, z),
 			size,
 			Quat::from_rotation_y(rng.range(0.0, 6.28)),
-			&bare,
-			Vec3::new(rng.f() * 5.0, 0.0, rng.f() * 5.0)
+			bare,
+			Vec3::new(rng.f() * p.uv_shift, 0.0, rng.f() * p.uv_shift)
 		);
-	}
-}
-
-/// The ground slabs round the building, and the invisible walls at the edge of the world.
-pub(super) fn ground_slabs(
-	b: &mut Builder,
-	dirt: &Mat
-) {
-	let (a, c) = BUILDING;
-	for (min, max) in [
-		(
-			Vec3::new(-EDGE - 20.0, -1.0, -EDGE - 20.0),
-			Vec3::new(EDGE + 20.0, -0.02, a.y)
-		),
-		(
-			Vec3::new(-EDGE - 20.0, -1.0, c.y),
-			Vec3::new(EDGE + 20.0, -0.02, EDGE + 20.0)
-		),
-		(Vec3::new(-EDGE - 20.0, -1.0, a.y), Vec3::new(a.x, -0.02, c.y)),
-		(Vec3::new(c.x, -1.0, a.y), Vec3::new(EDGE + 20.0, -0.02, c.y))
-	] {
-		b.wall(min, max, dirt);
-	}
-	for (min, max) in [
-		(
-			Vec3::new(-EDGE - 1.0, -1.0, -EDGE - 1.0),
-			Vec3::new(EDGE + 1.0, 30.0, -EDGE)
-		),
-		(
-			Vec3::new(-EDGE - 1.0, -1.0, EDGE),
-			Vec3::new(EDGE + 1.0, 30.0, EDGE + 1.0)
-		),
-		(Vec3::new(-EDGE - 1.0, -1.0, -EDGE), Vec3::new(-EDGE, 30.0, EDGE)),
-		(Vec3::new(EDGE, -1.0, -EDGE), Vec3::new(EDGE + 1.0, 30.0, EDGE))
-	] {
-		b.invisible(min, max);
-	}
-}
-
-/// Old cinder blocks and a crate left under a few south windows.
-pub(super) fn cinder_steps(
-	b: &mut Builder,
-	rng: &mut Rng,
-	raw: &Mat
-) {
-	let (_, c) = BUILDING;
-	for x in [-46.0, -34.0, -22.0, -9.0, 0.0, 9.0] {
-		let z0 = c.y + 0.05;
-		b.wall(
-			Vec3::new(x - 0.45, -0.02, z0),
-			Vec3::new(x + 0.45, 0.42, z0 + 0.55),
-			raw
-		);
-		if rng.chance(0.5) {
-			b.wall(
-				Vec3::new(x - 0.2, 0.42, z0 + 0.05),
-				Vec3::new(x + 0.25, 0.62, z0 + 0.45),
-				raw
-			);
-		}
 	}
 }

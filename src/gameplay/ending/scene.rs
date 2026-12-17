@@ -105,7 +105,7 @@ pub(super) fn broken_roof(
 }
 
 /// Police cars outside the south windows: light bars, and beams through the glass into the dust.
-pub(super) fn police(
+pub fn police(
 	commands: &mut Commands,
 	meshes: &mut Assets<Mesh>,
 	mats: &mut Assets<StandardMaterial>
@@ -114,6 +114,7 @@ pub(super) fn police(
 		let src = Vec3::new(x, 2.0, 15.5 + i as f32);
 		let aim = Vec3::new(x - 3.0, 0.4, 1.0);
 		commands.spawn((
+			crate::endgame::Prop,
 			Police(i as f32 * 0.5),
 			SpotLight {
 				color: Color::srgb(1.0, 0.1, 0.1),
@@ -133,6 +134,7 @@ pub(super) fn police(
 			..default()
 		});
 		commands.spawn((
+			crate::endgame::Prop,
 			Police(i as f32 * 0.5 + 100.0),
 			Mesh3d(meshes.add(Cuboid::new(1.2, 0.12, 0.3))),
 			MeshMaterial3d(bar),

@@ -1,0 +1,147 @@
+// The backrooms: eerie, wrong, loops. {name} is the reader's own name (or 'you').
+[
+	(
+		id: "br_missing_you",
+		kind: Poster,
+		title: "MISSING: {name}",
+		surface: Floor,
+		at: ["backrooms:0"],
+		pages: [(text: "MISSING\n\n{name}\n\nLast seen entering St. Agnes General by the back.\nHeight: as tall as you are. Hair: as it is now.\nIf you are reading this, you are the one it is about.\nIf you have seen {name}, tell them to stop walking.", image: Some("portrait_child"), layout: ImageBelow)],
+		thought: Some("My name. On a flyer. Of course.")
+	),
+	(
+		id: "br_do_not_go",
+		kind: Note,
+		title: "Taped note",
+		surface: Floor,
+		at: ["backrooms:0"],
+		pages: [(text: "DO NOT GO THROUGH THE DOOR.\n\nI went through the door.\n\nThere is another door.\nI went through that one too.")],
+		thought: Some("Another door. Another.")
+	),
+	(
+		id: "br_loop_sheet",
+		kind: Paper,
+		title: "A page you have read before",
+		surface: Floor,
+		at: ["backrooms:0", "backrooms:1"],
+		pages: [(text: "You pick up a page. It says:\n\nYou pick up a page. It says:\n\nYou pick up a page. It says:\n\nYou pick up a page.")],
+		thought: Some("This is the same page. Didn't I just read it?")
+	),
+	(
+		id: "br_hum_log",
+		kind: Diary,
+		title: "Hand-written log",
+		surface: Floor,
+		at: ["backrooms:0"],
+		pages: [(text: "Day 1?  Yellow. Humming.\nDay 2?  Yellow. Humming. Someone behind me. Nobody.\nDay 3?  I think the lights are getting lower. I think the walls are the same walls.\nDay ?   If you find this, count the ceiling tiles on your left.\nIt is the same number every time and the number is the number of days.")],
+		thought: Some("Count the ceiling tiles on the left.")
+	),
+	(
+		id: "br_garage_ticket",
+		kind: Paper,
+		title: "Parking ticket, bay 0",
+		surface: Floor,
+		at: ["backrooms:1"],
+		pages: [(text: "LEVEL - -1\nBAY 000\n\nENTERED: __ / __ / __   __:__\nEXIT: see level 0\nDO NOT LEAVE YOUR VEHICLE.\nThe vehicle is not here.")],
+		thought: None
+	),
+	(
+		id: "br_garage_photo",
+		kind: Photo,
+		title: "Photo: the car park, again",
+		surface: Floor,
+		at: ["backrooms:1"],
+		pages: [(text: "It is the same car park as upstairs. The same cars, but every one has its lights on. On the back: 'They have been waiting. For whom?'", image: Some("carpark_night"), layout: ImageFull)],
+		thought: Some("Every car with its lights on.")
+	),
+	(
+		id: "br_garage_note",
+		kind: Note,
+		title: "Note on a concrete pillar",
+		surface: Floor,
+		at: ["backrooms:1"],
+		pages: [(text: "THE DOCK DOOR LEADS DOWN.\nYOU ARE NOT MEANT TO GO DOWN.\nBUT UP IS THE SAME LEVEL AS DOWN.\nSO DOWN IT IS.\n\n- R")],
+		thought: Some("Up is the same as down. Great.")
+	),
+	(
+		id: "br_pipe_tag",
+		kind: Evidence,
+		title: "Tag on a valve",
+		surface: Floor,
+		at: ["backrooms:2"],
+		pages: [(text: "VALVE 31 - OPEN\nVALVE 32 - OPEN\nVALVE 33 - NOT FOUND\n\nSomething is walking on the pipes overhead, slowly, keeping time with the drip.")],
+		thought: Some("Something walking on the pipes.")
+	),
+	(
+		id: "br_tunnel_hands",
+		kind: Photo,
+		title: "Photo: the tunnel wall",
+		surface: Floor,
+		at: ["backrooms:2"],
+		pages: [(text: "Hands, dozens, pressed into the pipe lagging. Not painted. At the bottom: 'They all go the same way.'", image: Some("hands_wall"), layout: ImageFull)],
+		thought: None
+	),
+	(
+		id: "br_footprints",
+		kind: Evidence,
+		title: "Photograph: footprints",
+		surface: Floor,
+		at: ["backrooms:2", "backrooms:3"],
+		pages: [(text: "Footprints in the silt. They go up the passage and stop at the wall. You look at your own. They go up the passage and stop where you are standing.", image: Some("footprints"), layout: ImageFull)],
+		thought: Some("Mine stop where I'm standing.")
+	),
+	(
+		id: "br_pool_sign",
+		kind: Poster,
+		title: "Pool rules",
+		surface: Floor,
+		at: ["backrooms:3"],
+		pages: [(text: "POOL RULES\n\nNo running.\nNo diving.\nNo looking at the deep end.\nNo answering when the water says your name.\n\nLifeguard: none. The chair is wet.")],
+		thought: Some("Water that says your name.")
+	),
+	(
+		id: "br_pool_diary",
+		kind: Diary,
+		title: "Waterlogged diary",
+		surface: Floor,
+		at: ["backrooms:3"],
+		pages: [(text: "It has been three days since I found the drain.\nThe water goes down it and does not come back. I have been dropping things in: a coin, my watch, a shoe. Last night something dropped the shoe back. It was on the step this morning. Dry.\n\nIt was the wrong foot.")],
+		thought: Some("A shoe. The wrong foot.")
+	),
+	(
+		id: "br_office_memo",
+		kind: Memo,
+		title: "MEMO: all staff",
+		surface: Floor,
+		at: ["backrooms:4"],
+		pages: [(text: "TO: ALL STAFF\nFROM: MANAGEMENT\n\nThis office has been operating continuously since before the building was built. Please remember to clock out.\n\nThere is no clock-out. There has never been a clock-out. Please remember to clock out.")],
+		thought: Some("No clock-out. Just a memo about it.")
+	),
+	(
+		id: "br_office_chart",
+		kind: Chart,
+		title: "Org chart",
+		surface: Floor,
+		at: ["backrooms:4"],
+		pages: [(text: "ORG CHART\n\nDIRECTOR: V.\n  Deputy: V.\n    Night porter: ROWE\n    Night guard: (vacant)\n    Night guard: (vacant)\n    Night guard: (vacant)\n    Night guard: (vacant)\n\nVacancies are filled from those who come through the door.")],
+		thought: Some("The guards are the ones who fell through.")
+	),
+	(
+		id: "br_final_note",
+		kind: Letter,
+		title: "Last note",
+		surface: Floor,
+		at: ["backrooms:4", "backrooms:0"],
+		pages: [(text: "Whoever you are,\n\nThere is a green light in the maze. Not the yellow, the green. It is the only way back. It is guarded. It is always guarded.\n\nThe man with the torch will come through the front, with the police. Let him find you at the end. Go out the way you came in.\n\nI could not.")],
+		thought: Some("A green light. That's the way out.")
+	),
+	(
+		id: "br_missing_you_2",
+		kind: Poster,
+		title: "MISSING: {name}",
+		surface: Floor,
+		at: ["backrooms:4"],
+		pages: [(text: "MISSING\n\n{name}\n\nThis is the second poster.\nThere are more.\nThey all have today's date.")],
+		thought: Some("Another flyer. The same date as today.")
+	),
+]

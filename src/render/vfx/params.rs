@@ -111,6 +111,20 @@ pub fn battery_look(charge: f32) -> (f32, f32) {
 	(level, stress)
 }
 
+/// Share of the beam's lumens given to the volumetric shaft. In-scatter goes as 1/d^2 from the
+/// lens, so at full power the haze right in front of the torch tonemaps to a flat white disc
+/// wherever there is any fog (the walls need the full power, the haze needs about this much).
+pub const SHAFT_FRACTION: f32 = 0.02;
+
+/// Lumens for the shaft's twin light given the beam's.
+pub fn shaft_intensity(beam: f32) -> f32 {
+	beam.max(0.0)
+		* std::env::var("SHAFTF")
+			.ok()
+			.and_then(|v| v.parse::<f32>().ok())
+			.unwrap_or(SHAFT_FRACTION)
+}
+
 /// Inner (full-strength) cone half-angle for a soft hotspot: the beam falls off
 /// smoothly from the middle over most of the cone instead of a hard disc.
 pub fn hotspot_inner(
@@ -182,6 +196,15 @@ pub fn tube_glow(
 #[cfg(test)]
 mod tests {
 	use super::*;
+
+	#[test]
+	fn shaft_is_a_small_fraction_of_the_beam() {
+		assert_eq!(shaft_intensity(0.0), 0.0);
+		assert_eq!(shaft_intensity(-5.0), 0.0);
+		let b = 320_000.0;
+		assert!(shaft_intensity(b) < b * 0.05 && shaft_intensity(b) > 0.0);
+		assert!(shaft_intensity(2.0 * b) > shaft_intensity(b));
+	}
 
 	#[test]
 	fn off_spawns_nothing() {

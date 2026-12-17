@@ -1,5 +1,4 @@
-//! Geometry helpers specific to the abandoned map: split walls, broken edges,
-//! the corridor doors, decals and rubble meshes.
+//! Geometry helpers specific to the abandoned map: broken edges, decals and rubble meshes.
 
 use std::f32::consts::FRAC_PI_2;
 
@@ -40,50 +39,6 @@ impl Builder<'_, '_, '_> {
 	}
 }
 
-/// A wall split in two along Z: `inner` on the -Z half, `outer` on the +Z half.
-pub(super) fn split_z(
-	b: &mut Builder,
-	min: Vec3,
-	max: Vec3,
-	neg: &Mat,
-	pos: &Mat
-) {
-	let mid = (min.z + max.z) / 2.0;
-	b.wall(min, Vec3::new(max.x, max.y, mid), neg);
-	b.wall(Vec3::new(min.x, min.y, mid), max, pos);
-}
-/// North-wall version: the room is on the +Z side.
-pub(super) fn split_z_neg(
-	b: &mut Builder,
-	min: Vec3,
-	max: Vec3,
-	inside: &Mat,
-	outside: &Mat
-) {
-	split_z(b, min, max, outside, inside);
-}
-/// A wall split along X: `neg` on the -X half, `pos` on the +X half.
-pub(super) fn split_x(
-	b: &mut Builder,
-	min: Vec3,
-	max: Vec3,
-	neg: &Mat,
-	pos: &Mat
-) {
-	let mid = (min.x + max.x) / 2.0;
-	b.wall(min, Vec3::new(mid, max.y, max.z), neg);
-	b.wall(Vec3::new(mid, min.y, min.z), max, pos);
-}
-pub(super) fn split_x_neg(
-	b: &mut Builder,
-	min: Vec3,
-	max: Vec3,
-	inside: &Mat,
-	outside: &Mat
-) {
-	split_x(b, min, max, outside, inside);
-}
-
 /// Broken concrete teeth and bars along an edge from `a` to `b`.
 pub(super) fn jagged_edge(
 	b: &mut Builder,
@@ -115,93 +70,6 @@ pub(super) fn jagged_edge(
 			);
 		}
 	}
-}
-
-/// Ragged edges and bars around the west-wall breach.
-/// The double doors from the hall into the wing corridor: a painted steel frame
-/// and architrave, one leaf swung wide open, the other
-/// hanging off its bottom hinge and leaning into the hall.
-pub(super) fn corridor_doors(
-	b: &mut Builder,
-	z0: f32,
-	z1: f32,
-	top: f32,
-	frame: &Mat,
-	wood: &Mat
-) {
-	let (xo, xi) = (X0 - T, X0);
-	let xc = (xo + xi) / 2.0;
-	let depth = T + 0.04;
-	// Jambs and head, lining the opening.
-	for z in [z0 + 0.04, z1 - 0.04] {
-		b.piece(
-			Vec3::new(xc, top / 2.0, z),
-			Vec3::new(depth, top, 0.08),
-			Quat::IDENTITY,
-			frame,
-			Vec3::ZERO
-		);
-	}
-	b.piece(
-		Vec3::new(xc, top - 0.05, (z0 + z1) / 2.0),
-		Vec3::new(depth, 0.1, z1 - z0),
-		Quat::IDENTITY,
-		frame,
-		Vec3::ZERO
-	);
-	// Architrave on the hall face.
-	for z in [z0 - 0.04, z1 + 0.04] {
-		b.piece(
-			Vec3::new(xi + 0.015, top / 2.0, z),
-			Vec3::new(0.03, top + 0.08, 0.1),
-			Quat::IDENTITY,
-			frame,
-			Vec3::ZERO
-		);
-	}
-	b.piece(
-		Vec3::new(xi + 0.015, top + 0.04, (z0 + z1) / 2.0),
-		Vec3::new(0.03, 0.1, z1 - z0 + 0.18),
-		Quat::IDENTITY,
-		frame,
-		Vec3::ZERO
-	);
-	let leaf_w = (z1 - z0) / 2.0 - 0.06;
-	let leaf_h = top - 0.15;
-	// A leaf hinged at `hinge`, swung open by `a` (0 = shut) into the hall,
-	// `dir` = which way it closes along z (+1 from the north jamb, -1 from the south).
-	let leaf = |b: &mut Builder, hinge: Vec3, dir: f32, a: f32, lean: Quat| {
-		let along = Vec3::new(a.sin(), 0.0, dir * a.cos());
-		let rot = Quat::from_rotation_arc(Vec3::Z, along);
-		let c = hinge + lean * (along * leaf_w / 2.0 + Vec3::Y * leaf_h / 2.0);
-		b.piece(c, Vec3::new(0.045, leaf_h, leaf_w), lean * rot, wood, Vec3::ZERO);
-		// Kick plate and push plate.
-		let n = rot * Vec3::X;
-		b.piece(
-			c + lean * (n * 0.026 - Vec3::Y * (leaf_h / 2.0 - 0.15)),
-			Vec3::new(0.006, 0.25, leaf_w - 0.06),
-			lean * rot,
-			frame,
-			Vec3::ZERO
-		);
-		b.piece(
-			c + lean * (n * 0.026 + Vec3::Y * 0.05 + along * (leaf_w / 2.0 - 0.18)),
-			Vec3::new(0.006, 0.3, 0.1),
-			lean * rot,
-			frame,
-			Vec3::ZERO
-		);
-	};
-	// South leaf: swung right open, square to the wall (clear of the lift doors).
-	leaf(b, Vec3::new(xi + 0.03, 0.02, z1 - 0.08), -1.0, 1.5, Quat::IDENTITY);
-	// North leaf: torn off its top hinge, sagging out into the hall.
-	leaf(
-		b,
-		Vec3::new(xi + 0.03, 0.02, z0 + 0.08),
-		1.0,
-		1.05,
-		Quat::from_rotation_z(0.08)
-	);
 }
 
 #[allow(dead_code)]
@@ -266,21 +134,36 @@ pub(super) fn breach_edges(
 		);
 	}
 }
-/// A flat decal on a wall (or floor), lifted a few millimetres off the surface.
+/// How far each kind of decal stands off its wall, in metres. Decals that overlap on the same wall get
+/// different layers, 3.5 mm apart, so none of them shares a plane with another kind (see
+/// docs/zfight-report.md). The layers stack in this order: streaks, tide-lines, mould, stains, text graffiti, big pieces, tags.
+pub(super) mod layer {
+	pub const STREAK: f32 = 0.0075;
+	pub const TIDE: f32 = 0.011;
+	pub const MOULD: f32 = 0.0145;
+	pub const STAIN: f32 = 0.018;
+	pub const GRAFFITI: f32 = 0.0215;
+	pub const ART: f32 = 0.025;
+	pub const TAG: f32 = 0.0285;
+}
+
+/// A flat decal on a wall (or floor), standing `layer` metres off the surface (see [`layer`]).
 pub(super) fn decal(
 	b: &mut Builder,
 	m: &Handle<StandardMaterial>,
 	center: Vec3,
 	size: Vec2,
 	normal: Vec3,
-	spin: f32
+	spin: f32,
+	layer: f32
 ) {
 	let rot = if normal.y.abs() > 0.5 {
 		Quat::from_rotation_y(spin) * Quat::from_rotation_x(-FRAC_PI_2)
 	} else {
 		Quat::from_rotation_y(normal.x.atan2(normal.z)) * Quat::from_rotation_z(spin)
 	};
-	let lift = 0.004 + (center.x * 13.1 + center.y * 7.3 + center.z * 3.7).sin().abs() * 0.002;
+	// Up to a millimetre of position-dependent jitter, so two of the same kind do not share a plane either.
+	let lift = layer + (center.x * 13.1 + center.y * 7.3 + center.z * 3.7).sin().abs() * 0.001;
 	b.commands.spawn((
 		Mesh3d(b.meshes.add(Rectangle::new(size.x, size.y))),
 		MeshMaterial3d(m.clone()),

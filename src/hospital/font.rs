@@ -3,20 +3,18 @@
 use bevy::prelude::*;
 
 use super::logic::FONT;
-use crate::world::Builder;
 
-/// Block letters made of little bars, on a wall facing `-Z` (read from the north).
-/// `fate(i)` per letter: None to leave it out, or Some(tilt in radians) — a
+/// The bars of block letters on a wall facing `-Z` (read from the north): the centre, size and
+/// rotation of each. `fate(i)` per letter: None to leave it out, or Some(tilt in radians), a
 /// letter hanging off one fixing.
-pub(super) fn letters(
-	b: &mut Builder,
+pub(crate) fn letter_boxes(
 	text: &str,
 	centre: Vec3,
 	px: f32,
 	depth: f32,
-	mat: &Handle<StandardMaterial>,
 	fate: &dyn Fn(usize) -> Option<f32>
-) {
+) -> Vec<(Vec3, Vec3, Quat)> {
+	let mut out = Vec::new();
 	let n = text.chars().count() as f32;
 	let width = (n * 6.0 - 1.0) * px;
 	// Seen from the north, reading left to right runs toward -X.
@@ -44,13 +42,9 @@ pub(super) fn letters(
 				}
 				let run = (c - start) as f32;
 				let local = Vec3::new(-(start as f32 + run / 2.0) * px, -(row as f32 + 0.5) * px, 0.0);
-				let at = pivot + rot * local;
-				b.deco(
-					Cuboid::new(run * px, px, depth).into(),
-					mat,
-					Transform::from_translation(at).with_rotation(rot)
-				);
+				out.push((pivot + rot * local, Vec3::new(run * px, px, depth), rot));
 			}
 		}
 	}
+	out
 }

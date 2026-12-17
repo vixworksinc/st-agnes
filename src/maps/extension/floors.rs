@@ -31,136 +31,21 @@ impl Floor {
 	}
 }
 
-/// Each room (and so each stretch of wall) gets its own surface.
-fn room_wall_of(
-	kit: &Kit,
-	k: usize,
-	x: f32,
-	z: f32
-) -> Mat {
-	let wall_for = |seed: u32| {
-		kit.walls[(tex::hash(seed as i32, 3, 7, 99) * kit.walls.len() as f32) as usize % kit.walls.len()].clone()
-	};
-	wall_for((k as u32) * 31 + ((x - WX0) / 20.0) as u32 * 5 + (z > 0.0) as u32 * 2 + if x > X0 { 17 } else { 0 })
-}
-
-/// Floor slabs of this storey and, on top, the roof and parapet.
-pub(super) fn floor_slabs(
-	b: &mut Builder,
-	kit: &Kit,
-	rng: &mut Rng,
-	f: &Floor
-) {
-	let Floor { k, y0, ground, .. } = *f;
-	let (ox0, ox1, oz0, oz1) = (X0 - T, X1 + T, Z0 - T, Z1 + T);
-	let wx = WX0 - T;
-	// Floor of this storey (the hall's ground slab and its first upper slab are built by abandoned.rs).
-	if ground {
-		// With the way down to the basement cut through it at the corridor's west end.
-		b.wall(Vec3::new(wx, -1.0, oz0), Vec3::new(STAIR_HOLE, 0.0, oz1), &kit.floor);
-		b.wall(
-			Vec3::new(STAIR_HOLE, -1.0, oz0),
-			Vec3::new(STAIR_TOP, 0.0, -CORR + PART),
-			&kit.floor
-		);
-		b.wall(
-			Vec3::new(STAIR_HOLE, -1.0, CORR - PART),
-			Vec3::new(STAIR_TOP, 0.0, oz1),
-			&kit.floor
-		);
-		b.wall(Vec3::new(STAIR_TOP, -1.0, oz0), Vec3::new(ox0, 0.0, oz1), &kit.floor);
-	} else {
-		let stair_hole = Some((SX0, Z0, SX1, STRIP));
-		slab(b, (wx, ox0), (oz0, SH_Z0), (y0 - ROOF, y0), stair_hole, &kit.floor);
-		slab(
-			b,
-			(wx, ox0),
-			(SH_Z0, oz1),
-			(y0 - ROOF, y0),
-			Some((SH_X0, SH_Z0, SH_X1, SH_Z1)),
-			&kit.floor
-		);
-		if k >= 2 {
-			// Hall block: the collapse narrows as it goes up.
-			let s = ((k - 1) as f32 * 0.3).min(1.2);
-			slab(
-				b,
-				(ox0, ox1),
-				(oz0, oz1),
-				(y0 - ROOF, y0),
-				Some((-3.5 + s, 1.0 + s, 1.0 - s, 4.5 - s)),
-				&kit.floor
-			);
-			rim_teeth(
-				b,
-				kit,
-				rng,
-				Vec2::new(-3.5 + s, 1.0 + s),
-				Vec2::new(1.0 - s, 4.5 - s),
-				y0 - ROOF / 2.0
-			);
-		}
-	}
-	if k == FLOORS - 1 {
-		// Roof.
-		let top = FLOORS as f32 * LEVEL;
-		slab(b, (wx, ox0), (oz0, oz1), (top - ROOF, top), None, &kit.raw);
-		let s = 1.2;
-		slab(
-			b,
-			(ox0, ox1),
-			(oz0, oz1),
-			(top - ROOF, top),
-			Some((-3.5 + s, 1.0 + s, 1.0 - s, 4.5 - s)),
-			&kit.raw
-		);
-		rim_teeth(
-			b,
-			kit,
-			rng,
-			Vec2::new(-3.5 + s, 1.0 + s),
-			Vec2::new(1.0 - s, 4.5 - s),
-			top - ROOF / 2.0
-		);
-		// Parapet.
-		for (min, max) in [
-			(Vec3::new(wx, top, oz0), Vec3::new(ox1, top + 0.9, oz0 + 0.25)),
-			(Vec3::new(wx, top, oz1 - 0.25), Vec3::new(ox1, top + 0.9, oz1)),
-			(Vec3::new(wx, top, oz0), Vec3::new(wx + 0.25, top + 0.9, oz1)),
-			(Vec3::new(ox1 - 0.25, top, oz0), Vec3::new(ox1, top + 0.9, oz1))
-		] {
-			b.wall(min, max, &kit.raw);
-		}
-	}
-}
-
-/// The wing's outer walls with their window holes: (south holes, north holes, west holes).
-pub(super) fn wing_outer_walls(
-	b: &mut Builder,
-	kit: &Kit,
+/// The wing's window openings on this storey, (from, to, sill, head) along the wall:
+/// (south wall, north wall, west wall). The wall boxes round them are data
+/// (`assets/maps/extension/facades.ron`); keep the two in step.
+pub(super) fn wing_window_holes(
 	f: &Floor
 ) -> (
 	Vec<(f32, f32, f32, f32)>,
 	Vec<(f32, f32, f32, f32)>,
 	Vec<(f32, f32, f32, f32)>
 ) {
-	let Floor {
-		k,
-		y0,
-		y1,
-		ground,
-		sill,
-		head,
-		..
-	} = *f;
-	let (ox0, _, oz0, oz1) = (X0 - T, X1 + T, Z0 - T, Z1 + T);
-	let wx = WX0 - T;
-	let room_wall = |x: f32, z: f32| room_wall_of(kit, k, x, z);
-	// Window centres along the long facades.
-	let wing_windows: Vec<f32> = (0..10).map(|i| -50.0 + i as f32 * 4.0).collect();
+	let Floor { ground, sill, head, .. } = *f;
 	let win_half = 1.0;
-	let mut wing_south: Vec<(f32, f32, f32, f32)> = wing_windows
-		.iter()
+	// Window centres along the long facades.
+	let mut wing_south: Vec<(f32, f32, f32, f32)> = (0..10)
+		.map(|i| -50.0 + i as f32 * 4.0)
 		.map(|c| (c - win_half, c + win_half, sill, head))
 		.collect();
 	let mut wing_north = wing_south.clone();
@@ -172,25 +57,27 @@ pub(super) fn wing_outer_walls(
 	}
 	// No windows into the stairwell: solid wall the whole way up.
 	wing_north.retain(|h| h.1 < SX0 || h.0 > SX1);
-	let inner_n = |u: f32| room_wall(u, -1.0);
-	let inner_s = |u: f32| room_wall(u, 1.0);
-	holed_wall(b, true, wx, ox0, (Z1, oz1), y0, y1, &wing_south, &|_| {
-		kit.facade.clone()
-	});
-	holed_wall(b, true, wx, ox0, (Z1 - 0.02, Z1), y0, y1, &wing_south, &inner_s);
-	holed_wall(b, true, wx, ox0, (oz0, Z0), y0, y1, &wing_north, &|_| {
-		kit.facade.clone()
-	});
-	holed_wall(b, true, wx, ox0, (Z0, Z0 + 0.02), y0, y1, &wing_north, &inner_n);
-	let west: Vec<(f32, f32, f32, f32)> = [-5.0, 0.0, 5.0]
+	let west: Vec<(f32, f32, f32, f32)> = [-5.0f32, 0.0, 5.0]
 		.iter()
 		.map(|c| (c - win_half, c + win_half, sill, head))
 		.collect();
-	holed_wall(b, false, oz0, oz1, (wx, WX0), y0, y1, &west, &|_| kit.facade.clone());
 	(wing_south, wing_north, west)
 }
 
-/// The hall block above the ground floor: outer walls, windows, columns and its dressing.
+/// The hall block's window openings on floor `k`: (south and north, east).
+pub(super) fn hall_window_holes(f: &Floor) -> (Vec<(f32, f32, f32, f32)>, Vec<(f32, f32, f32, f32)>) {
+	let hw = (0..6)
+		.map(|i| -10.0 + i as f32 * 4.0)
+		.map(|c| (c - 1.0, c + 1.0, f.sill, f.head))
+		.collect();
+	let ew = [-6.0f32, -2.0, 2.0, 6.0]
+		.iter()
+		.map(|c| (c - 1.0, c + 1.0, f.sill, f.head))
+		.collect();
+	(hw, ew)
+}
+
+/// The hall block above the ground floor: windows, lift doors and its dressing.
 pub(super) fn hall_block(
 	b: &mut Builder,
 	kit: &Kit,
@@ -198,42 +85,14 @@ pub(super) fn hall_block(
 	ext: &mut Ext,
 	f: &Floor
 ) {
-	let Floor {
-		k,
-		y0,
-		y1,
-		ground,
-		sill,
-		head
-	} = *f;
+	let Floor { k, y0, y1, ground, .. } = *f;
 	let (ox0, ox1, oz0, oz1) = (X0 - T, X1 + T, Z0 - T, Z1 + T);
-	let room_wall = |x: f32, z: f32| room_wall_of(kit, k, x, z);
-	let hall_windows: Vec<f32> = (0..6).map(|i| -10.0 + i as f32 * 4.0).collect();
-	let win_half = 1.0;
+	let _ = (ox0, ox1, oz0, oz1);
 	if !ground {
-		let hw: Vec<(f32, f32, f32, f32)> = hall_windows
-			.iter()
-			.map(|c| (c - win_half, c + win_half, sill, head))
-			.collect();
-		let hall_wall = room_wall(0.0, 0.0);
-		holed_wall(b, true, ox0, ox1, (Z1, oz1), y0, y1, &hw, &|_| kit.facade.clone());
-		holed_wall(b, true, X0, X1, (Z1 - 0.02, Z1), y0, y1, &hw, &|_| hall_wall.clone());
-		holed_wall(b, true, ox0, ox1, (oz0, Z0), y0, y1, &hw, &|_| kit.facade.clone());
-		holed_wall(b, true, X0, X1, (Z0, Z0 + 0.02), y0, y1, &hw, &|_| hall_wall.clone());
-		let ew: Vec<(f32, f32, f32, f32)> = [-6.0, -2.0, 2.0, 6.0]
-			.iter()
-			.map(|c| (c - win_half, c + win_half, sill, head))
-			.collect();
-		holed_wall(b, false, oz0, oz1, (X1, ox1), y0, y1, &ew, &|_| kit.facade.clone());
-		holed_wall(b, false, Z0, Z1, (X1 - 0.02, X1), y0, y1, &ew, &|_| hall_wall.clone());
-		// Wall between the wing and the hall block, with a doorway on the corridor line.
-		// On the first floor, also the lift's forced landing doors.
-		let mut openings = vec![(-CORR, CORR, 0.0, DOOR_H)];
-		openings.push((SH_DOOR.0, SH_DOOR.1, 0.0, 2.2));
+		let (hw, ew) = hall_window_holes(f);
 		if k >= 2 {
-			shut_lift_doors(b, kit, y0);
+			shut_lift_doors(b, kit, ext, y0);
 		}
-		holed_wall(b, false, oz0, oz1, (ox0, X0), y0, y1, &openings, &|_| hall_wall.clone());
 		for (c, wall) in [(&hw, Z1), (&hw, Z0)] {
 			for h in c.iter() {
 				window_fill(b, kit, rng, true, (h.0, h.1), wall, y0 + h.2, y0 + h.3, false);
@@ -241,16 +100,6 @@ pub(super) fn hall_block(
 		}
 		for h in &ew {
 			window_fill(b, kit, rng, false, (h.0, h.1), X1, y0 + h.2, y0 + h.3, false);
-		}
-		// Columns.
-		for cx in [-6.0f32, 6.0] {
-			for cz in [-3.0f32, 5.5] {
-				b.wall(
-					Vec3::new(cx - 0.25, y0, cz - 0.25),
-					Vec3::new(cx + 0.25, y1, cz + 0.25),
-					&kit.raw
-				);
-			}
 		}
 		let name = ROOM_NAMES[k][0];
 		let area = Aabb::new(Vec3::new(X0, y0 - 0.5, Z0), Vec3::new(X1, y1, Z1));
@@ -276,30 +125,7 @@ pub(super) fn window_fillings(
 	for (holes, wall_z) in [(wing_south, Z1), (wing_north, Z0)] {
 		for h in holes.iter() {
 			if h.2 < 0.01 {
-				// The chained front doors.
-				let door = Aabb::new(Vec3::new(h.0, y0, oz0), Vec3::new(h.1, y0 + h.3, Z0));
-				b.colliders.push(door);
-				for (i, x) in [h.0 + 0.6, h.1 - 0.6].iter().enumerate() {
-					b.piece(
-						Vec3::new(*x, y0 + 1.4, oz0 + 0.1),
-						Vec3::new(1.15, 2.8, 0.06),
-						Quat::from_rotation_y(0.02 * i as f32),
-						&kit.rust,
-						Vec3::new(*x, 0.0, 0.0)
-					);
-				}
-				b.rod(
-					Vec3::new(h.0 + 0.9, y0 + 1.2, oz0 - 0.05),
-					Vec3::new(h.1 - 0.9, y0 + 1.0, oz0 - 0.05),
-					0.012,
-					&kit.metal
-				);
-				b.rod(
-					Vec3::new(h.0 + 0.9, y0 + 1.0, oz0 - 0.05),
-					Vec3::new(h.1 - 0.9, y0 + 1.25, oz0 - 0.05),
-					0.012,
-					&kit.metal
-				);
+				// The chained front doors: data, `assets/maps/extension/front_doors.ron`.
 				continue;
 			}
 			if ground {
@@ -330,7 +156,9 @@ pub(super) fn window_fillings(
 	}
 }
 
-/// Corridor walls with their doors, vents, the lift shaft walls and the room dividers.
+/// What the corridor walls, lift shaft and stairwell leave to Rust: the vents in the corridor
+/// walls (their openings are data), the lift on the ground floor and the lift's landing doors.
+/// The walls, dividers, stairs and handrails are `assets/maps/extension/floor_*.ron`.
 pub(super) fn wing_partitions(
 	b: &mut Builder,
 	kit: &Kit,
@@ -338,173 +166,27 @@ pub(super) fn wing_partitions(
 	ext: &mut Ext,
 	f: &Floor
 ) {
-	let Floor { k, y0, y1, .. } = *f;
-	let room_wall = |x: f32, z: f32| room_wall_of(kit, k, x, z);
-	let door = |c: f32, w: f32| (c - w / 2.0, c + w / 2.0, 0.0, DOOR_H);
-	// Corridor walls with doors into each room (and the stairwell).
-	let vent_hole = |side: f32| -> Vec<(f32, f32, f32, f32)> {
-		vent_spots(k)
-			.iter()
-			.filter(|v| v.1 == side)
-			.map(|v| (v.0 - VENT_W, v.0 + VENT_W, 0.0, VENT_H))
-			.collect()
-	};
-	let mut north_doors = vec![door(-42.0, 1.4), door(-25.0, 1.4), door(SMID, 1.6)];
-	north_doors.extend(vent_hole(-1.0));
-	holed_wall(
-		b,
-		true,
-		WX0,
-		X0 - T,
-		(-CORR - PART, -CORR + PART),
-		y0,
-		y1,
-		&north_doors,
-		&|u| room_wall(u, -1.0)
-	);
-	let mut south_doors = vec![door(-42.0, 1.4), door(-22.0, 1.4)];
-	south_doors.extend(vent_hole(1.0));
+	let Floor { k, y0, .. } = *f;
 	for &(vx, side) in vent_spots(k) {
 		ext.vents.push(vent(b, kit, rng, vx, side, y0));
 	}
-	holed_wall(
-		b,
-		true,
-		WX0,
-		X0 - T,
-		(CORR - PART, CORR + PART),
-		y0,
-		y1,
-		&south_doors,
-		&|u| room_wall(u, 1.0)
-	);
-	// Shaft walls, through the slab to the next floor.
-	b.wall(
-		Vec3::new(SH_X0 - 0.2, y0, SH_Z0),
-		Vec3::new(SH_X0, y0 + LEVEL, SH_Z1 + 0.2),
-		&kit.raw
-	);
-	b.wall(
-		Vec3::new(SH_X0 - 0.2, y0, SH_Z1),
-		Vec3::new(SH_X1, y0 + LEVEL, SH_Z1 + 0.2),
-		&kit.raw
-	);
 	if k == 0 {
-		elevator(b, kit, rng);
+		elevator(b, kit, rng, ext);
 		buried_stairs(b, kit, rng);
 	}
 	if k == 1 {
-		landing_doors(b, kit, y0);
+		landing_doors(b, kit, ext, y0);
 	}
-	// Room dividers.
-	holed_wall(
-		b,
-		false,
-		Z0,
-		-CORR - PART,
-		(-32.0 - PART, -32.0 + PART),
-		y0,
-		y1,
-		&[],
-		&|_| room_wall(-33.0, -1.0)
-	);
-	holed_wall(
-		b,
-		false,
-		CORR + PART,
-		Z1,
-		(-32.0 - PART, -32.0 + PART),
-		y0,
-		y1,
-		&[],
-		&|_| room_wall(-33.0, 1.0)
-	);
-	holed_wall(
-		b,
-		false,
-		Z0,
-		-CORR - PART,
-		(SX0 - PART, SX0 + PART),
-		y0,
-		y1,
-		&[],
-		&|_| kit.raw.clone()
-	);
 }
 
-/// The switchback stairs up to the next floor, and the guard's route up them.
+/// The guard's route up the stairs (the stairs themselves are data, `stairwell.ron`).
 pub(super) fn stairs_up(
-	b: &mut Builder,
-	kit: &Kit,
 	ext: &mut Ext,
 	f: &Floor,
 	stair_nodes: &mut Vec<(usize, usize, usize)>
 ) {
 	let Floor { k, y0, .. } = *f;
 	if k + 1 < FLOORS {
-		let steps = 12;
-		let rise = LEVEL / 2.0 / steps as f32;
-		let run = (STRIP - FLIGHT_END) / steps as f32;
-		// A switchback: up the west half to a half landing, back up the east half.
-		// Each step is a tread on a sloping concrete waist, open underneath, so the
-		// flight above leaves full headroom over the one below.
-		let waist = 0.24;
-		let flights = k > 0;
-		for i in 0..if flights { steps } else { 0 } {
-			let top_a = y0 + rise * (i + 1) as f32;
-			let za = STRIP - run * (i + 1) as f32;
-			b.wall(
-				Vec3::new(SX0 + PART, (top_a - rise - waist).max(y0), za),
-				Vec3::new(SMID - 0.1, top_a, za + run),
-				&kit.raw
-			);
-			let top_b = y0 + LEVEL / 2.0 + rise * (i + 1) as f32;
-			let zb = FLIGHT_END + run * i as f32;
-			b.wall(
-				Vec3::new(SMID + 0.1, top_b - rise - waist, zb),
-				Vec3::new(SX1, top_b, zb + run),
-				&kit.raw
-			);
-		}
-		if flights {
-			// Half landing: a slab across the north end.
-			b.wall(
-				Vec3::new(SX0 + PART, y0 + LEVEL / 2.0 - 0.25, Z0),
-				Vec3::new(SX1, y0 + LEVEL / 2.0, FLIGHT_END),
-				&kit.raw
-			);
-			// Steel handrails either side of the spine wall, and along the outer walls.
-			let rail = |b: &mut Builder, x: f32, y_a: f32, z_a: f32, y_b: f32, z_b: f32| {
-				b.rod(
-					Vec3::new(x, y_a + 0.92, z_a),
-					Vec3::new(x, y_b + 0.92, z_b),
-					0.022,
-					&kit.metal
-				);
-				for t in [0.0, 0.5, 1.0] {
-					let y = y_a + (y_b - y_a) * t;
-					let z = z_a + (z_b - z_a) * t;
-					b.rod(Vec3::new(x, y, z), Vec3::new(x, y + 0.92, z), 0.014, &kit.metal);
-				}
-			};
-			rail(b, SMID - 0.16, y0, STRIP, y0 + LEVEL / 2.0, FLIGHT_END);
-			rail(b, SMID + 0.16, y0 + LEVEL / 2.0, FLIGHT_END, y0 + LEVEL, STRIP);
-			rail(b, SX0 + PART + 0.08, y0, STRIP, y0 + LEVEL / 2.0, FLIGHT_END);
-			rail(b, SX1 - 0.08, y0 + LEVEL / 2.0, FLIGHT_END, y0 + LEVEL, STRIP);
-			// A painted floor number on the landing wall.
-			b.deco(
-				Cuboid::new(0.5, 0.7, 0.02).into(),
-				&kit.rust.handle,
-				Transform::from_xyz(SMID, y0 + LEVEL / 2.0 + 1.5, Z0 + 0.02)
-			);
-		}
-		// The spine wall between the two flights.
-		b.wall(
-			Vec3::new(SMID - 0.1, y0, FLIGHT_END),
-			Vec3::new(SMID + 0.1, y0 + LEVEL - ROOF, STRIP),
-			&kit.raw
-		);
-		// Guard route up the stairs.
 		let bottom = ext.node(Vec3::new(SMID - 1.4, y0, STRIP + 0.4));
 		let mid_a = ext.node(Vec3::new(SMID - 1.4, y0 + LEVEL / 2.0, (Z0 + FLIGHT_END) * 0.5));
 		let mid_b = ext.node(Vec3::new(SMID + 1.4, y0 + LEVEL / 2.0, (Z0 + FLIGHT_END) * 0.5));
@@ -579,11 +261,6 @@ pub(super) fn wing_rooms(
 	ext.dust
 		.push(Aabb::new(Vec3::new(WX0, y0, -CORR), Vec3::new(X0, y1, CORR)));
 	corridor_services(b, kit, rng, y0, y1);
-	if !ground {
-		hall_duct(b, kit, y1);
-	} else {
-		aircons(b, kit);
-	}
 	corridor[corridor.len() - 1]
 }
 
@@ -595,17 +272,7 @@ pub(super) fn hall_ring(
 ) {
 	let Floor { y0, ground, .. } = *f;
 	if !ground {
-		let pts = [
-			(-10.5, 0.0),
-			(-8.0, -4.0),
-			(-1.0, -5.5),
-			(4.0, -4.0),
-			(8.5, 0.0),
-			(8.0, 6.2),
-			(-1.0, 6.4),
-			(-8.0, 5.5)
-		];
-		let ids: Vec<usize> = pts.iter().map(|(x, z)| ext.node(Vec3::new(*x, y0, *z))).collect();
+		let ids: Vec<usize> = HALL_RING.iter().map(|(x, z)| ext.node(Vec3::new(*x, y0, *z))).collect();
 		for i in 0..ids.len() {
 			ext.link(ids[i], ids[(i + 1) % ids.len()]);
 		}

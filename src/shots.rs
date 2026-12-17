@@ -69,7 +69,16 @@ const VIEWS: &[(Vec3, f32, f32)] = &[
 	(Vec3::new(-6.0, 0.0, -36.0), 0.0, 0.0),
 	(Vec3::new(-14.0, 0.0, -45.0), 4.71239, -0.02),
 	(Vec3::new(-6.0, 0.0, -30.0), 0.0, -0.1),
-	(Vec3::new(30.0, 0.0, -44.0), 1.2, -0.05)
+	(Vec3::new(30.0, 0.0, -44.0), 1.2, -0.05),
+	// The car park: from the spur looking at the lot, from the front door along the bays and into the lot, and low along the lot from its far corner.
+	(Vec3::new(-6.0, 0.0, -41.0), 3.14159, -0.1),
+	(Vec3::new(-2.0, 0.0, -10.5), 1.5708, -0.12),
+	(Vec3::new(0.0, 0.0, -10.5), 0.0, -0.25),
+	(Vec3::new(22.0, 0.0, -32.5), 1.35, -0.02),
+	// Down the bays from the aisle's west end, the aisle's far end looking west, and the booth and barrier.
+	(Vec3::new(-41.0, 0.0, -17.1), 4.712, -0.45),
+	(Vec3::new(-12.0, 0.0, -18.0), 1.5708, -0.7),
+	(Vec3::new(-8.0, 0.0, -27.0), -1.0, -0.05)
 ];
 const SETTLE_FRAMES: u32 = 45;
 

@@ -13,6 +13,8 @@ pub(super) enum Row {
 	Effects,
 	Footage,
 	Voice,
+	Acoustics,
+	VoiceReverb,
 	Graphics,
 	Camera,
 	Grain,
@@ -21,16 +23,20 @@ pub(super) enum Row {
 	Brightness,
 	Foveal,
 	Parallax,
-	AutoHop
+	AutoHop,
+	VhsIntensity,
+	ReduceFlashing
 }
 
-pub(super) const ROWS: [(Row, &str); 20] = [
+pub(super) const ROWS: [(Row, &str); 24] = [
 	(Row::Footage, "Camcorder effects"),
+	(Row::VhsIntensity, "VHS intensity"),
 	(Row::Grain, "Film grain"),
 	(Row::Chromatic, "Lens colour fringing"),
 	(Row::Gamma, "Display gamma"),
 	(Row::Brightness, "Brightness calibration"),
 	(Row::Foveal, "Night-vision blind spot"),
+	(Row::ReduceFlashing, "Reduce flashing"),
 	(Row::Camera, "Camera style"),
 	(Row::Graphics, "Graphics quality"),
 	(Row::Parallax, "Surface depth"),
@@ -44,7 +50,9 @@ pub(super) const ROWS: [(Row, &str); 20] = [
 	(Row::Master, "Master volume"),
 	(Row::Music, "Music volume"),
 	(Row::Effects, "Effects volume"),
-	(Row::Voice, "Voice chat volume")
+	(Row::Voice, "Voice chat volume"),
+	(Row::Acoustics, "Acoustics"),
+	(Row::VoiceReverb, "Voice reverb")
 ];
 
 pub(super) fn value_of(
@@ -64,7 +72,10 @@ pub(super) fn value_of(
 		Row::Effects => pct(s.effects),
 		Row::Footage => if s.footage { "On" } else { "Off" }.into(),
 		Row::Voice => pct(s.voice),
+		Row::Acoustics => crate::audio::acoustics::Mode::NAMES[s.acoustics.min(2) as usize].into(),
+		Row::VoiceReverb => if s.voice_reverb { "On" } else { "Off" }.into(),
 		Row::Graphics => QUALITY[s.graphics as usize].into(),
+		Row::VhsIntensity => pct(s.vhs_intensity / 2.0),
 		Row::AutoHop => if s.auto_hop { "On" } else { "Off" }.into(),
 		Row::Parallax => crate::parallax::ParallaxQuality::NAMES[s.parallax.min(3) as usize].into(),
 		Row::Camera => if s.cs_camera { "CS" } else { "Camcorder" }.into(),
@@ -72,7 +83,8 @@ pub(super) fn value_of(
 		Row::Chromatic => pct(s.chromatic),
 		Row::Gamma => crate::film::GammaMode::from_index(s.gamma).label().into(),
 		Row::Brightness => pct(s.brightness),
-		Row::Foveal => if s.foveal { "On" } else { "Off" }.into()
+		Row::Foveal => if s.foveal { "On" } else { "Off" }.into(),
+		Row::ReduceFlashing => if s.reduce_flashing { "On" } else { "Off" }.into()
 	}
 }
 
@@ -95,12 +107,16 @@ pub(super) fn adjust(
 		Row::Effects => s.effects = step(s.effects, 0.1).clamp(0.0, 1.0),
 		Row::Footage => s.footage = !s.footage,
 		Row::Voice => s.voice = step(s.voice, 0.1).clamp(0.0, 1.0),
+		Row::Acoustics => s.acoustics = (s.acoustics as i32 + d).clamp(0, 2) as u8,
+		Row::VoiceReverb => s.voice_reverb = !s.voice_reverb,
 		Row::Camera => s.cs_camera = !s.cs_camera,
 		Row::Grain => s.grain = step(s.grain, 0.1).clamp(0.0, 2.0),
 		Row::Chromatic => s.chromatic = step(s.chromatic, 0.25).clamp(0.0, 3.0),
 		Row::Gamma => s.gamma = (s.gamma as i32 + d).rem_euclid(3) as u8,
 		Row::Brightness => s.brightness = step(s.brightness, 0.05).clamp(0.5, 1.8),
 		Row::Foveal => s.foveal = !s.foveal,
+		Row::ReduceFlashing => s.reduce_flashing = !s.reduce_flashing,
+		Row::VhsIntensity => s.vhs_intensity = step(s.vhs_intensity, 0.1).clamp(0.0, 2.0),
 		Row::AutoHop => s.auto_hop = !s.auto_hop,
 		Row::Parallax => s.parallax = (s.parallax as i32 + d).clamp(0, 3) as u8,
 		Row::Graphics => s.graphics = (s.graphics as i32 + d).clamp(0, 3) as u8
@@ -150,6 +166,15 @@ pub(super) fn slider_def(r: Row) -> Option<SliderDef> {
 			get:   |s| s.sensitivity,
 			set:   |s, v| s.sensitivity = v
 		},
+		Row::VhsIntensity => SliderDef {
+			min:   0.0,
+			max:   2.0,
+			step:  0.05,
+			log:   false,
+			ticks: &[],
+			get:   |s| s.vhs_intensity,
+			set:   |s, v| s.vhs_intensity = v
+		},
 		Row::Master => pct(|s| s.master, |s, v| s.master = v),
 		Row::Music => pct(|s| s.music, |s, v| s.music = v),
 		Row::Effects => pct(|s| s.effects, |s, v| s.effects = v),
@@ -162,6 +187,15 @@ pub(super) fn slider_def(r: Row) -> Option<SliderDef> {
 			ticks: &BLUR,
 			get:   |s| s.motion_blur as f32,
 			set:   |s, v| s.motion_blur = v as u8
+		},
+		Row::Acoustics => SliderDef {
+			min:   0.0,
+			max:   2.0,
+			step:  1.0,
+			log:   false,
+			ticks: &crate::audio::acoustics::Mode::NAMES,
+			get:   |s| s.acoustics as f32,
+			set:   |s, v| s.acoustics = v as u8
 		},
 		Row::Graphics => SliderDef {
 			min:   0.0,

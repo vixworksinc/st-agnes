@@ -1,0 +1,21 @@
+// The two-tone wall in the hall: a darker painted band 0.9 m high below the windows, 4 mm proud (decals stand further off than that) of
+// the wall. Each strip's texture is pinned to its own centre, so it lines up with its neighbours.
+//@from dims.ron
+(
+	items: [
+		// south wall (z = 8), x -11.98 to 3.35: from the west end up to the smashed window
+		Piece(at: (-4.315, 0.45, 7.998), size: (15.33, 0.9, 0.004), mat: "dado", uv: (-4.315, 0.45, 7.994)),
+		// south wall, x 5.65 to 11.98: past the smashed window to the east end
+		Piece(at: (8.815, 0.45, 7.998), size: (6.33, 0.9, 0.004), mat: "dado", uv: (8.815, 0.45, 7.994)),
+		// north wall (z = -8), x -5.85 to -1.6: left of the roll-up door
+		Piece(at: (-3.725, 0.45, -7.998), size: (4.25, 0.9, 0.004), mat: "dado", uv: (-3.725, 0.45, -7.994)),
+		// north wall, x 1.6 to 4.85: right of the roll-up door, up to the back room
+		Piece(at: (3.225, 0.45, -7.998), size: (3.25, 0.9, 0.004), mat: "dado", uv: (3.225, 0.45, -7.994)),
+		// west wall (x = -12), z -1.85 to 0.2: from the office partition across the double doors' stub
+		Piece(at: (-11.998, 0.45, -0.825), size: (0.004, 0.9, 2.05), mat: "dado", uv: (-11.994, 0.45, -0.825)),
+		// west wall, z 3.8 to 7.98: south of the lift
+		Piece(at: (-11.998, 0.45, 5.89), size: (0.004, 0.9, 4.18), mat: "dado", uv: (-11.994, 0.45, 5.89)),
+		// east wall (x = 12), z -0.85 to 7.98: the whole hall side
+		Piece(at: (11.998, 0.45, 3.565), size: (0.004, 0.9, 8.83), mat: "dado", uv: (11.994, 0.45, 3.565)),
+	],
+)

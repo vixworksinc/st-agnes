@@ -1,0 +1,102 @@
+// The numbers for what Rust scatters at random from a seed outside: the forest, fallen logs, leaf
+// litter and bare earth. Distances in meters. (Where the seed comes from: the game; it is not in the
+// file, so a restart rolls a new forest.)
+//
+// The building is x -52.3 .. 12.3, z -8.3 .. 8.3. The playable area is 280 m square round the origin
+// (`ground.ron`). The car park is x -44 .. 24, z -34 .. -9 (`../hospital/car_park.ron`).
+(
+	forest: (
+		count: 650,                  // trees to plant
+		tries: 20000,                // random spots to try before giving up
+		half_width: 140,             // spots are drawn from the playable area
+		clearing: (16, 34),          // a clearing round the building: no trees at 16 m, all the chances at 34 m
+		lot_margin: 3,               // stay 3 m off the car park (but not on its south edge)
+		road_margin: 5.5,            // and 5.5 m off the road
+		keep_clear: [
+			(-22, 26, 7),            // the shed
+			(-6, -40, 9),            // where the spur meets the car park
+		],
+		spacing: 2.6,                // trunks at least this far apart
+		variants: 10,                // ten tree shapes, grown from seeds 900 .. 909
+		dead: 2,                     // the last two are dead snags
+		dead_swap: 0.6,              // 6 of 10 dead picks turn out live (dead trees are rare)
+		seed: 900,
+		scale: (0.8, 1.25),
+		sink: 0.05,                  // roots sunk into the ground
+		trunk_half: 0.22,            // collider: 0.44 m wide
+		trunk_height: 6,
+	),
+	fallen_logs: (
+		tries: 30,
+		half_width: 90,
+		building_gap: 14,            // at least 14 m from the building
+		keep_clear: [(-22, 26, 6)],  // and 6 m from the shed
+		lot_margin: 8,
+		road_margin: 6,
+		length: (3, 8),
+		radius: (0.15, 0.3),
+	),
+	// The ground is one big scan with these patches over it at other sizes and tints.
+	leaf_litter: (
+		count: 520,
+		margin: 8,                   // reaching 8 m past the playable area
+		building_gap: 0.3,
+		size: (3, 9),
+		y: -0.019,                   // just above the ground (-0.02); five layers 0.6 mm apart
+		layer_step: 0.0006,
+		tints: [
+			((0.72, 0.66, 0.56), 4.3),
+			((0.55, 0.52, 0.47), 5.6),
+			((0.8, 0.7, 0.55), 3.1),
+			((0.6, 0.6, 0.5), 6.4),
+		],
+		uv_shift: 9,
+	),
+	bare_earth: (
+		count: 170,
+		near: 120,                   // the first 120 hug the building's walls
+		near_out: (0.4, 3.2),
+		near_size: ((2, 4.5), (1.5, 3.5)),
+		far_size: ((1.5, 4), (1.2, 3)),
+		far_inset: 6,
+		building_gap: 0.05,
+		y: -0.016,                   // seven layers 1.5 mm apart
+		layer_step: 0.0015,
+		uv_shift: 5,
+	),
+	// What lies round the building, thickest along its walls.
+	debris: (
+		bricks: 1400,                // loose bricks...
+		half_every: 5,               // ...every 5th a half brick
+		brick_spread: 9,             // within 9 m of a wall (mostly much closer)
+		flakes: 500,                 // flakes of broken render, within 5 m
+		flake_spread: 5,
+		chunks: 260,                 // concrete chunks, within 16 m
+		chunk_spread: 16,
+		// Rubble heaps you can clamber up: (centre x, z), radius, height.
+		heaps: [
+			((-30, -13.5), 2.6, 1.0),
+			((-45, 12), 3.2, 1.3),
+			((16.5, -3), 2.2, 0.8),
+			((-8, -12.5), 1.6, 0.55),
+			((5, 13), 2.4, 0.9),
+		],
+		heap_density: 40,            // pieces per square meter of heap
+		// What is left of an outbuilding east of the hall (and one wall west): brick wall stumps, from, to.
+		wall_stumps: [
+			((17, -8), (26, -8)),
+			((26, -8), (26, 2)),
+			((-58, -4), (-58, 6)),
+		],
+		// Heaps of dead brush: centres, each of 70 branches within 1.3 m.
+		brush_heaps: [(-14, -14), (-38, 13.5), (14.5, 9), (-55.5, -10), (-2, 15)],
+		twigs: 70,
+		brush_radius: 1.3,
+		beams: 14,                   // beams and boards thrown out of the windows
+		beam_spread: 6,
+		// Squat vent stacks on the roof: x by z, a third of them missing.
+		vent_x: [-46, -34, -22, -10, 2],
+		vent_z: [-3.2, 3.2],
+		vent_skip: 0.35,
+	),
+)

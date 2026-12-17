@@ -7,7 +7,7 @@ use bevy::{
 	render::camera::Exposure
 };
 
-use crate::player::WorldCamera;
+use crate::{player::WorldCamera, render::darkness};
 
 /// Night sky, exposure, bloom and the thin haze over the clearing.
 pub(super) fn setup_sky(
@@ -20,15 +20,20 @@ pub(super) fn setup_sky(
 	// Out in the woods you get 40 m from the walls and no further.
 	crate::player::WORLD_LIMIT.store(40f32.to_bits(), std::sync::atomic::Ordering::Relaxed);
 	commands.insert_resource(AmbientLight {
-		color: Color::srgb(0.55, 0.66, 1.0),
-		brightness: 7.0,
+		color: darkness::AMBIENT_COLOR,
+		brightness: darkness::AMBIENT_INDOORS,
 		..default()
 	});
 	if let Ok(cam) = cam.single() {
 		commands.entity(cam).insert((
 			Exposure { ev100: 9.7 },
 			Bloom {
-				intensity: 0.22,
+				intensity: 0.06,
+				// Only real highlights bloom: a wall the torch lights up mustn't fog the cone.
+				prefilter: bevy::core_pipeline::bloom::BloomPrefilter {
+					threshold:          2.0,
+					threshold_softness: 0.5
+				},
 				..Bloom::NATURAL
 			},
 			// Thin blue night haze over the clearing.

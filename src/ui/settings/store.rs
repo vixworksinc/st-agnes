@@ -14,6 +14,10 @@ pub struct Settings {
 	pub effects:        f32,
 	/// Other players' voices (nearby and on the radio).
 	pub voice:          f32,
+	/// 0 off, 1 simple, 2 traced: walls, doorways and rooms shape what you hear (`audio::acoustics`).
+	pub acoustics:      u8,
+	/// Rooms ring and echo on other players' voices.
+	pub voice_reverb:   bool,
 	/// 0 low .. 3 ultra: shadows, ambient occlusion, reflections, volumetric fog.
 	pub graphics:       u8,
 	/// Counter-Strike camera (bob, roll, landing) or the original camcorder one.
@@ -33,7 +37,11 @@ pub struct Settings {
 	/// 0 off .. 3 high: parallax mapping depth and cost (`render::parallax`).
 	pub parallax:       u8,
 	/// Holding jump hops again the moment you land.
-	pub auto_hop:       bool
+	pub auto_hop:       bool,
+	/// How hard the VHS look is on, as a multiple of the base strength (0 off).
+	pub vhs_intensity:  f32,
+	/// Calms the trip and the party's strobes (a few slow pulses, never a fast flash).
+	pub reduce_flashing: bool
 }
 
 impl Default for Settings {
@@ -49,6 +57,8 @@ impl Default for Settings {
 			music:          0.5,
 			effects:        1.0,
 			voice:          1.0,
+			acoustics:      2,
+			voice_reverb:   true,
 			graphics:       3,
 			cs_camera:      true,
 			footage:        true,
@@ -58,7 +68,9 @@ impl Default for Settings {
 			brightness:     1.0,
 			foveal:         false,
 			parallax:       3,
-			auto_hop:       true
+			auto_hop:       true,
+			vhs_intensity:  0.4,
+			reduce_flashing: true
 		}
 	}
 }
@@ -90,13 +102,17 @@ impl Settings {
 				"effects" => s.effects = f.unwrap_or(s.effects).clamp(0.0, 1.0),
 				"footage" => s.footage = b,
 				"voice" => s.voice = f.unwrap_or(s.voice).clamp(0.0, 1.0),
+				"acoustics" => s.acoustics = v.parse().unwrap_or(s.acoustics).min(2),
+				"voice_reverb" => s.voice_reverb = b,
 				"cs_camera" => s.cs_camera = b,
 				"grain" => s.grain = f.unwrap_or(s.grain).clamp(0.0, 2.0),
 				"chromatic" => s.chromatic = f.unwrap_or(s.chromatic).clamp(0.0, 3.0),
 				"gamma" => s.gamma = v.parse().unwrap_or(s.gamma).min(2),
 				"brightness" => s.brightness = f.unwrap_or(s.brightness).clamp(0.5, 1.8),
 				"foveal" => s.foveal = b,
+				"vhs_intensity" => s.vhs_intensity = f.unwrap_or(s.vhs_intensity).clamp(0.0, 2.0),
 				"auto_hop" => s.auto_hop = b,
+				"reduce_flashing" => s.reduce_flashing = b,
 				"parallax" => s.parallax = v.parse().unwrap_or(s.parallax).min(3),
 				"graphics" => s.graphics = v.parse().unwrap_or(s.graphics).min(3),
 				_ => {}
@@ -111,8 +127,8 @@ impl Settings {
 			let _ = std::fs::create_dir_all(dir);
 		}
 		let text = format!(
-            "fullscreen={}\nvsync={}\nmotion_blur={}\ndepth_of_field={}\nfov={}\nsensitivity={}\nmaster={}\nmusic={}\neffects={}\nfootage={}\nvoice={}\ngraphics={}\ncs_camera={}\ngrain={}\nchromatic={}\ngamma={}\nbrightness={}\nfoveal={}\nparallax={}\nauto_hop={}\n",
-            self.fullscreen, self.vsync, self.motion_blur, self.depth_of_field, self.fov, self.sensitivity, self.master, self.music, self.effects, self.footage, self.voice, self.graphics, self.cs_camera, self.grain, self.chromatic, self.gamma, self.brightness, self.foveal, self.parallax, self.auto_hop
+            "fullscreen={}\nvsync={}\nmotion_blur={}\ndepth_of_field={}\nfov={}\nsensitivity={}\nmaster={}\nmusic={}\neffects={}\nfootage={}\nvoice={}\ngraphics={}\ncs_camera={}\ngrain={}\nchromatic={}\ngamma={}\nbrightness={}\nfoveal={}\nparallax={}\nauto_hop={}\nvhs_intensity={}\nreduce_flashing={}\nacoustics={}\nvoice_reverb={}\n",
+            self.fullscreen, self.vsync, self.motion_blur, self.depth_of_field, self.fov, self.sensitivity, self.master, self.music, self.effects, self.footage, self.voice, self.graphics, self.cs_camera, self.grain, self.chromatic, self.gamma, self.brightness, self.foveal, self.parallax, self.auto_hop, self.vhs_intensity, self.reduce_flashing, self.acoustics, self.voice_reverb
         );
 		let _ = std::fs::write(p, text);
 	}

@@ -1,74 +1,44 @@
-//! The car park in front of the building: a cracked concrete pour with potholes,
-//! heaved chunks and painted bays.
+//! The car park's cracked concrete: the random part. The pour itself, the bay lines and the hatching
+//! are data (`assets/maps/hospital/car_park.ron`); here the cracks, potholes and heaved chunks are
+//! scattered over it from the seeded random numbers.
 
 use bevy::prelude::*;
 
-use super::{logic::walk, Palette, LOT};
+use super::{logic::walk, LOT};
 use crate::{
+	outside::scatter::CarParkWear,
 	textures::Rng,
 	world::{Builder, Mat}
 };
 
-/// One old pour of concrete over the whole lot, broken up, with its bay markings.
+/// Break up the pour: long wandering cracks that fork, potholes down to the dirt, and chunks heaved up by the roots.
 pub(super) fn car_park(
 	b: &mut Builder,
-	mats: &mut Assets<StandardMaterial>,
 	rng: &mut Rng,
-	gravel: &Mat,
-	palette: &Palette
+	concrete: &Mat,
+	crack: &Handle<StandardMaterial>,
+	soil: &Handle<StandardMaterial>,
+	wear: &CarParkWear
 ) {
-	let Palette { asphalt, line, .. } = palette;
-	let (lx0, lz0, lx1, lz1) = LOT;
-	// One old pour of concrete over the whole lot, broken up: long wandering cracks that
-	// fork, potholes down to the dirt, and chunks heaved up by the roots.
-	let concrete = Mat {
-		handle: mats
-			.get(&gravel.handle)
-			.cloned()
-			.map(|m| {
-				mats.add(StandardMaterial {
-					base_color: Color::srgb(0.8, 0.8, 0.82),
-					perceptual_roughness: 0.9,
-					..m
-				})
-			})
-			.unwrap_or_else(|| asphalt.clone()),
-		tile:   gravel.tile * 1.6
-	};
-	b.piece(
-		Vec3::new((lx0 + lx1) / 2.0, -0.005, (lz0 + lz1) / 2.0),
-		Vec3::new(lx1 - lx0, 0.03, lz1 - lz0),
-		Quat::IDENTITY,
-		&concrete,
-		Vec3::ZERO
-	);
-	let crack = mats.add(StandardMaterial {
-		base_color: Color::srgb(0.03, 0.03, 0.025),
-		perceptual_roughness: 1.0,
-		..default()
-	});
-	let soil = mats.add(StandardMaterial {
-		base_color: Color::srgb(0.11, 0.09, 0.07),
-		perceptual_roughness: 1.0,
-		..default()
-	});
-	let lines = crack_lines(rng);
-	spawn_cracks(b, lines, &crack);
-	potholes(b, rng, &soil, &crack);
-	heaved_chunks(b, rng, &concrete);
-	bay_lines(b, line);
+	let lines = crack_lines(rng, wear);
+	spawn_cracks(b, lines, crack);
+	potholes(b, rng, soil, crack, wear);
+	heaved_chunks(b, rng, concrete, wear);
 }
 
 /// Long wandering cracks that fork: each a (start, end, width) segment.
-fn crack_lines(rng: &mut Rng) -> Vec<(Vec2, Vec2, f32)> {
+fn crack_lines(
+	rng: &mut Rng,
+	wear: &CarParkWear
+) -> Vec<(Vec2, Vec2, f32)> {
 	let (lx0, lz0, lx1, lz1) = LOT;
 	let inside = |p: Vec2| p.x > lx0 + 0.3 && p.x < lx1 - 0.3 && p.y > lz0 + 0.3 && p.y < lz1 - 0.3;
 	let mut lines: Vec<(Vec2, Vec2, f32)> = Vec::new();
-	for _ in 0..70 {
+	for _ in 0..wear.cracks {
 		let p = Vec2::new(rng.range(lx0, lx1), rng.range(lz0, lz1));
 		let dir = rng.range(0.0, std::f32::consts::TAU);
-		let len = 8 + rng.below(30);
-		let w = rng.range(0.015, 0.045);
+		let len = wear.crack_steps.0 + rng.below(wear.crack_steps.1);
+		let w = rng.range(wear.crack_width.0, wear.crack_width.1);
 		walk(&mut lines, rng, &inside, p, dir, len, w, 0);
 		if rng.chance(0.5) {
 			walk(&mut lines, rng, &inside, p, dir + std::f32::consts::PI, len / 2, w, 0);
@@ -129,12 +99,13 @@ fn potholes(
 	b: &mut Builder,
 	rng: &mut Rng,
 	soil: &Handle<StandardMaterial>,
-	crack: &Handle<StandardMaterial>
+	crack: &Handle<StandardMaterial>,
+	wear: &CarParkWear
 ) {
 	let (lx0, lz0, lx1, lz1) = LOT;
-	for _ in 0..22 {
+	for _ in 0..wear.potholes {
 		let p = Vec2::new(rng.range(lx0 + 1.0, lx1 - 1.0), rng.range(lz0 + 1.0, lz1 - 1.0));
-		let r = rng.range(0.3, 1.1);
+		let r = rng.range(wear.pothole_r.0, wear.pothole_r.1);
 		for _ in 0..4 {
 			let o = Vec2::new(rng.range(-r, r), rng.range(-r, r)) * 0.4;
 			let rr = r * rng.range(0.5, 0.9);
@@ -159,12 +130,13 @@ fn potholes(
 fn heaved_chunks(
 	b: &mut Builder,
 	rng: &mut Rng,
-	concrete: &Mat
+	concrete: &Mat,
+	wear: &CarParkWear
 ) {
 	let (lx0, lz0, lx1, lz1) = LOT;
-	for _ in 0..12 {
+	for _ in 0..wear.chunks {
 		let p = Vec2::new(rng.range(lx0 + 1.0, lx1 - 1.0), rng.range(lz0 + 1.0, lz1 - 1.0));
-		let r = rng.range(0.2, 0.5);
+		let r = rng.range(wear.chunk_r.0, wear.chunk_r.1);
 		let tilt = Quat::from_rotation_y(rng.range(0.0, 6.28))
 			* Quat::from_rotation_x(rng.range(-0.12, 0.12))
 			* Quat::from_rotation_z(rng.range(-0.12, 0.12));
@@ -175,33 +147,6 @@ fn heaved_chunks(
 			Transform::from_xyz(p.x, rng.range(-0.01, 0.03), p.y)
 				.with_rotation(tilt)
 				.with_scale(Vec3::new(rng.range(0.6, 1.4), 1.0, rng.range(0.4, 0.9)))
-		);
-	}
-}
-
-/// Two rows of bays, west of the door, nose to the building and back to back; hatching where the ambulances stopped.
-fn bay_lines(
-	b: &mut Builder,
-	line: &Handle<StandardMaterial>
-) {
-	for row_z in [-12.0f32, -22.0] {
-		let mut x = -40.0;
-		while x < -14.0 {
-			b.deco(
-				Cuboid::new(0.1, 0.035, 4.6).into(),
-				&line,
-				Transform::from_xyz(x, 0.0, row_z - 2.3)
-			);
-			x += 2.6;
-		}
-	}
-	// Hatching where the ambulances stopped.
-	for i in 0..6 {
-		let x = 6.0 + i as f32 * 0.9;
-		b.deco(
-			Cuboid::new(0.12, 0.035, 3.0).into(),
-			&line,
-			Transform::from_xyz(x, 0.0, -11.5).with_rotation(Quat::from_rotation_y(0.6))
 		);
 	}
 }

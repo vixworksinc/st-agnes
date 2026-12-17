@@ -1,0 +1,16 @@
+// Four concrete columns, 0.5 m square, floor to roof. The bars showing where each has spalled are random, in Rust (collapse.rs).
+//@from dims.ron
+//@const COLUMN_HALF = 0.25
+(
+	prefabs: {
+		"column": [
+			Wall(min: ($(-COLUMN_HALF), 0, $(-COLUMN_HALF)), max: ($COLUMN_HALF, $H, $COLUMN_HALF), mat: "raw"),
+		],
+	},
+	items: [
+		Use(prefab: "column", at: (-6, 0, 3.5)),
+		Use(prefab: "column", at: (6, 0, 3.5)),
+		Use(prefab: "column", at: (-3, 0, -4.5)),
+		Use(prefab: "column", at: (3, 0, -4.5)),
+	],
+)

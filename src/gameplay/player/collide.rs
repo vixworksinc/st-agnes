@@ -61,6 +61,10 @@ fn past_limit(
 	from: Vec3,
 	to: Vec3
 ) -> bool {
+	// The backrooms are far off the map: the woods' limit means nothing there.
+	if crate::backrooms::inside(to) {
+		return false;
+	}
 	let limit = f32::from_bits(WORLD_LIMIT.load(std::sync::atomic::Ordering::Relaxed));
 	if limit <= 0.0 {
 		return false;

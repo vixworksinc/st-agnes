@@ -45,6 +45,7 @@ const ROLES: &[(&str, &str)] = &[
 	("The Night Guard's Walkie-Talkie", "both of the voices on the other end"),
 	("Static", ""),
 	("Lead Flickering Light", ""),
+	("Guitar Hero (not that one)", "Rock Out: five stars, one guard, no encore"),
 	("Flickering Light (understudy)", "flickered in for one night only"),
 	("Puddle #3", ""),
 	("The Window You Smashed", "a career-defining role"),
@@ -69,6 +70,7 @@ const ROLES: &[(&str, &str)] = &[
 	("Police Officer #2", ""),
 	("Police Siren", "doing the voice"),
 	("The Trees", "for standing there"),
+	("The Tall Gentleman Between The Trees", "if you took all eight, he thanks you"),
 	("Stunt Double for the Player", ""),
 	("Stunt Double for the Stunt Double", ""),
 	("Gaffer", ""),
@@ -89,8 +91,99 @@ const ROLES: &[(&str, &str)] = &[
 	("Human Resources", "please stop calling"),
 	("Moral Support", ""),
 	("Emotional Damage", ""),
+	("The Third Floor", "we also forgot about it"),
+	("Floor 2.5", "does not exist, was still crowded"),
+	("Dust (a lot)", "union rates"),
+	("Cobweb Wrangler", ""),
+	("Spider Who Got Top Billing", "the other spiders are not talking to us"),
+	("The One Light That Never Flickers", "overlooked for an award"),
+	("Dripping Tap", "drip, drip, drip, on cue every time"),
+	("Echo", "echo"),
+	("Footsteps (not yours)", ""),
+	("Footsteps (yours, but late)", ""),
+	("The Creaky Floorboard", "perfect timing, every time"),
+	("Door That Swung Open By Itself", "it said it was the draft"),
+	("The Draft", "uncredited, as usual"),
+	("Chair, Facing The Wall", "nobody asked why"),
+	("Wheelchair, Unattended", ""),
+	("Clipboard", "contained one (1) pen"),
+	("Pen That Was Missing", "found in the lift shaft, still wet"),
+	("Coffee Mug, Cold", "stayed in character"),
+	("Mop Bucket", "method actor"),
+	("Wet Floor Sign", "there was no wet floor"),
+	("Dry Floor Sign", "it was wet"),
+	("Fire Extinguisher", "never on fire, the real hero"),
+	("Exit Sign", "pointed the wrong way, on purpose"),
+	("Emergency Lighting", "emergency"),
+	("Motivational Poster, Torn", "HANG IN THERE"),
+	("Calendar Stuck On A Date", "we will not say which"),
+	("Clock That Is Always Wrong", "twice a day it is right, by accident"),
+	("Tiles (green)", "all of them, individually"),
+	("Tiles (the cracked ones)", ""),
+	("Mysterious Stain", "the lead was thought lost, then found"),
+	("Mysterious Stain (the second one)", "sequel"),
+	("Vending Machine, Floor 2", "returned, still broken"),
+	("The Hum", "you stopped noticing at minute three"),
+	("Shadows", "worked nights"),
+	("Shadows (in the corner, moving)", "union issue, pending"),
+	("The Thing Behind The Door", "was not available for comment"),
+	("The Other Thing Behind The Other Door", ""),
+	("Door Handle Polisher", "the handle fell off"),
+	("Keys (several, none fit)", ""),
+	("Lock Picker", "we did not ask"),
+	("Cable Management", "none was done"),
+	("A Single Sock", "mystery"),
+	("Spare Batteries", "never found, in all fairness"),
+	("The Flashlight", "gave 110%, dropped to 40% by act two"),
+	("Flashlight, Understudy", "dim"),
+	("Darkness", "the true star"),
+	("The Dark (outdoors)", "a different kind"),
+	("Moon", "35 lux, a tough negotiator"),
+	("Fog", "rolled in on time"),
+	("Fog Machine Operator", "there was no fog machine"),
+	("Gravel", "crunch, crunch"),
+	("Pothole, Road Outside", "the car park will remember"),
+	("Parked Car, Nobody Inside", ""),
+	("Parked Car, Somebody Inside", "we do not talk about this"),
+	("Moth", "gave a flawless performance around the lamp"),
+	("Bat (unconfirmed)", ""),
+	("The Rat", "the other rat"),
+	("Pigeon, Locked In", "emotional support"),
+	("Wi-Fi", "none"),
+	("Wi-Fi Password", "also none"),
+	("Cloud Storage", "just clouds"),
+	("Loading Screen", "waiting is a performance"),
+	("Pause Button", "caught the guard on break"),
+	("Alt+F4", "did not make the final cut"),
+	("Fine Print", "none, it is all fine print"),
+	("Terms and Conditions", "nobody read these, either"),
+	("The Intern", "went home at 5"),
+	("The Other Intern", "did not"),
+	("Lunch Break", "30 minutes"),
+	("Second Lunch Break", "just for the extras"),
+	("Parking Spot, Reserved", "for the guard, who never came"),
+	("The Band", "just a drummer, in the next room"),
+	("Applause (not recorded)", ""),
+	("Seat Warmer", ""),
+	("Reflection In The Mirror", "slightly late"),
+	("Mirror", "cracked by a total accident"),
+	("Wall, Load-Bearing", "bore the whole production"),
+	("Wall, Not Load-Bearing", "bored"),
+	("The Ceiling", "above it all"),
+	("The Floor", "grounded"),
+	("The Basement", "went deep"),
+	("The Roof", "was not read"),
+	("Elevator Music", "the lift never had any, we apologise"),
+	("Silence", "gave a stunning performance"),
+	("Pause", "(for effect)"),
+	("The Letter E", "was on strike for scene 12"),
+	("Typo In The Credits", "intentional, probably"),
 	("Special Thanks", ""),
 	("Very Special Thanks", ""),
+	("Extremely Special Thanks", "this one's a little much"),
+	("Thanks, But Also Sorry", ""),
+	("Thanks In Advance", "for sitting through all of this"),
+	("This Credit", "was added late, apologies to the other credits"),
 	("No Thanks To", "you know what you did"),
 	("The Player", "wait, that's you")
 ];
@@ -99,7 +192,7 @@ const ROLES: &[(&str, &str)] = &[
 const MUSIC_AT: f32 = 9.5;
 const MUSIC_VOLUME: f32 = 0.85;
 /// How long the roll takes at normal speed (the track has about this much left by then).
-const ROLL_SECS: f32 = 128.0;
+const ROLL_SECS: f32 = 150.0;
 
 #[derive(Resource)]
 struct Track(Handle<AudioSource>);
@@ -116,7 +209,7 @@ fn load(
 	mut sources: ResMut<Assets<AudioSource>>
 ) {
 	let h = sources.add(AudioSource {
-		bytes: Arc::from(&include_bytes!("../../assets/audio/music/interlude.wav")[..])
+		bytes: Arc::from(&include_bytes!("../../assets/audio/music/interlude.ogg")[..])
 	});
 	commands.insert_resource(Track(h));
 }
@@ -134,7 +227,7 @@ fn music(
 	mut duck: ResMut<crate::audio::MusicDuck>,
 	mut playing: Local<Option<f32>>
 ) {
-	if !(story.fell || story.fall.is_some_and(|t| t >= MUSIC_AT)) {
+	if !(story.fell || story.dawn || story.fall.is_some_and(|t| t >= MUSIC_AT)) {
 		// A new run (or never got there): stop it, and give the game its music back.
 		if playing.take().is_some() {
 			for (e, _) in &ours {

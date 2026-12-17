@@ -49,25 +49,3 @@ pub(super) fn holed_wall(
 	}
 	wbox(b, along_x, (u, u1), w, (y0, y1), &mat((u + u1) * 0.5));
 }
-
-/// A slab with an optional rectangular hole (x0, z0, x1, z1).
-pub(super) fn slab(
-	b: &mut Builder,
-	x: (f32, f32),
-	z: (f32, f32),
-	y: (f32, f32),
-	hole: Option<(f32, f32, f32, f32)>,
-	m: &Mat
-) {
-	match hole {
-		None => {
-			b.wall(Vec3::new(x.0, y.0, z.0), Vec3::new(x.1, y.1, z.1), m);
-		}
-		Some((hx0, hz0, hx1, hz1)) => {
-			b.wall(Vec3::new(x.0, y.0, z.0), Vec3::new(hx0, y.1, z.1), m);
-			b.wall(Vec3::new(hx1, y.0, z.0), Vec3::new(x.1, y.1, z.1), m);
-			b.wall(Vec3::new(hx0, y.0, z.0), Vec3::new(hx1, y.1, hz0), m);
-			b.wall(Vec3::new(hx0, y.0, hz1), Vec3::new(hx1, y.1, z.1), m);
-		}
-	}
-}

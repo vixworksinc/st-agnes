@@ -93,7 +93,7 @@ impl Default for FilmCamera {
 			white_balance_kelvin: REFERENCE_KELVIN,
 			vignette_intensity:   0.45,
 			chromatic_aberration: 0.0016,
-			lens_flare_intensity: 0.35,
+			lens_flare_intensity: 0.25,
 			exposure_override:    None,
 			physical_exposure:    false,
 			gamma:                GammaMode::Srgb,
@@ -218,8 +218,9 @@ pub struct EyeAdaptation {
 	pub time_scale:         f32,
 	/// How hard night vision shows, 0..1.
 	pub strength:           f32,
-	/// Radial gain at the edge of the view in the dark (rods live out there).
-	pub peripheral_gain:    f32,
+	/// 0..1: how blinded the eye still is by light brighter than now (flash blindness).
+	/// The only way the eye changes the picture's brightness, and only downward.
+	pub dazzle:             f32,
 	/// The blind spot where there are no rods; off unless asked for.
 	pub foveal_mask:        bool
 }
@@ -232,15 +233,12 @@ impl Default for EyeAdaptation {
 			dark_tau:           9.0,
 			time_scale:         1.0,
 			strength:           0.85,
-			peripheral_gain:    0.12,
+			dazzle:             0.0,
 			foveal_mask:        false
 		}
 	}
 }
 
-/// Below this (log10 cd/m2) vision is all rods; above `PHOTOPIC_FROM` all cones.
-pub const SCOTOPIC_UNTIL: f32 = -2.3;
-pub const PHOTOPIC_FROM: f32 = 0.5;
 /// What the eye settles at with the torch on: well into cone vision.
 pub const TORCH_ADAPT: f32 = 0.7;
 
@@ -280,23 +278,10 @@ pub fn adapt_step(
 	eye.current_adaptation + (target - eye.current_adaptation) * k
 }
 
-fn smoothstep(
-	a: f32,
-	b: f32,
-	x: f32
-) -> f32 {
-	let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-	t * t * (3.0 - 2.0 * t)
-}
-
-/// 0 photopic (cones, colour) .. 1 scotopic (rods), continuous in log luminance.
-pub fn scotopic_weight(log_luminance: f32) -> f32 {
-	1.0 - smoothstep(SCOTOPIC_UNTIL, PHOTOPIC_FROM, log_luminance)
-}
-
-/// The dark-adapted eye is more sensitive: a gain on the picture, up to about 1.5x.
-pub fn sensitivity_gain(log_luminance: f32) -> f32 {
-	1.0 + 0.5 * scotopic_weight(log_luminance)
+/// The picture's gain from the eye: never above 1. The dark stays dark (no night-vision
+/// boost); only flash blindness after bright light takes some of the picture away.
+pub fn eye_gain(dazzle: f32) -> f32 {
+	crate::render::darkness::dazzle_gain(dazzle)
 }
 
 // ---- the uniform --------------------------------------------------------------
@@ -317,8 +302,10 @@ mod uniform {
 		pub c:   Vec4,
 		/// white balance gain rgb, display gamma exponent (0 = sRGB)
 		pub wb:  Vec4,
-		/// adaptation log10, eye strength, foveal mask, peripheral gain
-		pub eye: Vec4
+		/// adaptation log10, eye strength, foveal mask, dazzle
+		pub eye: Vec4,
+		/// the trip: strength 0..1, flash scale (0 calm .. 1 full), unused, unused
+		pub trip: Vec4
 	}
 }
 pub use uniform::FilmUniform;
@@ -377,7 +364,7 @@ pub fn derive_uniform(
 		c:   Vec4::new(
 			film.vignette_intensity,
 			film.lens_distortion_k1,
-			sensitivity_gain(eye.current_adaptation).powf(eye.strength),
+			eye_gain(eye.dazzle),
 			1.0 / (film.gamma_calibration * user.brightness).clamp(0.3, 3.0)
 		),
 		wb:  Vec4::new(wb[0], wb[1], wb[2], mode.exponent()),
@@ -385,8 +372,9 @@ pub fn derive_uniform(
 			eye.current_adaptation,
 			eye.strength,
 			if eye.foveal_mask || user.foveal { 1.0 } else { 0.0 },
-			eye.peripheral_gain
-		)
+			eye.dazzle
+		),
+		trip: Vec4::ZERO
 	}
 }
 
@@ -460,18 +448,23 @@ mod tests {
 	}
 
 	#[test]
-	fn vision_goes_from_cones_to_rods_continuously() {
-		assert_eq!(scotopic_weight(2.0), 0.0);
-		assert_eq!(scotopic_weight(-5.0), 1.0);
-		let mut last = 1.0;
-		let mut l = -4.0;
-		while l < 2.0 {
-			let w = scotopic_weight(l);
-			assert!(w <= last + 1e-6, "not monotonic at {l}");
-			assert!((last - w) < 0.05, "jump at {l}");
-			last = w;
-			l += 0.01;
+	fn the_eye_never_brightens_the_picture() {
+		for i in 0..=20 {
+			let d = i as f32 / 20.0;
+			assert!(eye_gain(d) <= 1.0 && eye_gain(d) > 0.0);
 		}
+		assert_eq!(eye_gain(0.0), 1.0);
+		assert!(eye_gain(1.0) < eye_gain(0.0));
+		let u = derive_uniform(
+			&FilmCamera::default(),
+			&EyeAdaptation::default(),
+			&UserLook::default(),
+			0.0,
+			1.7,
+			0.0,
+			0.0
+		);
+		assert_eq!(u.c.z, 1.0);
 	}
 
 	#[test]

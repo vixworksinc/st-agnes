@@ -15,6 +15,10 @@ use crate::{
 	viewmodel::{Flashlight, FlashlightState}
 };
 
+/// The dim volumetric twin of the flashlight: it alone scatters in the haze.
+#[derive(Component)]
+pub(super) struct BeamShaft;
+
 /// One pooled particle. Inactive ones are scaled to nothing, never despawned.
 #[derive(Component)]
 pub(super) struct Mote {
@@ -358,7 +362,8 @@ pub(super) fn torch(
 	q: Res<VfxQuality>,
 	state: Option<Res<FlashlightState>>,
 	mut charge: ResMut<TorchCharge>,
-	mut beam: Query<(Entity, &mut SpotLight, Has<VolumetricLight>), With<Flashlight>>
+	mut beam: Query<(Entity, &mut SpotLight, Has<VolumetricLight>), With<Flashlight>>,
+	mut shafts: Query<&mut SpotLight, (With<BeamShaft>, Without<Flashlight>)>
 ) {
 	let Some(state) = state else { return };
 	let dt = time.delta_secs().min(0.1);
@@ -374,11 +379,24 @@ pub(super) fn torch(
 		charge.timer = secs;
 	}
 	let shown = if stress > 0.0 { charge.level } else { 1.0 };
-	for (e, mut spot, has_shaft) in &mut beam {
+	for (e, mut spot, _) in &mut beam {
 		spot.intensity *= sag * (0.25 + 0.75 * shown);
 		spot.inner_angle = params::hotspot_inner(spot.outer_angle, 0.8);
-		if q.0.beam_shaft() && !has_shaft {
-			commands.entity(e).insert(VolumetricLight);
+		// The shaft is its own dim twin of the beam (see `SHAFT_FRACTION`).
+		if q.0.beam_shaft() {
+			let twin = SpotLight {
+				intensity: params::shaft_intensity(spot.intensity),
+				shadows_enabled: true,
+				soft_shadows_enabled: false,
+				..spot.clone()
+			};
+			if let Ok(mut s) = shafts.single_mut() {
+				*s = twin;
+			} else {
+				commands.entity(e).with_children(|c| {
+					c.spawn((BeamShaft, twin, VolumetricLight, Transform::IDENTITY));
+				});
+			}
 		}
 	}
 }

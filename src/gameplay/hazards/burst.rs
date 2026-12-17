@@ -16,6 +16,7 @@ pub(super) fn burst(
 	kit: Option<Res<SteamKit>>,
 	mut meshes: ResMut<Assets<Mesh>>,
 	mut mats: ResMut<Assets<StandardMaterial>>,
+	mut images: ResMut<Assets<Image>>,
 	valve_q: Query<(), With<Interactable>>
 ) {
 	let dt = time.delta_secs();
@@ -49,7 +50,7 @@ pub(super) fn burst(
 	};
 
 	blow_lights(&mut lights, at);
-	let kit = steam_kit(kit, &mut commands, &mut meshes, &mut mats);
+	let kit = steam_kit(kit, &mut commands, &mut meshes, &mut mats, &mut images);
 	let valves = spawn_valves(&mut commands, &kit, x, fy, wall);
 	b.active = Some(Leak {
 		at,
@@ -137,19 +138,24 @@ fn steam_kit(
 	kit: Option<Res<SteamKit>>,
 	commands: &mut Commands,
 	meshes: &mut Assets<Mesh>,
-	mats: &mut Assets<StandardMaterial>
+	mats: &mut Assets<StandardMaterial>,
+	images: &mut Assets<Image>
 ) -> SteamKit {
 	match kit {
 		Some(k) => k.clone_parts(),
 		None => {
+			let puff = images.add(soft_puff_image());
 			let k = SteamKit {
-				mesh:  meshes.add(Sphere::new(0.5).mesh().ico(2).unwrap()),
+				mesh:  meshes.add(Rectangle::new(1.0, 1.0)),
 				mats:  (0..6)
 					.map(|i| {
 						mats.add(StandardMaterial {
 							base_color: Color::srgba(0.8, 0.8, 0.78, 0.34 - i as f32 * 0.055),
+							base_color_texture: Some(puff.clone()),
 							alpha_mode: AlphaMode::Blend,
-							perceptual_roughness: 1.0,
+							unlit: true,
+							double_sided: true,
+							cull_mode: None,
 							..default()
 						})
 					})
@@ -198,4 +204,39 @@ fn spawn_valves(
 		valves[i] = (e, 0);
 	}
 	valves
+}
+
+/// A round, soft-edged blob (alpha falls off smoothly to nothing at the rim), so a
+/// puff of steam is a fuzzy cloud and never a hard faceted ball.
+fn soft_puff_image() -> Image {
+	use bevy::{
+		asset::RenderAssetUsages,
+		render::render_resource::{Extent3d, TextureDimension, TextureFormat}
+	};
+	const N: u32 = 64;
+	let mut data = Vec::with_capacity((N * N * 4) as usize);
+	for y in 0..N {
+		for x in 0..N {
+			let d =
+				Vec2::new(x as f32 + 0.5 - N as f32 / 2.0, y as f32 + 0.5 - N as f32 / 2.0).length() / (N as f32 / 2.0);
+			data.extend_from_slice(&[255, 255, 255, (puff_alpha(d) * 255.0) as u8]);
+		}
+	}
+	Image::new(
+		Extent3d {
+			width:                 N,
+			height:                N,
+			depth_or_array_layers: 1
+		},
+		TextureDimension::D2,
+		data,
+		TextureFormat::Rgba8UnormSrgb,
+		RenderAssetUsages::RENDER_WORLD
+	)
+}
+
+/// Opacity at distance `d` from a puff's centre (0 centre, 1 rim): smooth to zero at the rim.
+pub(super) fn puff_alpha(d: f32) -> f32 {
+	let t = (1.0 - d).clamp(0.0, 1.0);
+	t * t * (3.0 - 2.0 * t)
 }

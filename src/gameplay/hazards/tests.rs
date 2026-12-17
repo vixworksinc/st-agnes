@@ -15,7 +15,9 @@ pub(super) fn test(
 	mut shot: Commands,
 	mut st: Local<(f32, u32, bool)>,
 	mut exit: EventWriter<AppExit>,
-	lights: Query<&Flicker>
+	lights: Query<&Flicker>,
+	dbg: Query<(Entity, &GlobalTransform, Option<&Name>, Option<&bevy::pbr::MeshMaterial3d<StandardMaterial>>, Option<&super::Puff>, Option<&bevy::render::primitives::Aabb>), With<Mesh3d>>,
+	mats: Res<Assets<StandardMaterial>>
 ) {
 	let t = time.elapsed_secs();
 	story.intro_done = true;
@@ -25,16 +27,18 @@ pub(super) fn test(
 		return;
 	}
 	if st.0 == 0.0 {
-		player.pos = Vec3::new(-30.0, crate::maps::extension::LEVEL, 0.0);
-		player.yaw = std::f32::consts::FRAC_PI_2;
+		player.pos = Vec3::new(std::env::var("BURST_X").ok().and_then(|v| v.parse().ok()).unwrap_or(-30.0), crate::maps::extension::LEVEL, 0.0);
+		player.yaw = std::env::var("BURST_YAW").ok().and_then(|v| v.parse().ok()).unwrap_or(std::f32::consts::FRAC_PI_2);
 		player.pitch = -0.05;
 		st.0 = t;
 		info!("burst-test: {} flickering lights", lights.iter().count());
 		return;
 	}
 	if let Some(l) = &b.active {
-		if l.t > 1.2 && !st.2 {
+		if l.t > std::env::var("BURST_T").ok().and_then(|v| v.parse().ok()).unwrap_or(1.2) && !st.2 {
 			st.2 = true;
+			shot.spawn((PointLight { intensity: 3_000_000.0, range: 30.0, shadows_enabled: false, ..default() }, Transform::from_xyz(-30.5, 6.3, 0.0)));
+			for (e, g, n, m, p, a) in &dbg { let Some(a) = a else { continue }; let mt = g.affine().matrix3; let h = Vec3::from(a.half_extents); let ex = Vec3::new(mt.x_axis.x.abs()*h.x + mt.y_axis.x.abs()*h.y + mt.z_axis.x.abs()*h.z, mt.x_axis.y.abs()*h.x + mt.y_axis.y.abs()*h.y + mt.z_axis.y.abs()*h.z, mt.x_axis.z.abs()*h.x + mt.y_axis.z.abs()*h.y + mt.z_axis.z.abs()*h.z); let c = g.transform_point(Vec3::from(a.center)); if p.is_none() && ex.y < 0.3 && (ex.x > 0.7 || ex.z > 0.7) && (-45.0..-15.0).contains(&c.x) && (5.0..8.0).contains(&c.y) { let am = m.and_then(|m| mats.get(&m.0)).map(|m| format!("{:?} {:?} unlit={}", m.alpha_mode, m.base_color, m.unlit)).unwrap_or_default(); info!("DBG {e:?} {:?} c={:?} ex={:?} {am}", n, c, ex); } }
 			shot.spawn(bevy::render::view::screenshot::Screenshot::primary_window())
 				.observe(bevy::render::view::screenshot::save_to_disk("shots/burst.png"));
 			info!("burst-test: burst at {} ", l.at);
@@ -105,4 +109,13 @@ pub fn climb_test(
 		// Off the top landing and back to the west half of the next flight.
 		player.pos.x = -16.7;
 	}
+}
+
+#[test]
+fn puff_alpha_is_soft_and_zero_at_the_rim() {
+	use super::burst::puff_alpha;
+	assert_eq!(puff_alpha(1.0), 0.0);
+	assert_eq!(puff_alpha(1.5), 0.0);
+	assert_eq!(puff_alpha(0.0), 1.0);
+	assert!(puff_alpha(0.5) > puff_alpha(0.8));
 }

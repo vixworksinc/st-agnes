@@ -1,0 +1,55 @@
+//@from consts.ron
+// The switchback stairs in the wing's north-east corner, floor k to k + 1, y = 0 at floor k.
+//
+// Two flights of 12 steps run north then south: up the west half (x -18.2 .. -15.4) to a
+// half landing across the north end, back up the east half (x -15.2 .. -12.3). Each step is
+// a tread on a sloping concrete waist, open underneath, so a flight leaves headroom over
+// the one below. The ground floor's stairs are buried (the lift is the way up), so the
+// ground floor has only the spine wall.
+(
+	prefabs: {
+		// The wall between the two flights.
+		"stair_spine": [
+			Wall(min: (-15.4, 0, $FLIGHT_END), max: (-15.2, $H, $STRIP), mat: "raw"),
+		],
+
+		"stair_flights": [
+			// ---- west flight, rising northwards: each step is RISE higher and RUN further north.
+			// The first two would dip below the floor, so their waist stops at the floor.
+			Wall(min: (-18.2, 0, $(STRIP - RUN)),     max: (-15.4, $RISE, $STRIP),            mat: "raw"),
+			Wall(min: (-18.2, 0, $(STRIP - 2 * RUN)), max: (-15.4, $(2 * RISE), $(STRIP - RUN)), mat: "raw"),
+			Group(at: (0, 0, 0), repeat: (count: 10, step: (0, $RISE, -$RUN)), items: [
+				Wall(min: (-18.2, $(2 * RISE - WAIST), $(STRIP - 3 * RUN)), max: (-15.4, $(3 * RISE), $(STRIP - 2 * RUN)), mat: "raw"),
+			]),
+			// ---- half landing across the north end, 0.25 m thick, level with the top of the west flight
+			Wall(min: (-18.2, $(LEVEL / 2 - 0.25), $Z0), max: (-12.3, $(LEVEL / 2), $FLIGHT_END), mat: "raw"),
+			// ---- east flight, rising southwards from the half landing
+			Group(at: (0, $(LEVEL / 2), 0), repeat: (count: 12, step: (0, $RISE, $RUN)), items: [
+				Wall(min: (-15.2, $(RISE - RISE - WAIST), $FLIGHT_END), max: (-12.3, $RISE, $(FLIGHT_END + RUN)), mat: "raw"),
+			]),
+
+			// ---- steel handrails (a rod 0.92 m above the treads, and a post every half flight)
+			// west flight, spine side and wall side
+			Rod(a: (-15.46, 0.92, $STRIP),        b: (-15.46, $(LEVEL / 2 + 0.92), $FLIGHT_END), radius: 0.022, mat: "metal"),
+			Rod(a: (-15.46, 0, $STRIP),           b: (-15.46, 0.92, $STRIP),                    radius: 0.014, mat: "metal"),
+			Rod(a: (-15.46, $(LEVEL / 4), $(STRIP / 2 + FLIGHT_END / 2)), b: (-15.46, $(LEVEL / 4 + 0.92), $(STRIP / 2 + FLIGHT_END / 2)), radius: 0.014, mat: "metal"),
+			Rod(a: (-15.46, $(LEVEL / 2), $FLIGHT_END), b: (-15.46, $(LEVEL / 2 + 0.92), $FLIGHT_END), radius: 0.014, mat: "metal"),
+			Rod(a: (-18.12, 0.92, $STRIP),        b: (-18.12, $(LEVEL / 2 + 0.92), $FLIGHT_END), radius: 0.022, mat: "metal"),
+			Rod(a: (-18.12, 0, $STRIP),           b: (-18.12, 0.92, $STRIP),                    radius: 0.014, mat: "metal"),
+			Rod(a: (-18.12, $(LEVEL / 4), $(STRIP / 2 + FLIGHT_END / 2)), b: (-18.12, $(LEVEL / 4 + 0.92), $(STRIP / 2 + FLIGHT_END / 2)), radius: 0.014, mat: "metal"),
+			Rod(a: (-18.12, $(LEVEL / 2), $FLIGHT_END), b: (-18.12, $(LEVEL / 2 + 0.92), $FLIGHT_END), radius: 0.014, mat: "metal"),
+			// east flight
+			Rod(a: (-15.14, $(LEVEL / 2 + 0.92), $FLIGHT_END), b: (-15.14, $(LEVEL + 0.92), $STRIP), radius: 0.022, mat: "metal"),
+			Rod(a: (-15.14, $(LEVEL / 2), $FLIGHT_END),        b: (-15.14, $(LEVEL / 2 + 0.92), $FLIGHT_END), radius: 0.014, mat: "metal"),
+			Rod(a: (-15.14, $(LEVEL * 3 / 4), $(STRIP / 2 + FLIGHT_END / 2)), b: (-15.14, $(LEVEL * 3 / 4 + 0.92), $(STRIP / 2 + FLIGHT_END / 2)), radius: 0.014, mat: "metal"),
+			Rod(a: (-15.14, $LEVEL, $STRIP),                   b: (-15.14, $(LEVEL + 0.92), $STRIP), radius: 0.014, mat: "metal"),
+			Rod(a: (-12.38, $(LEVEL / 2 + 0.92), $FLIGHT_END), b: (-12.38, $(LEVEL + 0.92), $STRIP), radius: 0.022, mat: "metal"),
+			Rod(a: (-12.38, $(LEVEL / 2), $FLIGHT_END),        b: (-12.38, $(LEVEL / 2 + 0.92), $FLIGHT_END), radius: 0.014, mat: "metal"),
+			Rod(a: (-12.38, $(LEVEL * 3 / 4), $(STRIP / 2 + FLIGHT_END / 2)), b: (-12.38, $(LEVEL * 3 / 4 + 0.92), $(STRIP / 2 + FLIGHT_END / 2)), radius: 0.014, mat: "metal"),
+			Rod(a: (-12.38, $LEVEL, $STRIP),                   b: (-12.38, $(LEVEL + 0.92), $STRIP), radius: 0.014, mat: "metal"),
+
+			// ---- the floor number's painted plate on the landing wall
+			Deco(shape: Cuboid((0.5, 0.7, 0.02)), at: ($SMID, $(LEVEL / 2 + 1.5), $(Z0 + 0.02)), mat: "rust"),
+		],
+	},
+)

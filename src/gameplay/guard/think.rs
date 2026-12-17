@@ -8,6 +8,7 @@ pub(super) fn think(
 	nav: Option<Res<NavGraph>>,
 	player: Res<crate::net::Target>,
 	mut noise: EventReader<Noise>,
+	acoustics: Option<Res<crate::audio::acoustics::Acoustics>>,
 	mut guards: Query<&mut Guard>
 ) {
 	let Some(nav) = nav else { return };
@@ -21,7 +22,7 @@ pub(super) fn think(
 	let busy = matches!(g.mode, Mode::Chase | Mode::Tackle(_));
 
 	tick_battery(&mut g, &nav, dt, busy);
-	let heard_at = listen(&mut g, &player, &mut noise, dt);
+	let heard_at = listen(&mut g, &player, &mut noise, acoustics.as_deref(), dt);
 	if let Some((p, spread)) = heard_at {
 		react_to_sound(&mut g, &nav, p, spread, busy);
 	}
@@ -58,6 +59,7 @@ fn listen(
 	g: &mut Guard,
 	player: &crate::net::Target,
 	noise: &mut EventReader<Noise>,
+	acoustics: Option<&crate::audio::acoustics::Acoustics>,
 	dt: f32
 ) -> Option<(Vec3, f32)> {
 	// Noises: drop what he's doing and go look (unless he's sorting his torch out).
@@ -68,7 +70,17 @@ fn listen(
 	for Noise(p, radius) in noise.read() {
 		let flat = Vec2::new(p.x - g.pos.x, p.z - g.pos.z).length();
 		let reach = if g.hunt > 0.0 { radius * 1.3 } else { *radius };
-		if flat + (p.y - g.pos.y).abs() * 1.6 < reach {
+		// Walls between muffle it: the traced path (through the wall, or round by the
+		// doorway) adds metres. Nothing in the way adds nothing, so open-air numbers
+		// are what they were; floors keep their own 1.6 rule above.
+		let dy = (p.y - g.pos.y).abs();
+		let walls = match acoustics {
+			Some(a) if dy < 2.5 && *radius < 100.0 => {
+				a.hearing_penalty(*p + Vec3::Y * 1.2, g.pos + Vec3::Y * 1.5, reach)
+			}
+			_ => 0.0
+		};
+		if flat + dy * 1.6 + walls < reach {
 			let spread = if *radius >= 30.0 {
 				0.8
 			} else if g.hunt > 0.0 {

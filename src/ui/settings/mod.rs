@@ -62,6 +62,7 @@ mod graphics;
 mod restart;
 mod rows;
 mod store;
+pub use graphics::ShadowQuality;
 use graphics::*;
 use restart::*;
 use rows::*;
@@ -82,6 +83,8 @@ pub struct Menu {
 enum Click {
 	Adjust(Row, i32),
 	OpenSettings,
+	Customize,
+	Journal,
 	Back,
 	Resume,
 	Restart,
@@ -158,6 +161,8 @@ fn build_ui(
 		.with_children(|p| {
 			button(p, "Resume", Click::Resume, 16.0, 130.0);
 			button(p, "Settings", Click::OpenSettings, 16.0, 130.0);
+			button(p, "Customize", Click::Customize, 16.0, 130.0);
+			button(p, "Journal", Click::Journal, 16.0, 130.0);
 			button(p, "Restart", Click::Restart, 16.0, 130.0);
 			button(p, "Quit", Click::Quit, 16.0, 130.0);
 		});
@@ -266,7 +271,9 @@ fn buttons(
 	mut menu: ResMut<Menu>,
 	mut controls: ResMut<Controls>,
 	mut windows: Query<&mut Window, With<PrimaryWindow>>,
-	mut exit: EventWriter<AppExit>
+	mut exit: EventWriter<AppExit>,
+	mut customizer: ResMut<crate::customize::Customizer>,
+	mut journal: ResMut<crate::readables::Journal>
 ) {
 	for (i, click, mut bg) in &mut q {
 		bg.0 = match i {
@@ -280,6 +287,8 @@ fn buttons(
 		match *click {
 			Click::Adjust(row, d) => adjust(&mut settings, row, d),
 			Click::OpenSettings => menu.settings_open = true,
+			Click::Customize => customizer.open = true,
+			Click::Journal => journal.open = true,
 			Click::Back => menu.settings_open = false,
 			Click::Quit => {
 				exit.write(AppExit::Success);

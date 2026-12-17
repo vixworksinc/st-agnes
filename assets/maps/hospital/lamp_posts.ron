@@ -1,0 +1,28 @@
+// Lamp posts in and around the car park, every one dead. The one at (18, -12) is bent over.
+//
+// A post is a 6.5 m pole, a 1.2 m arm reaching south (+Z), and a dark lamp head hanging under the arm.
+// The foot of each is an invisible 0.3 m collider.
+(
+	prefabs: {
+		"lamp_post": [
+			Rod(a: (0, 0, 0), b: (0, 6.5, 0), radius: 0.08, mat: "metal"),             // the pole
+			Rod(a: (0, 6.5, 0), b: (0, 6.5, 1.2), radius: 0.05, mat: "metal"),          // the arm
+			Deco(shape: Cuboid((0.35, 0.14, 0.6)), at: (0, 6.43, 1.2), mat: "tyre"),   // the lamp head
+			Invisible(min: (-0.15, 0, -0.15), max: (0.15, 3, 0.15)),
+		],
+		// Bent 2.1 m over towards +X: the top is 5.8 m up.
+		"lamp_post_bent": [
+			Rod(a: (0, 0, 0), b: (2.1, 5.8, 0), radius: 0.08, mat: "metal"),
+			Rod(a: (2.1, 5.8, 0), b: (2.1, 5.8, 1.2), radius: 0.05, mat: "metal"),
+			Deco(shape: Cuboid((0.35, 0.14, 0.6)), at: (2.1, 5.73, 1.2), mat: "tyre"),
+			Invisible(min: (-0.15, 0, -0.15), max: (0.15, 3, 0.15)),
+		],
+	},
+	items: [
+		Use(prefab: "lamp_post", at: (-42, 0, -18)),     // west end of the lot
+		Use(prefab: "lamp_post", at: (-14, 0, -30)),     // far side, beyond the bays
+		Use(prefab: "lamp_post", at: (-14, 0, -10.5)),   // by the building, west of the door
+		Use(prefab: "lamp_post_bent", at: (18, 0, -12)), // east of the door
+		Use(prefab: "lamp_post", at: (18, 0, -28)),      // east, far side
+	],
+)

@@ -12,7 +12,15 @@ Somewhere in its rooms are archive cabinets. Find them, photograph the files ins
 3. Break a ground-floor window with it (E) and climb in.
 4. The ground-floor stairs have collapsed under rubble. Get into the stuck lift at the east end of the wing corridor, push open the roof hatch (E), climb through it (E), and climb the service ladder (W/S) up the shaft. At the first floor, E climbs out onto the landing. The ladder is torn away above that, so the stairs take you to the floors beyond.
 5. Six green filing cabinets are hidden in random rooms on the upper floors (never the ground floor). E opens the drawer; E again takes out the file. Then raise your phone (K) and click to photograph it.
-6. Photograph all six. The moment you step out of the room with the last one, the guard is there in the corridor. Run: he follows exactly the way you go, down the stairs, the shaft and out of the window, a little slower than your sprint. Stop, and he has you. Make it into the woods and you've won.
+6. Photograph all six. The moment you step out of the room with the last one, the guard is there in the corridor. Run: he follows exactly the way you go, a little slower than your sprint. If he catches you with every file, he drives you into the lift doors and you go down the shaft (the old ending, still there).
+7. **Escape the police.** Seven seconds after the last file the sirens start: two police cars in the car park, blue and red across the windows, four officers with torches (two by the cars, two pacing the front), and a megaphone. The front is blocked. In the open they hunt you (a little slower than your sprint) and arrest on contact (the end card says ARRESTED). Inside they don't follow.
+8. **Find the back door.** It is a service door in the east wall of the main hall, in the south-east corner past the barrels, marked by a red SERVICE / DELIVERIES sign (coordinates in `src/maps/abandoned/back_door.rs`). Open it (E) and run east into the trees behind the building with the police after you. At the edge of the woods, 40 m out, the ground gives way.
+9. **The backrooms.** You fall for a long time (the picture tilts, the world fades into fog, the wind and your heartbeat build, the sound warps), land hard, and your eyes open slowly in level 0, the yellow rooms. Find the green-lit exit (it leads up). Stairs, ladders and doors lead down to the other four levels and each has a way back. Wardens and Siren Head live down there.
+10. The green exit lifts you out into the dawn, and the credits roll. That is the true ending.
+
+Free roam: before the last file you can still walk to the edge of the woods and stand against it. The ground gives way into the backrooms as an easter egg (the same long fall; the green exit puts you back at the edge). After the police arrive the edge just holds you back until the back door is open.
+
+Co-op: the police arriving and the back door opening are shared by everyone (`Shared::Endgame`); the police themselves, the fall, the backrooms and the way out are each player's own.
 
 **Cameras.** Six CCTV cameras pan back and forth, one at an end of each upper corridor and one in a corner of each upper hall. Stay in one's view for about a second and its light goes red, it beeps, and the guard comes straight to where you were standing. Time your way past them, or get to the **security office** on floor 2 (the north room off the corridor, its door near the stairs) and shut them all down from the panel under the monitors.
 
@@ -58,6 +66,8 @@ or double-click `play.cmd`. The first build takes a few minutes; later ones are 
 | `--clean` | No camcorder effects |
 | `--ambush-test` | Spring the final ambush, sprint, then stop; logs the gap, saves `shots/ambush_N.png` |
 | `--power-test` | A bot plays all five power-box minigames in turn, logs the result, saves `shots/power_N_*.png` |
+| `--endgame-test` | Fast-forwards the endgame: police arrive, the back door, the run to the trees, the fall, the backrooms landing, the green exit, the dawn and the credits; saves `shots/endgame/NN_*.png` |
+| `--backrooms-test` | Walks off the edge, visits every backrooms level, saves `shots/backrooms/*.png` |
 
 e.g. `cargo run --release -- --test`
 
@@ -93,6 +103,8 @@ e.g. `cargo run --release -- --test`
 | `src/envmap.rs` | The reflection environment for the flashlight |
 | `src/story.rs` | Objectives, axe, windows, alarmed door, photos, caught / escaped screens |
 | `src/guard.rs` | The security guard: waypoints, patrol, torch batteries, vision |
+| `src/gameplay/endgame/` | The endgame: phases and objectives (`logic.rs`, tested), the police, the back door, the dawn (`systems.rs`), `--endgame-test` |
+| `src/gameplay/backrooms/transition.rs` | The look of every fall, climb and stairs trip as pure logic (phases, easing, timings), played by `fx.rs` and `materials::atmosphere` |
 | `src/outside.rs` | Ground, grass, the spruce forest, the shed and axe |
 | `src/sky.rs` + `src/sky.wgsl` | Sky, sun disk, raymarched volumetric clouds |
 | `src/photo.rs` | Loads the photo-scanned textures and your graffiti images |

@@ -1,0 +1,16 @@
+// An abandoned car nosed off the road's north verge at x = -61, wheels gone, with a tyre and a rim
+// lying near it. The same covered car as the car park's (see `../hospital/cars.ron`), turned 114 degrees.
+// The vegetation keeps clear of it (`Mark`).
+(
+	items: [
+		// Sitting on its hubs 0.26 m lower than a car with wheels, a fraction of a degree off level.
+		Node(name: "wreck", at: (-61.296, -0.26, -55.3087), rot: (0.1218, 114.2911, -0.1178), children: [
+			Part(model: "covered_car", mesh: 4, material: 1, at: (0.04, 0, 0.04)),
+		]),
+		Invisible(min: (-63.496, -0.02, -56.2287), max: (-59.096, 1.38, -54.3887)),
+		Mark(tag: "vehicle", at: (-61.296, -0.02, -55.3087), yaw: 114.2911, size: (1.8, 1.45, 4.3)),
+
+		Part(model: "old_tyre",            mesh: 0, material: 0, at: (-63.4629, 0.08, -53.4831), rot: (90, -2.34, 0)),
+		Part(model: "rusted_wheel_rim_01", mesh: 0, material: 0, at: (-61.1428, 0.08, -51.5242), rot: (90, 86.8567, 0)),
+	],
+)

@@ -90,7 +90,8 @@ pub(super) fn alarm_sign(
 		sign_pos - Vec3::Z * 0.012,
 		Vec2::new(0.62, 0.23),
 		Vec3::NEG_Z,
-		0.0
+		0.0,
+		0.004
 	);
 }
 
@@ -238,5 +239,6 @@ pub(super) fn surroundings(
 			tile:   3.0
 		}
 	);
+	crate::hospital::car_park_dress(&mut b, &mut mats, &mut images, &assets, &raw, &galv_m);
 	crate::overgrowth::build(&mut b, &assets, &mut mats, &mut images, &mut rng);
 }

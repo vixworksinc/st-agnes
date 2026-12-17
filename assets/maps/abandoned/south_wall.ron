@@ -1,0 +1,49 @@
+// The south wall, z = 8 to 8.3: five windows 2.3 m wide, 4.5 m apart. Inner half painted, outer half bare.
+// Only the wall itself is here. The frames, boards and glass of each window are built in Rust
+// (windows.rs: they differ window to window and are dressed with random breakage), and so are the
+// ragged concrete edges of the smashed window.
+//
+//   window 1 (x = -9)   glazed
+//   window 2 (x = -4.5) boarded
+//   window 3 (x = 0)    bent frame
+//   window 4 (x = 4.5)  smashed out down to the floor
+//   window 5 (x = 9)    shards left in the frame
+//@from dims.ron
+//@const WIN_SPACING = 4.5
+//@const WIN_1 = -9
+//@const WIN_4 = 4.5
+//@const WIN_5 = 9
+// The smashed window's gap, in meters from its centre: the wall under it is knocked through
+// to y = 0.06 between x -0.62 and +0.35, and down to 0.72 on the left and 0.42 on the right.
+//@const GAP_LEFT = -0.62
+//@const GAP_RIGHT = 0.35
+//@const LEFT_STUB = 0.72
+//@const RIGHT_STUB = 0.42
+//@const GAP_FLOOR = 0.06
+(
+	prefabs: {
+		// The wall under an intact window; the prefab is centred on the window.
+		"sill": [
+			SplitWall(along: X, min: ($(-WIN_HALF), $WALL_BOTTOM, $Z1), max: ($WIN_HALF, $SILL, $OZ1), neg: "wall_hall", pos: "facade"),
+		],
+	},
+	items: [
+		// Wall between the windows (and the end piers), floor to head.
+		SplitWall(along: X, min: ($OX0, $WALL_BOTTOM, $Z1), max: ($(WIN_1 - WIN_HALF), $HEAD, $OZ1), neg: "wall_hall", pos: "facade"),
+		Group(repeat: (count: 4, step: ($WIN_SPACING, 0, 0)), items: [
+			SplitWall(along: X, min: ($(WIN_1 + WIN_HALF), $WALL_BOTTOM, $Z1), max: ($(WIN_1 + WIN_SPACING - WIN_HALF), $HEAD, $OZ1), neg: "wall_hall", pos: "facade"),
+		]),
+		SplitWall(along: X, min: ($(WIN_5 + WIN_HALF), $WALL_BOTTOM, $Z1), max: ($OX1, $HEAD, $OZ1), neg: "wall_hall", pos: "facade"),
+		// Wall above the windows, up to the roof.
+		SplitWall(along: X, min: ($OX0, $HEAD, $Z1), max: ($OX1, $H, $OZ1), neg: "wall_hall", pos: "facade"),
+
+		// Under windows 1, 2, 3 and 5.
+		Group(repeat: (count: 3, step: ($WIN_SPACING, 0, 0)), items: [Use(prefab: "sill", at: ($WIN_1, 0, 0))]),
+		Use(prefab: "sill", at: ($WIN_5, 0, 0)),
+
+		// Under window 4: knocked through, with a stub of wall left either side.
+		SplitWall(along: X, min: ($(WIN_4 - WIN_HALF), $WALL_BOTTOM, $Z1), max: ($(WIN_4 + GAP_LEFT), $LEFT_STUB, $OZ1), neg: "wall_hall", pos: "facade"),
+		SplitWall(along: X, min: ($(WIN_4 + GAP_RIGHT), $WALL_BOTTOM, $Z1), max: ($(WIN_4 + WIN_HALF), $RIGHT_STUB, $OZ1), neg: "wall_hall", pos: "facade"),
+		SplitWall(along: X, min: ($(WIN_4 + GAP_LEFT), $WALL_BOTTOM, $Z1), max: ($(WIN_4 + GAP_RIGHT), $GAP_FLOOR, $OZ1), neg: "wall_hall", pos: "facade"),
+	],
+)

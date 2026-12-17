@@ -6,60 +6,27 @@ use bevy::{pbr::NotShadowCaster, prelude::*};
 
 use super::{
 	effects::{Drip, Floating, Ripple, WaterMats},
-	logic::{DROP, FLOOD_FLOOR, FLOOD_WATER, H, PUDDLES, X1, Z0},
+	logic::{DROP, FLOOD_WATER, H},
 	materials::Scene
 };
 use crate::{textures::Rng, world::Builder};
 
-/// The flooded back room, puddles, floating debris and the submerged chair.
+/// Floating debris in the flooded back room (the water, puddles and chair are back_room.ron, puddles.ron).
 pub(super) fn flood(
 	b: &mut Builder,
 	rng: &mut Rng,
 	scene: &Scene
 ) {
 	let Scene {
-		rust,
 		wood,
 		paper_ms,
-		bottle_m,
-		flood_water_m,
-		puddle_m,
-		damp_m,
 		paper_mesh,
 		..
 	} = scene;
 	// ========================================================================
 	// Water
 	// ========================================================================
-	let flat = |m: Mesh| m.with_generated_tangents().unwrap();
-	// The flooded back room.
-	let fw = Vec2::new(X1 - 5.15, -1.15 - Z0);
-	b.deco(
-		flat(Rectangle::new(fw.x, fw.y).into()),
-		&flood_water_m,
-		Transform::from_xyz((5.15 + X1) / 2.0, FLOOD_WATER, (Z0 - 1.15) / 2.0)
-			.with_rotation(Quat::from_rotation_x(-FRAC_PI_2))
-	);
-	// Puddles: under the roof hole, seeping out of the back room, under the office leak.
-	let circle = b.meshes.add(flat(Circle::new(1.0).mesh().resolution(48).into()));
-	for (c, r, rot) in PUDDLES {
-		let (c, r) = (Vec2::from(c), Vec2::from(r));
-		let rot = Quat::from_rotation_y(rot) * Quat::from_rotation_x(-FRAC_PI_2);
-		b.inst(
-			&circle,
-			&damp_m,
-			Transform::from_xyz(c.x, 0.0025, c.y)
-				.with_rotation(rot)
-				.with_scale(Vec3::new(r.x * 1.25, r.y * 1.25, 1.0))
-		);
-		b.inst(
-			&circle,
-			&puddle_m,
-			Transform::from_xyz(c.x, 0.004, c.y)
-				.with_rotation(rot)
-				.with_scale(Vec3::new(r.x, r.y, 1.0))
-		);
-	}
+	// The water, the puddles, the bottle and the chair on the bottom are back_room.ron and puddles.ron.
 	// Floating debris in the flood.
 	for _ in 0..10 {
 		let base = Vec3::new(rng.range(5.6, 11.6), FLOOD_WATER + 0.002, rng.range(-7.6, -1.6));
@@ -85,27 +52,6 @@ pub(super) fn flood(
 			phase: rng.range(0.0, TAU)
 		});
 	}
-	b.deco(
-		Cylinder::new(0.04, 0.25).into(),
-		&bottle_m,
-		Transform::from_xyz(9.0, FLOOD_WATER + 0.02, -3.2).with_rotation(Quat::from_rotation_z(FRAC_PI_2))
-	);
-	// Submerged chair.
-	let sc = Vec3::new(6.5, FLOOD_FLOOR, -6.5);
-	b.piece(
-		sc + Vec3::Y * 0.45,
-		Vec3::new(0.45, 0.04, 0.45),
-		Quat::from_rotation_y(0.6),
-		&rust,
-		Vec3::ZERO
-	);
-	b.piece(
-		sc + Vec3::new(0.0, 0.7, -0.2),
-		Vec3::new(0.45, 0.5, 0.03),
-		Quat::from_rotation_y(0.6),
-		&rust,
-		Vec3::ZERO
-	);
 }
 
 /// Drips, each with a ripple ring.

@@ -2,18 +2,26 @@
 //! front, an ambulance bay over the loading door with EMERGENCY on its fascia,
 //! a red cross, a cracked car park with dead cars, burnt-out lamp posts, two
 //! wrecked ambulances and a blue H sign by the old way in.
+//!
+//! All of that is data (`assets/maps/hospital/*.ron`, starting at `hospital.ron`). Rust cracks the
+//! car park's concrete (`carpark.rs`) and keeps `VEHICLES` for the vegetation, from the data's `vehicle` marks.
 
 mod carpark;
+mod carpark_dress;
 mod font;
+#[cfg(test)]
+pub(crate) mod golden;
 mod logic;
-pub(crate) mod vehicles;
+
+use std::collections::HashMap;
 
 use bevy::prelude::*;
 use carpark::car_park;
-use font::letters;
-use vehicles::{ambulance, covered_car, junk, Paint};
+pub use carpark_dress::dress as car_park_dress;
+pub(crate) use font::letter_boxes;
 
 use crate::{
+	maps::data::{self, Host},
 	textures::Rng,
 	world::{Builder, Mat}
 };
@@ -23,15 +31,6 @@ use crate::{
 pub static VEHICLES: std::sync::Mutex<Vec<(Vec3, f32, Vec3)>> = std::sync::Mutex::new(Vec::new());
 
 pub const LOT: (f32, f32, f32, f32) = (-44.0, -34.0, 24.0, -9.0);
-
-/// The rest of the paints: car colours, tarmac, line paint, sign letters and boards.
-struct Palette {
-	car_paint:   [Handle<StandardMaterial>; 4],
-	asphalt:     Handle<StandardMaterial>,
-	line:        Handle<StandardMaterial>,
-	red_letters: Handle<StandardMaterial>,
-	white_board: Handle<StandardMaterial>
-}
 
 pub fn build(
 	b: &mut Builder,
@@ -43,267 +42,227 @@ pub fn build(
 	metal: &Handle<StandardMaterial>,
 	gravel: &Mat
 ) {
-	VEHICLES.lock().unwrap().clear();
-	let (p, palette) = paints(mats, raw, metal);
-	name_letters(b, rust);
-	ambulance_bay(b, raw, &palette);
-	car_park(b, mats, rng, gravel, &palette);
-	place_vehicles(b, assets, rng, &p, rust, &palette);
-	lamp_posts(b, &p, metal);
-	signposts(b, &p, &palette, metal);
-}
-
-/// Every paint the hospital's exterior needs.
-fn paints(
-	mats: &mut Assets<StandardMaterial>,
-	raw: &Mat,
-	metal: &Handle<StandardMaterial>
-) -> (Paint, Palette) {
-	// Paint over the concrete scan, so it comes out grimy, not clean.
-	let grime = mats.get(&raw.handle).cloned().unwrap_or_default();
-	let paint = |mats: &mut Assets<StandardMaterial>, c: Color, rough: f32| {
-		mats.add(StandardMaterial {
-			base_color: c,
-			perceptual_roughness: rough,
-			..grime.clone()
-		})
+	// The files use no texture that needs the image store (only the built-in grid does).
+	let mut no_images = Assets::<Image>::default();
+	let built = {
+		let mut host = Host {
+			mats: &mut *mats,
+			images: &mut no_images,
+			assets,
+			lib: HashMap::from([
+				("rust".to_string(), rust.clone()),
+				("raw".to_string(), raw.clone()),
+				("gravel".to_string(), gravel.clone()),
+				(
+					"metal".to_string(),
+					Mat {
+						handle: metal.clone(),
+						tile:   1.0
+					}
+				)
+			])
+		};
+		data::build_area(b, &mut host, &data::maps_dir(), "hospital/hospital.ron").unwrap_or_default()
 	};
-	let p = Paint {
-		white:  paint(mats, Color::srgb(1.0, 0.98, 0.9), 0.75),
-		red:    paint(mats, Color::srgb(0.75, 0.06, 0.05), 0.7),
-		blue:   paint(mats, Color::srgb(0.08, 0.2, 0.75), 0.6),
-		glass:  mats.add(StandardMaterial {
-			base_color: Color::srgb(0.02, 0.025, 0.03),
-			perceptual_roughness: 0.15,
-			..default()
-		}),
-		tyre:   mats.add(StandardMaterial {
-			base_color: Color::srgb(0.03, 0.03, 0.03),
-			perceptual_roughness: 0.95,
-			..default()
-		}),
-		chrome: metal.clone()
-	};
-	let car_paint = [
-		paint(mats, Color::srgb(0.32, 0.38, 0.45), 0.8),
-		paint(mats, Color::srgb(0.5, 0.42, 0.28), 0.8),
-		paint(mats, Color::srgb(0.42, 0.12, 0.09), 0.8),
-		paint(mats, Color::srgb(0.3, 0.36, 0.28), 0.8)
-	];
-	let asphalt = paint(mats, Color::srgb(0.32, 0.32, 0.33), 0.95);
-	let line = paint(mats, Color::srgb(0.75, 0.73, 0.62), 0.9);
-	let red_letters = paint(mats, Color::srgb(0.7, 0.05, 0.04), 0.6);
-	let white_board = paint(mats, Color::srgb(0.95, 0.95, 0.92), 0.7);
-	(
-		p,
-		Palette {
-			car_paint,
-			asphalt,
-			line,
-			red_letters,
-			white_board
+	*VEHICLES.lock().unwrap() = built
+		.marks
+		.iter()
+		.filter(|m| m.tag == "vehicle")
+		.map(|m| (m.at, m.yaw_deg.to_radians(), m.size))
+		.collect();
+	if let (Some(concrete), Some(crack), Some(soil)) = (
+		built.mats.get("concrete"),
+		built.mats.get("crack"),
+		built.mats.get("soil")
+	) {
+		if let Some(wear) = crate::outside::scatter::load("hospital/scatter.ron") {
+			car_park(b, rng, concrete, &crack.handle, &soil.handle, &wear);
 		}
-	)
+	}
 }
 
-/// The name across the front, rusted iron letters near the roof.
-fn name_letters(
-	b: &mut Builder,
-	rust: &Mat
-) {
-	let top = crate::maps::extension::FLOORS as f32 * crate::maps::extension::LEVEL;
-	// One letter is gone, one hangs off a single fixing.
-	letters(
-		b,
-		"ST. AGNES HOSPITAL",
-		Vec3::new(0.0, top - 2.3, -8.42),
-		0.22,
-		0.12,
-		&rust.handle,
-		&|i| match i {
-			14 => None,
-			4 => Some(0.35),
-			_ => Some(0.0)
-		}
-	);
-}
+/// The hospital's exterior built with stand-in materials (known colours and tiles) and a fixed seed.
+#[cfg(test)]
+mod tests {
+	use super::*;
+	use crate::maps::data::testutil::*;
 
-/// The ambulance bay over the loading door, with EMERGENCY on its fascia and a red cross.
-fn ambulance_bay(
-	b: &mut Builder,
-	raw: &Mat,
-	palette: &Palette
-) {
-	let Palette {
-		red_letters,
-		white_board,
-		..
-	} = palette;
-	let (bz0, bz1, by) = (-8.3, -14.2, 3.85);
-	b.wall(Vec3::new(-5.2, by, bz1), Vec3::new(5.2, by + 0.14, bz0), raw);
-	for x in [-4.8f32, 4.8] {
-		b.wall(
-			Vec3::new(x - 0.15, 0.0, bz1 + 0.1),
-			Vec3::new(x + 0.15, by, bz1 + 0.4),
-			raw
+	#[test]
+	fn exterior_matches_the_golden_dump() {
+		let mut app = test_app();
+		run(
+			&mut app,
+			|mut commands: Commands,
+			 mut meshes: ResMut<Assets<Mesh>>,
+			 mut mats: ResMut<Assets<StandardMaterial>>,
+			 assets: Res<AssetServer>,
+			 mut colliders: ResMut<crate::world::Colliders>| {
+				let mut m = |r: f32, g: f32, tile: f32| Mat {
+					handle: mats.add(StandardMaterial {
+						base_color: Color::srgb(r, g, 0.3),
+						..default()
+					}),
+					tile
+				};
+				let (rust, raw, gravel) = (m(0.6, 0.3, 2.0), m(0.5, 0.5, 2.5), m(0.4, 0.45, 3.0));
+				let metal = mats.add(StandardMaterial {
+					base_color: Color::srgb(0.9, 0.9, 0.9),
+					metallic: 1.0,
+					..default()
+				});
+				let mut b = Builder {
+					commands:  &mut commands,
+					meshes:    &mut meshes,
+					colliders: &mut colliders.0
+				};
+				let mut rng = Rng::new(7);
+				build(&mut b, &assets, &mut mats, &mut rng, &rust, &raw, &metal, &gravel);
+			}
 		);
+		golden::check_golden("hospital", &golden::flat_dump(&mut app));
 	}
-	// The fascia, EMERGENCY in red on what's left of the white.
-	b.deco(
-		Cuboid::new(10.4, 0.7, 0.12).into(),
-		&white_board,
-		Transform::from_xyz(0.0, by - 0.2, bz1 - 0.02)
-	);
-	letters(
-		b,
-		"EMERGENCY",
-		Vec3::new(0.0, by - 0.2, bz1 - 0.1),
-		0.075,
-		0.03,
-		&red_letters,
-		&|_| Some(0.0)
-	);
-	// A red cross on the wall above.
-	b.deco(
-		Cuboid::new(0.55, 1.8, 0.1).into(),
-		&red_letters,
-		Transform::from_xyz(0.0, 6.2, -8.36)
-	);
-	b.deco(
-		Cuboid::new(1.8, 0.55, 0.1).into(),
-		&red_letters,
-		Transform::from_xyz(0.0, 6.2, -8.36)
-	);
-	// Kerb and painted bay lines.
-	b.deco(
-		Cuboid::new(10.6, 0.15, 0.3).into(),
-		raw_handle(raw),
-		Transform::from_xyz(0.0, 0.07, bz1 + 0.15)
-	);
-}
 
-/// Dead cars, a few still on their wheels, and the two ambulances.
-fn place_vehicles(
-	b: &mut Builder,
-	assets: &AssetServer,
-	rng: &mut Rng,
-	p: &Paint,
-	rust: &Mat,
-	palette: &Palette
-) {
-	let Palette { car_paint, .. } = palette;
-	let spots = [
-		(-38.7, -12.1, 0.0),
-		(-33.5, -12.0, 0.05),
-		(-25.7, -12.2, -0.04),
-		(-36.1, -22.2, 3.1),
-		(-20.5, -22.0, 3.2),
-		(-28.2, -17.0, 1.4)
-	];
-	for (i, (x, z, yaw)) in spots.into_iter().enumerate() {
-		let wheels = i % 3 != 2;
-		let _ = &car_paint;
-		covered_car(b, assets, rng, Vec3::new(x, 0.02, z), yaw, wheels);
-		if i % 2 == 0 {
-			junk(b, assets, rng, Vec3::new(x, 0.0, z), 2);
-		}
-	}
-	// The two ambulances: one left in its bay with a flat, one slewed across the lot with its doors open.
-	ambulance(b, rng, &p, rust, Vec3::new(8.2, 0.0, -14.5), 0.08, 1.0, false);
-	ambulance(
-		b,
-		rng,
-		&p,
-		rust,
-		Vec3::new(-9.5, 0.0, -21.5),
-		std::f32::consts::FRAC_PI_2 + 0.12,
-		0.0,
-		true
-	);
-	junk(b, assets, rng, Vec3::new(8.2, 0.0, -14.5), 2);
-}
-
-/// Lamp posts, every one dead; one bent over.
-fn lamp_posts(
-	b: &mut Builder,
-	p: &Paint,
-	metal: &Handle<StandardMaterial>
-) {
-	for (i, (x, z)) in [
-		(-42.0, -18.0),
-		(-14.0, -30.0),
-		(-14.0, -10.5),
-		(18.0, -12.0),
-		(18.0, -28.0)
-	]
-	.into_iter()
-	.enumerate()
-	{
-		let lean = if i == 3 { 0.35 } else { 0.0 };
-		let base = Vec3::new(x, 0.0, z);
-		let tip = base + Vec3::new(lean * 6.0, 6.5 - lean * 2.0, 0.0);
-		b.rod(base, tip, 0.08, metal);
-		let arm = tip + Vec3::new(0.0, 0.0, 1.2);
-		b.rod(tip, arm, 0.05, metal);
-		b.deco(
-			Cuboid::new(0.35, 0.14, 0.6).into(),
-			&p.tyre,
-			Transform::from_translation(arm - Vec3::Y * 0.07)
+	/// Build `files` (first is the root) with a host material `raw` of known properties; returns what it
+	/// built and a dump of the world.
+	fn build_data(files: &[(&str, &str)]) -> (data::Built, String) {
+		use crate::maps::data::{parse, validate};
+		let src = parse::MemSource(files.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect());
+		let (set, errs) = parse::load(&src, files[0].0);
+		assert!(errs.is_empty(), "{errs:?}");
+		let errs = validate::validate(&set, &["raw".to_string()].into_iter().collect());
+		assert!(errs.is_empty(), "{errs:?}");
+		let mut app = test_app();
+		let set = std::sync::Arc::new(set);
+		let slot = std::sync::Arc::new(std::sync::Mutex::new(None));
+		let (set2, slot2) = (set.clone(), slot.clone());
+		run(
+			&mut app,
+			move |mut commands: Commands,
+			      mut meshes: ResMut<Assets<Mesh>>,
+			      mut mats: ResMut<Assets<StandardMaterial>>,
+			      mut images: ResMut<Assets<Image>>,
+			      assets: Res<AssetServer>,
+			      mut colliders: ResMut<crate::world::Colliders>| {
+				let raw = Mat {
+					handle: mats.add(StandardMaterial {
+						base_color: Color::srgb(0.5, 0.5, 0.5),
+						perceptual_roughness: 0.77,
+						metallic: 0.4,
+						..default()
+					}),
+					tile:   2.0
+				};
+				let mut b = Builder {
+					commands:  &mut commands,
+					meshes:    &mut meshes,
+					colliders: &mut colliders.0
+				};
+				let mut host = Host {
+					mats:   &mut mats,
+					images: &mut images,
+					assets: &assets,
+					lib:    HashMap::from([("raw".to_string(), raw)])
+				};
+				*slot2.lock().unwrap() = Some(data::build::build(&mut b, &mut host, &set2));
+			}
 		);
-		b.invisible(base - Vec3::new(0.15, 0.0, 0.15), base + Vec3::new(0.15, 3.0, 0.15));
+		let built = slot.lock().unwrap().take().unwrap();
+		(built, golden::flat_dump(&mut app))
 	}
-}
 
-/// A blue H by the way in, and a sign pointing to the ambulance bay.
-fn signposts(
-	b: &mut Builder,
-	p: &Paint,
-	palette: &Palette,
-	metal: &Handle<StandardMaterial>
-) {
-	let Palette {
-		red_letters,
-		white_board,
-		..
-	} = palette;
-	let post = Vec3::new(14.0, 0.0, -24.0);
-	b.rod(post, post + Vec3::Y * 3.2, 0.06, metal);
-	b.deco(
-		Cuboid::new(1.3, 1.3, 0.06).into(),
-		&p.blue,
-		Transform::from_translation(post + Vec3::new(0.0, 3.6, -0.06))
-	);
-	letters(
-		b,
-		"H",
-		post + Vec3::new(0.0, 3.6, -0.1),
-		0.13,
-		0.03,
-		&white_board,
-		&|_| Some(0.0)
-	);
-	b.invisible(post - Vec3::new(0.12, 0.0, 0.12), post + Vec3::new(0.12, 3.0, 0.12));
-	let post2 = Vec3::new(12.0, 0.0, -18.0);
-	for dx in [-1.1f32, 1.1] {
-		b.rod(post2 + Vec3::X * dx, post2 + Vec3::new(dx, 2.2, 0.0), 0.04, metal);
+	#[test]
+	fn text_draws_block_letters_and_honours_skip_and_tilt() {
+		// "H" is 13 bars: six rows of two uprights and the one bar across.
+		let one = r#"(materials: {"m": (color: (1, 1, 1))}, items: [Text(text: "H", at: (0, 5, 0), px: 0.1, depth: 0.02, mat: "m")])"#;
+		let (built, dump) = build_data(&[("a.ron", one)]);
+		assert!(built.errors.is_empty(), "{:?}", built.errors);
+		assert_eq!(dump.lines().filter(|l| l.starts_with("mesh")).count(), 13);
+		// A second letter that fell off adds nothing; a tilted one is turned.
+		let two = r#"(materials: {"m": (color: (1, 1, 1))}, items: [Text(text: "HH", at: (0, 5, 0), px: 0.1, depth: 0.02, mat: "m", skip: [1], tilt: {0: 90})])"#;
+		let (_, dump) = build_data(&[("a.ron", two)]);
+		assert_eq!(dump.lines().filter(|l| l.starts_with("mesh")).count(), 13);
+		assert!(dump
+			.lines()
+			.all(|l| !l.starts_with("mesh") || !l.contains("r=(0.000 0.000 0.000 1.000)")));
 	}
-	b.deco(
-		Cuboid::new(2.9, 0.55, 0.05).into(),
-		&white_board,
-		Transform::from_translation(post2 + Vec3::new(0.0, 2.25, -0.05)).with_rotation(Quat::IDENTITY)
-	);
-	letters(
-		b,
-		"EMERGENCY",
-		post2 + Vec3::new(0.0, 2.25, -0.09),
-		0.045,
-		0.02,
-		&red_letters,
-		&|_| Some(0.0)
-	);
-	b.invisible(post2 - Vec3::new(1.2, 0.0, 0.1), post2 + Vec3::new(1.2, 2.0, 0.1));
-}
 
-fn raw_handle(m: &Mat) -> &Handle<StandardMaterial> {
-	&m.handle
+	#[test]
+	fn part_and_mark_and_base_material() {
+		let (built, dump) = build_data(&[(
+			"a.ron",
+			r#"(
+				materials: { "paint": (base: "raw", color: (1, 0, 0), rough: 0.2), "keep": (base: "raw", color: (0, 1, 0), keep_rough: true) },
+				items: [
+					Part(model: "old_tyre", mesh: 2, material: 1, at: (1, 2, 3), rot: (90, 0, 0)),
+					Group(at: (10, 0, 0), yaw: 90, items: [Mark(tag: "car", at: (1, 0, 0), yaw: 10, size: (1, 2, 3))]),
+					Deco(shape: Prism(0.4, 0.1, 8), at: (0, 0, 0), mat: "paint"),
+					Deco(shape: Cuboid((1, 1, 1)), at: (0, 0, 0), mat: "keep"),
+				]
+			)"#
+		)]);
+		assert!(built.errors.is_empty(), "{:?}", built.errors);
+		// The part names a primitive and a material of the model's file.
+		assert!(
+			dump.contains("asset(models/old_tyre/old_tyre.gltf#Mesh2/Primitive0)"),
+			"{dump}"
+		);
+		assert!(
+			dump.contains("matasset(models/old_tyre/old_tyre.gltf#Material1)"),
+			"{dump}"
+		);
+		// The mark is carried through its group's placement (yaw 90 turns +X to -Z).
+		let m = &built.marks[0];
+		assert_eq!(m.tag, "car");
+		assert!((m.at - Vec3::new(10.0, 0.0, -1.0)).length() < 1e-4, "{:?}", m.at);
+		assert!((m.yaw_deg - 100.0).abs() < 1e-3, "{}", m.yaw_deg);
+		assert_eq!(m.size, Vec3::new(1.0, 2.0, 3.0));
+		// A repainted host material takes the new colour and roughness but keeps the rest (metallic 0.4);
+		// `keep_rough` keeps the roughness too.
+		assert!(
+			dump.contains("mat(color=(1.000 0.000 0.000 1.000) rough=0.200 metal=0.400"),
+			"{dump}"
+		);
+		assert!(
+			dump.contains("mat(color=(0.000 1.000 0.000 1.000) rough=0.770 metal=0.400"),
+			"{dump}"
+		);
+		assert!(built.mats.contains_key("paint") && built.mats.contains_key("raw"));
+	}
+
+	#[test]
+	fn the_extensions_are_checked() {
+		use crate::maps::data::{parse, validate};
+		let check = |body: &str| {
+			let src = parse::MemSource(
+				[(
+					"a.ron".to_string(),
+					format!(r#"(materials: {{"m": (color: (1, 1, 1))}}, items: [{body}])"#)
+				)]
+				.into_iter()
+				.collect()
+			);
+			let (set, mut errs) = parse::load(&src, "a.ron");
+			errs.extend(validate::validate(&set, &["raw".to_string()].into_iter().collect()));
+			errs.iter().map(|e| e.to_string()).collect::<Vec<_>>().join("\n")
+		};
+		assert!(
+			check(r#"Text(text: "AB", at: (0,0,0), px: 0.1, depth: 0.1, mat: "m", skip: [2])"#)
+				.contains("past the end")
+		);
+		assert!(check(r#"Text(text: "", at: (0,0,0), px: 0.1, depth: 0.1, mat: "m")"#).contains("empty"));
+		assert!(check(r#"Deco(shape: Prism(1, 1, 2), at: (0,0,0), mat: "m")"#).contains("3 sides"));
+		assert!(check(r#"Part(model: " ", mesh: 0, material: 0, at: (0,0,0))"#).contains("model"));
+		assert!(check(r#"Mark(tag: "", at: (0,0,0))"#).contains("tag"));
+		let bad_base = parse::MemSource(
+			[(
+				"a.ron".to_string(),
+				r#"(materials: {"p": (base: "rwa", color: (1, 1, 1))})"#.to_string()
+			)]
+			.into_iter()
+			.collect()
+		);
+		let (set, _) = parse::load(&bad_base, "a.ron");
+		let errs = validate::validate(&set, &["raw".to_string()].into_iter().collect());
+		assert!(errs.iter().any(|e| e.to_string().contains("raw")), "{errs:?}");
+	}
 }

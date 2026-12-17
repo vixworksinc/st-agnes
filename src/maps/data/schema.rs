@@ -24,6 +24,9 @@ fn half() -> f32 {
 fn zero3() -> V3 {
 	(0.0, 0.0, 0.0)
 }
+fn ones() -> V3 {
+	(1.0, 1.0, 1.0)
+}
 fn one_count() -> u32 {
 	1
 }
@@ -126,7 +129,15 @@ pub struct MaterialDef {
 	pub blend:       bool,
 	/// Meters one repeat of the texture covers when used on a `Wall` or `Piece`.
 	#[serde(default = "one")]
-	pub tile:        f32
+	pub tile:        f32,
+	/// Start from a material the game supplies (`"raw"`, a scanned surface) and repaint it: `color`,
+	/// `alpha` and `rough` (unless `keep_rough`) replace the original's, everything else (texture, normal map) is kept.
+	/// `metallic`, `emissive`, `reflectance` and `blend` replace it only when given (metallic: when not 0).
+	#[serde(default)]
+	pub base:        Option<String>,
+	/// With `base`: keep the original's roughness instead of `rough`.
+	#[serde(default)]
+	pub keep_rough:  bool
 }
 
 #[derive(Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -177,6 +188,15 @@ pub enum Shape {
 	UvSphere(f32, u32, u32),
 	/// Radius, height.
 	Cylinder(f32, f32),
+	/// Radius, height, sides: a low-poly cylinder (an octagonal stop sign is `Prism(0.37, 0.02, 8)`).
+	Prism(f32, f32, u32),
+	/// Width, height: a flat rectangle in the XY plane (turn it with `rot`: `(-90, 0, 0)` lies it down,
+	/// facing up). Has tangents, for water and decals that use a normal map.
+	Quad(f32, f32),
+	/// Radius, segments: a flat disc in the XY plane, like `Quad`. Stretch it into an ellipse with `scale`.
+	Disc(f32, u32),
+	/// Three corners (in the item's own space): one flat triangle, for glass shards.
+	Triangle(V3, V3, V3),
 	/// A wedge filling the top of a side wall up to a sloping roof: `w` thick (x),
 	/// `d` deep (z), rising `rise` from front (z = 0) to back (z = d). Textured with the material's tile.
 	Gable {
@@ -269,6 +289,16 @@ pub enum Item {
 		holes: Vec<Hole>,
 		mat:   String
 	},
+	/// A wall box cut in half through its thickness, each half with its own material: the room side painted,
+	/// the outside bare. `along` is the run axis (as `HoledWall`); the thickness is the other one, so
+	/// `along: X` cuts at the middle of z. `neg` is the half on the lower coordinate, `pos` the higher.
+	SplitWall {
+		along: Along,
+		min:   V3,
+		max:   V3,
+		neg:   String,
+		pos:   String
+	},
 	/// A floor or ceiling slab with an optional hole `(x0, z0, x1, z1)`.
 	Slab {
 		x:    R2,
@@ -298,6 +328,9 @@ pub enum Item {
 		at:       V3,
 		#[serde(default = "zero3")]
 		rot:      V3,
+		/// Stretch along x, y, z (default 1): an ellipse out of a `Disc`.
+		#[serde(default = "ones")]
+		scale:    V3,
 		mat:      String,
 		#[serde(default)]
 		interact: Option<InteractDef>
@@ -374,6 +407,53 @@ pub enum Item {
 		#[serde(default)]
 		children: Vec<Item>
 	},
+	/// Block letters made of little bars on a wall facing -Z (read from the north), like the hospital's
+	/// sign. `at` is the centre of the text, `px` the size of one font pixel (a letter is 5 by 7 of them,
+	/// letters 6 apart), `depth` how far the bars stick out. `skip` lists letters (counting from 0, spaces
+	/// included) that fell off; `tilt` maps a letter to the degrees it hangs from its top-left fixing.
+	/// Letters: A C E G H I L M N O P R S T Y and `.`; anything else is left blank. Visual only.
+	Text {
+		text:  String,
+		at:    V3,
+		px:    f32,
+		depth: f32,
+		mat:   String,
+		#[serde(default)]
+		skip:  Vec<u32>,
+		#[serde(default)]
+		tilt:  BTreeMap<u32, f32>
+	},
+	/// One mesh of a model file placed on its own (no collider): `mesh` and `material` are the
+	/// indices inside `models/<model>/<model>.gltf`. For models whose parts are assembled by hand
+	/// (a car body and its wheels); a whole model is a `Prop`.
+	Part {
+		#[serde(default)]
+		name:      Option<String>,
+		model:     String,
+		mesh:      u32,
+		material:  u32,
+		/// Which primitive of the mesh (a mesh with two materials has two).
+		#[serde(default)]
+		primitive: u32,
+		/// Cast a shadow (thin things like wires and braces turn it off).
+		#[serde(default = "yes")]
+		shadow:    bool,
+		at:        V3,
+		#[serde(default = "zero3")]
+		rot:       V3,
+		#[serde(default = "one")]
+		scale:     f32
+	},
+	/// Builds nothing: records a labelled spot for Rust (`Built::marks`), like a vehicle that the
+	/// vegetation must keep clear of. `yaw` in degrees, `size` the object's rough extent.
+	Mark {
+		tag:  String,
+		at:   V3,
+		#[serde(default)]
+		yaw:  f32,
+		#[serde(default = "zero3")]
+		size: V3
+	},
 	/// Items grouped under one offset/rotation/mirror/repeat.
 	Group {
 		#[serde(default)]
@@ -428,6 +508,7 @@ impl Item {
 			Item::Slope { .. } => "Slope",
 			Item::Stairs { .. } => "Stairs",
 			Item::HoledWall { .. } => "HoledWall",
+			Item::SplitWall { .. } => "SplitWall",
 			Item::Slab { .. } => "Slab",
 			Item::Piece { .. } => "Piece",
 			Item::Deco { .. } => "Deco",
@@ -437,6 +518,9 @@ impl Item {
 			Item::Point { .. } => "Point",
 			Item::Spot { .. } => "Spot",
 			Item::Node { .. } => "Node",
+			Item::Text { .. } => "Text",
+			Item::Part { .. } => "Part",
+			Item::Mark { .. } => "Mark",
 			Item::Group { .. } => "Group",
 			Item::Use { .. } => "Use",
 			Item::Include { .. } => "Include"
@@ -451,6 +535,7 @@ impl Item {
 			| Item::Piece { name, .. }
 			| Item::Deco { name, .. }
 			| Item::Prop { name, .. }
+			| Item::Part { name, .. }
 			| Item::Point { name, .. }
 			| Item::Spot { name, .. }
 			| Item::Group { name, .. }
@@ -470,6 +555,7 @@ impl Item {
 			| Item::Slope { .. }
 			| Item::Stairs { .. }
 			| Item::HoledWall { .. }
+			| Item::SplitWall { .. }
 			| Item::Slab { .. } => true,
 			Item::Prop { collider, .. } => collider.is_some(),
 			Item::Group { items, .. } => items.iter().any(Item::collides),

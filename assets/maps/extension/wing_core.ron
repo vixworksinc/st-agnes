@@ -1,0 +1,19 @@
+//@from consts.ron
+// What every floor of the wing has in the same place besides the corridor walls: the
+// dividers between the rooms and the lift shaft's walls. y = 0 is the floor's slab top.
+(
+	prefabs: {
+		"wing_core": [
+			// ---- dividers at x = ROOM_SPLIT, north and south of the corridor, 0.2 m thick
+			Wall(min: ($(ROOM_SPLIT - PART), 0, $Z0),          max: ($(ROOM_SPLIT + PART), $H, $(-CORR - PART)), mat: "wall_6"),
+			Wall(min: ($(ROOM_SPLIT - PART), 0, $(CORR + PART)), max: ($(ROOM_SPLIT + PART), $H, $Z1),         mat: "wall_7"),
+			// the wall between the stairwell and the room east of the divider
+			Wall(min: ($(SX0 - PART), 0, $Z0),                 max: ($(SX0 + PART), $H, $(-CORR - PART)),      mat: "raw"),
+
+			// ---- the lift shaft (south-east room): west wall and south wall. They stop under the
+			// slab above (which covers them) so their top faces do not fight with its floor
+			Wall(min: ($(SH_X0 - 0.2), 0, $SH_Z0), max: ($SH_X0, $H, $(SH_Z1 + 0.2)), mat: "raw"),
+			Wall(min: ($SH_X0, 0, $SH_Z1),         max: ($SH_X1, $H, $(SH_Z1 + 0.2)), mat: "raw"),
+		],
+	},
+)

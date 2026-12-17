@@ -37,6 +37,9 @@ pub const EV_FALL: u8 = 2;
 pub const EV_BANG: u8 = 3;
 /// The host's wheelchairs where they've rolled to: [PUSH, n, (id u16, x, z, yaw) × n].
 pub(super) const PUSH: u8 = 16;
+/// How someone looks: [LOOK, their id, customiser bytes (see `customize::wire`)].
+/// Sent now and then, so late joiners and lost packets catch up; old builds ignore it.
+pub(super) const LOOK: u8 = 17;
 
 pub(super) fn parse_addrs(s: &str) -> Vec<SocketAddr> {
 	s.split(',').filter_map(|a| a.trim().parse().ok()).collect()

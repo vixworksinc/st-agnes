@@ -1,0 +1,32 @@
+// The north wall, z = -8.3 to -8: the roll-up door, shut, chained and padlocked. The room is on the
+// +z side, so the painted half is the inner (+z) one. Rust (shell.rs, `door_shutter`) adds the 30 slats
+// (each dented and bowed a little differently) and the chain.
+//@from dims.ron
+//@const DOOR_HALF = 1.6          // the door is 3.2 m wide,
+//@const DOOR_TOP = 3.0           //   3 m high
+//@const WALL_Z = Z0 - WALL_T / 2 // the wall's centre plane
+//@const FACE_Z = WALL_Z - 0.035  // hardware sits on the door's outer face
+(
+	items: [
+		// Wall, west to east: office paint, then hall paint either side of the door, then back-room paint.
+		SplitWall(along: X, min: ($OX0, $WALL_BOTTOM, $OZ0), max: (-6, $H, $Z0), neg: "facade", pos: "wall_office"),
+		SplitWall(along: X, min: (-6, $WALL_BOTTOM, $OZ0), max: ($(-DOOR_HALF), $H, $Z0), neg: "facade", pos: "wall_hall"),
+		SplitWall(along: X, min: ($DOOR_HALF, $WALL_BOTTOM, $OZ0), max: ($BACK_X, $H, $Z0), neg: "facade", pos: "wall_hall"),
+		SplitWall(along: X, min: ($BACK_X, $WALL_BOTTOM, $OZ0), max: ($OX1, $H, $Z0), neg: "facade", pos: "wall_back"),
+		// Above the door.
+		SplitWall(along: X, min: ($(-DOOR_HALF), $DOOR_TOP, $OZ0), max: ($DOOR_HALF, $H, $Z0), neg: "facade", pos: "wall_hall"),
+
+		// The shut door as a collider.
+		Invisible(min: ($(-DOOR_HALF), 0, $(WALL_Z - 0.05)), max: ($DOOR_HALF, $DOOR_TOP, $(WALL_Z + 0.05))),
+
+		// Bottom bar, hasp and padlock body (the padlock's shackle is in Rust).
+		Deco(shape: Cuboid(($(DOOR_HALF * 2), 0.06, 0.05)), at: (0, 0.05, $FACE_Z), mat: "rust"),
+		Deco(shape: Cuboid((0.18, 0.05, 0.04)), at: (0.35, 0.32, $(FACE_Z - 0.02)), mat: "galv"),
+		Deco(shape: Cuboid((0.07, 0.065, 0.025)), at: (0.36, 0.21, $(FACE_Z - 0.09)), mat: "galv"),
+
+		// The housing above the door and the guide rails down both sides.
+		Piece(at: (0, $(DOOR_TOP + 0.25), $WALL_Z), size: ($(DOOR_HALF * 2 + 0.2), 0.5, 0.45), mat: "rust_orange"),
+		Piece(at: ($(-(DOOR_HALF - 0.03)), $(DOOR_TOP / 2), $WALL_Z), size: (0.06, $DOOR_TOP, 0.1), mat: "rust"),
+		Piece(at: ($(DOOR_HALF - 0.03), $(DOOR_TOP / 2), $WALL_Z), size: (0.06, $DOOR_TOP, 0.1), mat: "rust"),
+	],
+)

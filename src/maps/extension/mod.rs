@@ -12,10 +12,15 @@ mod consts;
 mod dress;
 mod elevator;
 mod floors;
+#[cfg(test)]
+mod full_tests;
 mod logic;
 mod props;
 mod rooms;
 mod services;
+mod structure;
+#[cfg(test)]
+mod structure_tests;
 mod walls;
 mod windows;
 
@@ -27,14 +32,13 @@ use elevator::*;
 use floors::*;
 pub use logic::*;
 pub use props::*;
-pub use services::aircons;
 use services::*;
 use walls::*;
 use windows::*;
 
 use super::signs::{Sign, Style};
 use crate::{
-	textures::{self as tex, Rng},
+	textures::Rng,
 	world::{Aabb, Builder, Mat}
 };
 
@@ -63,7 +67,9 @@ pub struct Ext {
 	pub hall_link: usize,
 	pub dust:      Vec<Aabb>,
 	/// Room plaques, direction signs and floor directories, put up by abandoned.rs.
-	pub signs:     Vec<Sign>
+	pub signs:     Vec<Sign>,
+	/// The lift: its car, its derelict doors and ladder (handed to `lift` as a resource).
+	pub shaft:     Option<crate::lift::Shaft>
 }
 
 impl Ext {
@@ -88,6 +94,8 @@ pub fn build(
 	kit: &Kit,
 	rng: &mut Rng
 ) -> Ext {
+	// The shell of the building (slabs, outer walls, corridor walls, stairs) is data.
+	structure::build(b, kit);
 	let mut ext = Ext::default();
 	let mut stair_nodes: Vec<(usize, usize, usize)> = Vec::new();
 	let mut ground_west = 0;
@@ -95,20 +103,21 @@ pub fn build(
 
 	for k in 0..FLOORS {
 		let f = Floor::new(k);
-		floor_slabs(b, kit, rng, &f);
-		let (wing_south, wing_north, west) = wing_outer_walls(b, kit, &f);
+		structure::rims(b, kit, rng, k);
+		let (wing_south, wing_north, west) = wing_window_holes(&f);
 		if !f.ground {
 			hall_block(b, kit, rng, &mut ext, &f);
 		}
 		window_fillings(b, kit, rng, &mut ext, &f, &wing_south, &wing_north, &west);
 		wing_partitions(b, kit, rng, &mut ext, &f);
-		if k + 1 < FLOORS {
-			stairs_up(b, kit, &mut ext, &f, &mut stair_nodes);
-		}
+		stairs_up(&mut ext, &f, &mut stair_nodes);
 		let corridor_end = wing_rooms(b, kit, rng, &mut ext, &f, &mut ground_west, &mut corridor_ends);
 		hall_ring(&mut ext, &f, corridor_end);
 	}
 	basement(b, kit, rng, &mut ext, ground_west);
+	if let Some(shaft) = ext.shaft.take() {
+		b.commands.insert_resource(shaft);
+	}
 	// Stairs join each floor's corridor to the next.
 	for (k, bottom, top) in stair_nodes.clone() {
 		if k == 0 {

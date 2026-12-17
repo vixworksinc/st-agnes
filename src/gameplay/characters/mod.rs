@@ -13,11 +13,17 @@ use bevy::prelude::*;
 
 mod mesh;
 mod rig;
+mod siren;
 mod text;
 
 #[allow(unused_imports)]
 pub use mesh::lathe;
 pub use rig::guard;
+#[allow(unused_imports)]
+pub use siren::{
+	frame, frame_for, head_height, pose, siren_head, step_of, stride_rate, Frame, PartKind, Pose, SirenJoint,
+	SirenPart, FULL_STRIDE
+};
 #[allow(unused_imports)]
 pub use text::security_text;
 

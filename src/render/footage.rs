@@ -321,7 +321,11 @@ fn drive_vhs(
 		0.0
 	};
 	let clean = std::env::args().any(|a| a == "--clean");
-	vhs.strength = if enabled(&settings) { 1.0 } else { 0.0 };
+	vhs.strength = if enabled(&settings) {
+		settings.vhs_intensity
+	} else {
+		0.0
+	};
 	vhs.glitch = if clean {
 		0.0
 	} else {
@@ -468,12 +472,21 @@ fn end_screen(
 	let caught = matches!(story.outcome, Outcome::Caught(_));
 	let why = match &story.outcome {
         Outcome::Caught(w) => w.clone(),
+        _ if story.dawn => "The police chased you into the trees and the ground gave way. You came up out of the dark, with every file on your phone, into the morning.".into(),
         _ if story.fell => "You fell seven floors down the lift shaft with every file on your phone. The police found you crawling out of it.".into(),
         _ if story.ambush.is_some() => "You didn't stop running until the building was gone behind the trees. He stopped at the treeline.".into(),
         _ => "You walked out with every file on your phone. Nobody saw a thing.".into(),
     };
-	let title = if caught { "SIGNAL LOST" } else { "TAPE RECOVERED" };
-	let header = if caught {
+	let title = if story.arrested {
+		"ARRESTED"
+	} else if caught {
+		"SIGNAL LOST"
+	} else {
+		"TAPE RECOVERED"
+	};
+	let header = if story.arrested {
+		"|| TAPE 03   EVIDENCE"
+	} else if caught {
 		"|| TAPE 03   CAMERA DAMAGED"
 	} else {
 		"[] TAPE 03   STOP"

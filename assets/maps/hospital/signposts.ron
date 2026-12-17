@@ -1,0 +1,17 @@
+// Two signs by the old way in: a blue H on a post, and a board pointing to the ambulance bay.
+(
+	items: [
+		// The H: a 3.2 m post, a 1.3 m blue square on top (centre 3.6 m up), a white H on it.
+		Rod(a: (14, 0, -24), b: (14, 3.2, -24), radius: 0.06, mat: "metal"),
+		Deco(shape: Cuboid((1.3, 1.3, 0.06)), at: (14, 3.6, -24.06), mat: "blue"),
+		Text(text: "H", at: (14, 3.6, -24.1), px: 0.13, depth: 0.03, mat: "white_board"),
+		Invisible(min: (13.88, 0, -24.12), max: (14.12, 3, -23.88)),
+
+		// EMERGENCY, a 2.9 m board between two 2.2 m posts 2.2 m apart.
+		Rod(a: (10.9, 0, -18), b: (10.9, 2.2, -18), radius: 0.04, mat: "metal"),
+		Rod(a: (13.1, 0, -18), b: (13.1, 2.2, -18), radius: 0.04, mat: "metal"),
+		Deco(shape: Cuboid((2.9, 0.55, 0.05)), at: (12, 2.25, -18.05), mat: "white_board"),
+		Text(text: "EMERGENCY", at: (12, 2.25, -18.09), px: 0.045, depth: 0.02, mat: "red_letters"),
+		Invisible(min: (10.8, 0, -18.1), max: (13.2, 2, -17.9)),
+	],
+)

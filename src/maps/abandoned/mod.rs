@@ -16,10 +16,14 @@
 //! show where the sun hits them.
 
 mod atmosphere;
+mod back_door;
 mod ceiling;
 mod collapse;
+mod data;
 mod decals;
 mod effects;
+#[cfg(test)]
+mod equiv;
 mod geometry;
 mod lighting;
 mod logic;
@@ -34,6 +38,7 @@ mod wing;
 use std::f32::consts::PI;
 
 use bevy::prelude::*;
+pub use data::editor_library;
 pub use effects::{plugin, DustBounds};
 #[allow(unused_imports)]
 pub use logic::{in_water, PUDDLES};
@@ -72,12 +77,11 @@ pub fn build(
 	};
 	scene.add_shared_meshes(&mut b);
 
-	shell::ground_slab(&mut b, &scene);
+	// Walls, slab, rooms, props, water and ceiling fixtures: assets/maps/abandoned.ron.
+	let built = data::build_building(&mut b, &mut mats, &mut images, &assets, &scene);
+	back_door::hook(&mut b, &mut mats, &mut images, &built);
 	let (hall_panes, pane_m) = shell::south_wall(&mut b, &mut mats, &mut rng, &scene);
-	shell::north_door(&mut b, &scene);
-	shell::west_wall(&mut b, &scene);
-	shell::east_wall(&mut b, &scene);
-	shell::partitions(&mut b, &scene);
+	shell::door_shutter(&mut b, &scene);
 	collapse::roof_slab(&mut b, &mut rng, &scene);
 	collapse::collapse_debris(&mut b, &mut rng, &scene);
 	let fallen_tiles = ceiling::ceiling_tiles(&mut b, &mut rng, &scene);
@@ -86,9 +90,6 @@ pub fn build(
 	ceiling::ceiling_ducts(&mut b, &mut rng, &scene);
 	collapse::columns(&mut b, &mut rng, &scene);
 	collapse::rubble(&mut b, &mut rng, &scene);
-	props::drums(&mut b, &scene);
-	props::pallets(&mut b, &scene);
-	props::shelving(&mut b, &scene);
 	props::office(&mut b, &mut rng, &scene);
 	props::litter(&mut b, &mut rng, &scene);
 	props::paint_flakes(&mut b, &mut rng, &scene);
@@ -97,7 +98,6 @@ pub fn build(
 	decals::graffiti_text(&mut b, &mut mats, &mut images, &mut rng, &scene);
 	decals::graffiti_art(&mut b, &mut mats, &mut images, &mut rng);
 	decals::streaks_and_weeds(&mut b, &mut mats, &mut images, &mut rng);
-	decals::dado_band(&mut b, &scene);
 	let ext = wing::build_wing(&mut b, &mut mats, &mut images, &mut rng, &assets, &scene, &pane_m);
 	story::window_panes(&mut b, &hall_panes, &ext);
 	story::alarm_sign(&mut b, &mut mats, &mut images);

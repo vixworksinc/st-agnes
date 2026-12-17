@@ -1,0 +1,21 @@
+// The west wall, x = -12.3 to -12: the hall's side. The room is on the +x side, so the painted half is
+// the inner (+x) one. From north to south: the security office, the hall, the double doors into the
+// wing corridor (a breach: see corridor_doors.ron) and the lift, whose doors have been forced open.
+//@from dims.ron
+(
+	items: [
+		// Security office (north end), up to the partition at z = -2.
+		SplitWall(along: Z, min: ($OX0, $WALL_BOTTOM, $Z0), max: ($X0, $H, $OFFICE_Z), neg: "facade", pos: "wall_office"),
+		// Hall, north of the double doors.
+		SplitWall(along: Z, min: ($OX0, $WALL_BOTTOM, $OFFICE_Z), max: ($X0, $H, $BREACH_Z0), neg: "facade", pos: "wall_white"),
+		// Hall, between the double doors and the lift.
+		SplitWall(along: Z, min: ($OX0, $WALL_BOTTOM, $BREACH_Z1), max: ($X0, $H, $LIFT_Z0), neg: "facade", pos: "wall_white"),
+		// Above the lift doors.
+		SplitWall(along: Z, min: ($OX0, $LIFT_TOP, $LIFT_Z0), max: ($X0, $H, $LIFT_Z1), neg: "facade", pos: "wall_white"),
+		// Hall, south of the lift.
+		SplitWall(along: Z, min: ($OX0, $WALL_BOTTOM, $LIFT_Z1), max: ($X0, $H, $Z1), neg: "facade", pos: "wall_white"),
+		// Above the double doors, and the low stub under them.
+		SplitWall(along: Z, min: ($OX0, $BREACH_TOP, $BREACH_Z0), max: ($X0, $H, $BREACH_Z1), neg: "facade", pos: "wall_white"),
+		SplitWall(along: Z, min: ($OX0, $WALL_BOTTOM, $BREACH_Z0), max: ($X0, 0.12, $BREACH_Z1), neg: "facade", pos: "wall_hall"),
+	],
+)

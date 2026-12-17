@@ -142,13 +142,14 @@ pub(super) fn stairs_blocked(
 /// At the edge of where you can go in the woods: a reason why, now and then.
 pub(super) fn edge_of_woods(
 	player: Res<Player>,
+	eg: Res<crate::endgame::Endgame>,
 	story: Res<Story>,
 	mut subs: ResMut<Subtitles>,
 	time: Res<Time>,
 	mut wait: Local<f32>
 ) {
 	*wait -= time.delta_secs();
-	if story.outcome != Outcome::Playing || *wait > 0.0 {
+	if story.outcome != Outcome::Playing || *wait > 0.0 || eg.phase >= crate::endgame::Phase::Police {
 		return;
 	}
 	if crate::outside::from_building(player.pos.x, player.pos.z) > 39.0 {

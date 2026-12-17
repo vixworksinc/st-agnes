@@ -1,0 +1,12 @@
+// The building slab: the ground at y = 0 everywhere except the sunken back room.
+//@from dims.ron
+(
+	items: [
+		// Hall and office: west of the back room's west wall.
+		Wall(min: ($OX0, -1, $OZ0), max: ($BACK_X, 0, $OZ1), mat: "floor"),
+		// Hall: south of the back room's south wall.
+		Wall(min: ($BACK_X, -1, $BACK_Z), max: ($OX1, 0, $OZ1), mat: "floor"),
+		// Back room: sunken, so the water stays in.
+		Wall(min: ($BACK_X, -1, $OZ0), max: ($OX1, $FLOOD_FLOOR, $BACK_Z), mat: "floor_back"),
+	],
+)

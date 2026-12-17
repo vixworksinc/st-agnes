@@ -1,0 +1,76 @@
+// Basement: the boiler room, the morgue and the MKULTRA room.
+[
+	(
+		id: "mk_trial_sheet",
+		kind: Report,
+		title: "Trial sheet 6",
+		surface: Desk,
+		at: ["MKULTRA room", "basement"],
+		pages: [(text: "SUB-BASEMENT TRIAL 6\nSubject: unnamed (C-8)\nProtocol: sedation, tone 17 Hz, darkness, 14 h\n\nResult: subject turned to face the north wall at hour 11 and walked into it. The wall received him.\n\nResult: lights in the room failed. They came back yellow.")],
+		thought: Some("The wall received him.")
+	),
+	(
+		id: "mk_wall_scrawl",
+		kind: Paper,
+		title: "Torn page, wall pinned",
+		surface: Wall,
+		at: ["MKULTRA room"],
+		glow: false,
+		pages: [(text: "IF YOU CAN HEAR THE HUM YOU ARE ALREADY HALF THROUGH\n\nclose your eyes and count back from ten\nwhen you open them the room will be the same\nit will not be the same")],
+		thought: Some("Counting back from ten. I'm not doing it.")
+	),
+	(
+		id: "morgue_register",
+		kind: Chart,
+		title: "Morgue register",
+		surface: Desk,
+		at: ["Morgue"],
+		pages: [(text: "MORGUE REGISTER - 1993/94\n\nReceived: 14\nCollected by families: 6\nCollected by 'transport': 8\n\nOf the eight, no transport firm has a record. The eight drawers were opened for inspection in March and found to contain: eight sets of shoes, side by side, as if their owners were still standing.")],
+		thought: Some("The same shoes as in Ward C.")
+	),
+	(
+		id: "morgue_tag",
+		kind: Evidence,
+		title: "Evidence photo: tag 8",
+		surface: Floor,
+		at: ["Morgue", "basement"],
+		pages: [(text: "Evidence photograph. Drawer 8. Not a person: a doorway in the back of the drawer, as if the cold store had no back wall. Yellow light, and a smell of damp carpet.", image: Some("door_yellow"), layout: ImageFull)],
+		thought: Some("A drawer with a doorway at the back.")
+	),
+	(
+		id: "boiler_log",
+		kind: Paper,
+		title: "Boiler room log",
+		surface: Wall,
+		at: ["Boiler room"],
+		pages: [(text: "BOILER LOG\n\nPressure steady. Pipes knocking. Rowe says the knocking is in threes.\n\nIt isn't the pipes. I stopped the boiler for an hour. The knocking continued.\nIt answered when I knocked back.")],
+		thought: Some("It answered when he knocked.")
+	),
+	(
+		id: "boiler_map",
+		kind: Map,
+		title: "Pipe schematic",
+		surface: Wall,
+		at: ["Boiler room", "basement"],
+		pages: [(text: "PIPE SCHEMATIC - BASEMENT\nThe red circle: a room that appears on the schematic and in no survey, no plan and no wall. Every pipe runs toward it. None runs out.", image: Some("floorplan"), layout: ImageFull)],
+		thought: None
+	),
+	(
+		id: "basement_stairs_note",
+		kind: Note,
+		title: "Scrawled on a pipe",
+		surface: Wall,
+		at: ["basement"],
+		pages: [(text: "DOWN IS NOT ALWAYS DOWN.\nIf you find yourself going down and down, stop, close your eyes and walk back UP.\nDo not open your eyes until you feel a step.")],
+		thought: Some("Do not open your eyes until you feel a step.")
+	),
+	(
+		id: "basement_flashlight_receipt",
+		kind: Paper,
+		title: "Receipt, torch and batteries",
+		surface: Floor,
+		at: ["basement", "Boiler room"],
+		pages: [(text: "Ironmonger's receipt, 14 March 1994\n\n1 torch, heavy\n12 batteries (D)\n1 cap, black\n\nPaid by: J. Rowe.\nNote on the back: 'Only a torch to keep out of the dark. It's all they gave me.'")],
+		thought: Some("Rowe's torch. And the batteries he would need for thirty years.")
+	),
+]

@@ -210,6 +210,7 @@ enum MenuButton {
 	Alone,
 	Host,
 	Join,
+	Customize,
 	Quit
 }
 
@@ -342,7 +343,8 @@ fn menu(
 	mut net: ResMut<crate::net::Net>,
 	mut controls: ResMut<crate::Controls>,
 	mut windows: Query<&mut Window, With<bevy::window::PrimaryWindow>>,
-	mut exit: EventWriter<AppExit>
+	mut exit: EventWriter<AppExit>,
+	mut customizer: ResMut<crate::customize::Customizer>
 ) {
 	if !title.on {
 		for e in &root {
@@ -384,6 +386,7 @@ fn menu(
 		match b {
 			MenuButton::Name | MenuButton::Ip => f.focus = Some(*b),
 			MenuButton::Alone => go = true,
+			MenuButton::Customize => customizer.open = true,
 			MenuButton::Quit => {
 				exit.write(AppExit::Success);
 			}
@@ -511,7 +514,8 @@ fn spawn_menu(
             p.spawn(Node { column_gap: Val::Px(10.0), margin: UiRect::top(Val::Px(14.0)), ..default() }).with_children(|row| {
                 button(row, "PLAY ALONE", MenuButton::Alone, 170.0);
                 button(row, "HOST CO-OP", MenuButton::Host, 170.0);
-                button(row, "QUIT", MenuButton::Quit, 110.0);
+                button(row, "CUSTOMIZE", MenuButton::Customize, 130.0);
+                button(row, "QUIT", MenuButton::Quit, 90.0);
             });
             p.spawn((Text::new("JOIN WITH A CODE"), TextFont { font_size: 13.0, ..default() }, crate::hud::Face::Semibold, TextColor(dim), Node { margin: UiRect::top(Val::Px(18.0)), ..default() }));
             p.spawn(Node { column_gap: Val::Px(10.0), ..default() }).with_children(|row| {

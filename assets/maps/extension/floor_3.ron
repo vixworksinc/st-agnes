@@ -1,0 +1,51 @@
+//@from consts.ron
+// Floor 3 (storey 3): Administration. y = 0 is the top of this floor's slab.
+// Rooms, their furniture, windows' glass, vents' ducts and the guard's route are Rust;
+// this is the shell: slabs, outer walls, corridor walls and the stairwell.
+//@const S = 0.6   // the collapse's hole in the hall block's slab narrows by this much per side
+(
+	items: [
+		// ---- floor slab
+		// Wing: a hole for the stairs (north) and one for the lift (south).
+		Slab(x: (-52.3, -12.3), z: (-8.3, $SH_Z0), y: ($(-ROOF), 0), hole: ($SX0, $Z0, $SX1, $STRIP), mat: "floor"),
+		Slab(x: (-52.3, -12.3), z: ($SH_Z0, 8.3),  y: ($(-ROOF), 0), hole: ($SH_X0, $SH_Z0, $SH_X1, $SH_Z1), mat: "floor"),
+		// Hall block: the roof collapse reaches down to here.
+		Slab(x: (-12.3, 12.3), z: (-8.3, 8.3), y: ($(-ROOF), 0), hole: ($(-3.5 + S), $(1 + S), $(1 - S), $(4.5 - S)), mat: "floor"),
+
+		// ---- the wing's outer walls (north is mirrored about z = -8; west is turned)
+		Use(prefab: "wing_south", at: (0, 0, $Z1)),
+		Use(prefab: "wing_north", at: (0, 0, $Z0), mirror: Z),
+		Use(prefab: "wing_west",  at: ($WX0, 0, 0), yaw: -90),
+
+		// ---- the hall block: outer walls, the wall to the wing, columns
+		Use(prefab: "hall_block_shell"),
+
+		// ---- corridor walls (z = -1.3 .. -1.1 and 1.1 .. 1.3), split where the rooms are divided
+		// so each room gets its own surface. Doors 1.4 m wide; vents crawl-height holes.
+		// north side
+		HoledWall(along: X, u: ($WX0, $ROOM_SPLIT), w: ($(-CORR - PART), $(-CORR + PART)), y: (0, $H), mat: "wall_2", holes: [
+			(u: ($(DOOR_NW - HD), $(DOOR_NW + HD)), bottom: 0, top: $DOOR_H),   // door
+			(u: (-47.95, -47.05), bottom: 0, top: $VENT_H),   // vent at x = -47.5
+		]),
+		HoledWall(along: X, u: ($ROOM_SPLIT, $(SX1)), w: ($(-CORR - PART), $(-CORR + PART)), y: (0, $H), mat: "wall_3", holes: [
+			(u: ($(DOOR_NE - HD), $(DOOR_NE + HD)), bottom: 0, top: $DOOR_H),   // door
+			(u: ($(SMID - HD_STAIR), $(SMID + HD_STAIR)), bottom: 0, top: $DOOR_H),   // door
+			(u: (-29.45, -28.55), bottom: 0, top: $VENT_H),   // vent at x = -29
+		]),
+		// south side
+		HoledWall(along: X, u: ($WX0, $ROOM_SPLIT), w: ($(CORR - PART), $(CORR + PART)), y: (0, $H), mat: "wall_4", holes: [
+			(u: ($(DOOR_SW - HD), $(DOOR_SW + HD)), bottom: 0, top: $DOOR_H),   // door
+			(u: (-36.45, -35.55), bottom: 0, top: $VENT_H),   // vent at x = -36
+		]),
+		HoledWall(along: X, u: ($ROOM_SPLIT, $(SX1)), w: ($(CORR - PART), $(CORR + PART)), y: (0, $H), mat: "wall_5", holes: [
+			(u: ($(DOOR_SE - HD), $(DOOR_SE + HD)), bottom: 0, top: $DOOR_H),   // door
+		]),
+
+		// ---- room dividers and the lift shaft's walls
+		Use(prefab: "wing_core"),
+
+		// ---- the stairwell
+		Use(prefab: "stair_spine"),
+		Use(prefab: "stair_flights"),
+	],
+)

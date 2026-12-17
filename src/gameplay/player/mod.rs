@@ -33,9 +33,6 @@ const GRAVITY: f32 = 20.32;
 const MAX_FALL: f32 = 250.0;
 const JUMP_SPEED: f32 = 6.81;
 const CROUCH_JUMP: f32 = 0.871;
-/// Landing faster than this (x walking speed) costs you speed: no endless bunny-hops.
-const BHOP_LIMIT: f32 = 1.70;
-const BHOP_DROP: f32 = 1.10;
 /// You can still jump this long after walking off an edge.
 const COYOTE: f32 = 5.0 / 64.0;
 const SPRINT_FWD: f32 = 1.4335;

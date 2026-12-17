@@ -30,6 +30,14 @@ pub struct Vhs {
 	pub glitch:   f32
 }
 
+/// The psychedelic trip (gameplay/party): how hard it is on (0 off, 1 peak) and how
+/// much flashing it may do (0 calm, 1 full). Written by the party plugin.
+#[derive(Resource, Default)]
+pub struct TripLook {
+	pub strength: f32,
+	pub flash:    f32
+}
+
 impl Plugin for FilmPlugin {
 	fn build(
 		&self,
@@ -37,6 +45,7 @@ impl Plugin for FilmPlugin {
 	) {
 		app.add_plugins(pass::FilmPassPlugin)
 			.init_resource::<Vhs>()
+			.init_resource::<TripLook>()
 			.init_resource::<UserLook>()
 			.add_systems(
 				Update,
@@ -147,6 +156,7 @@ fn update_eye(
 	for (mut eye, exp) in &mut cams {
 		let target = params::adaptation_target(exp.ev100, torch);
 		eye.current_adaptation = params::adapt_step(&eye, target, time.delta_secs());
+		eye.dazzle = crate::render::darkness::dazzle_from(eye.current_adaptation, target);
 		eye.foveal_mask = look.foveal;
 	}
 }
@@ -155,6 +165,7 @@ fn update_eye(
 fn drive(
 	time: Res<Time>,
 	vhs: Res<Vhs>,
+	trip: Res<TripLook>,
 	look: Res<UserLook>,
 	windows: Query<&Window>,
 	mut cams: Query<(&FilmCamera, &EyeAdaptation, &mut FilmUniform)>
@@ -174,5 +185,6 @@ fn drive(
 			vhs.strength,
 			vhs.glitch
 		);
+		u.trip = Vec4::new(trip.strength.clamp(0.0, 1.0), trip.flash.clamp(0.0, 1.0), 0.0, 0.0);
 	}
 }

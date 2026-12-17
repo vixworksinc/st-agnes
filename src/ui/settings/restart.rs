@@ -72,9 +72,15 @@ pub(super) fn restart_in_place(world: &mut World) {
 		crate::story::RoomList,
 		crate::story::Subtitles,
 		crate::archives::Archives,
+		crate::readables::Scatter,
 		crate::interact::InteractState,
 		crate::items::Inventory,
-		crate::world::Colliders
+		crate::world::Colliders,
+		crate::endgame::Endgame,
+		crate::backrooms::Backrooms,
+		crate::backrooms::spawn::Presence,
+		crate::backrooms::spawn::Prefetch,
+		crate::backrooms::fx::Fx
 	);
 	world.remove_resource::<crate::world::Ladders>();
 	world.remove_resource::<crate::story::Elevator>();

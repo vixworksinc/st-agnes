@@ -235,18 +235,14 @@ pub fn road(
 	rng: &mut Rng,
 	assets: &AssetServer,
 	raw: &Mat,
-	metal: &Handle<StandardMaterial>
+	_metal: &Handle<StandardMaterial>
 ) {
 	let road_m = road_material(mats, images);
 	surfaces(b, &road_m);
 	skid_marks(b, mats);
-	signs(b, mats, metal);
-	lamps(b, mats, metal);
-	guard_rail(b, mats, metal);
 	reflector_posts(b, mats, rng);
 	spur_kerbs(b, rng, raw);
 	litter(b, rng, assets);
-	wreck(b, rng, assets);
 }
 
 /// The road and the spur, in stretches short enough to cull.
@@ -359,200 +355,6 @@ fn skid_marks(
 			let e = b.deco(m, &mat, Transform::IDENTITY);
 			b.commands.entity(e).insert(NotShadowCaster);
 		}
-	}
-}
-
-/// Faded road signs on their posts: a stop sign at the spur, a warning diamond, a bent one.
-fn signs(
-	b: &mut Builder,
-	mats: &mut Assets<StandardMaterial>,
-	metal: &Handle<StandardMaterial>
-) {
-	let faded = |mats: &mut Assets<StandardMaterial>, c: Color| {
-		mats.add(StandardMaterial {
-			base_color: c,
-			perceptual_roughness: 0.55,
-			metallic: 0.3,
-			reflectance: 0.4,
-			..default()
-		})
-	};
-	let red = faded(mats, Color::srgb(0.36, 0.09, 0.08));
-	let white = faded(mats, Color::srgb(0.55, 0.54, 0.5));
-	let yellow = faded(mats, Color::srgb(0.5, 0.41, 0.12));
-	let black = faded(mats, Color::srgb(0.03, 0.03, 0.03));
-	let (c, _) = centre_at(SPUR_X);
-	// Stop sign facing the lot's traffic, on the spur's west verge.
-	let post = Vec3::new(SPUR_X - 4.9, 0.0, c.y + 7.5);
-	b.rod(post, post + Vec3::Y * 2.3, 0.03, metal);
-	let face = Quat::from_rotation_x(std::f32::consts::FRAC_PI_2) * Quat::from_rotation_y(std::f32::consts::FRAC_PI_8);
-	b.deco(
-		Cylinder::new(0.37, 0.02).mesh().resolution(8).into(),
-		&white,
-		Transform::from_translation(post + Vec3::new(0.0, 2.2, 0.035)).with_rotation(face)
-	);
-	b.deco(
-		Cylinder::new(0.33, 0.02).mesh().resolution(8).into(),
-		&red,
-		Transform::from_translation(post + Vec3::new(0.0, 2.2, 0.045)).with_rotation(face)
-	);
-	b.deco(
-		Cuboid::new(0.46, 0.08, 0.01).into(),
-		&white,
-		Transform::from_translation(post + Vec3::new(0.0, 2.2, 0.058))
-	);
-	b.invisible(post - Vec3::new(0.1, 0.0, 0.1), post + Vec3::new(0.1, 2.0, 0.1));
-	// A warning diamond on the far verge, tilted on a bent post.
-	let (c2, _) = centre_at(18.0);
-	let post2 = Vec3::new(18.0, 0.0, c2.y - 5.0);
-	let lean = Quat::from_rotation_z(-0.12) * Quat::from_rotation_x(0.05);
-	let top = post2 + lean * Vec3::Y * 2.1;
-	b.rod(post2, top, 0.03, metal);
-	b.deco(
-		Cuboid::new(0.62, 0.62, 0.015).into(),
-		&yellow,
-		Transform::from_translation(top + lean * Vec3::new(0.0, 0.1, 0.03))
-			.with_rotation(lean * Quat::from_rotation_z(std::f32::consts::FRAC_PI_4))
-	);
-	b.deco(
-		Cuboid::new(0.07, 0.3, 0.017).into(),
-		&black,
-		Transform::from_translation(top + lean * Vec3::new(0.0, 0.14, 0.04)).with_rotation(lean)
-	);
-	b.invisible(post2 - Vec3::new(0.1, 0.0, 0.1), post2 + Vec3::new(0.1, 2.0, 0.1));
-	// A speed sign knocked flat in the grass.
-	b.deco(
-		Cylinder::new(0.3, 0.015).into(),
-		&white,
-		Transform::from_xyz(-52.0, -0.01, centre_at(-52.0).0.y + 5.6).with_rotation(Quat::from_rotation_z(0.08))
-	);
-}
-
-/// Street lamps, all dead: heads dark, one snapped and hanging.
-fn lamps(
-	b: &mut Builder,
-	mats: &mut Assets<StandardMaterial>,
-	metal: &Handle<StandardMaterial>
-) {
-	let head = mats.add(StandardMaterial {
-		base_color: Color::srgb(0.05, 0.05, 0.05),
-		perceptual_roughness: 0.4,
-		metallic: 0.6,
-		..default()
-	});
-	let glass = mats.add(StandardMaterial {
-		base_color: Color::srgb(0.1, 0.12, 0.12),
-		perceptual_roughness: 0.15,
-		reflectance: 0.6,
-		..default()
-	});
-	let (c, _) = centre_at(SPUR_X);
-	let spots = [
-		(
-			Vec3::new(-24.0, 0.0, centre_at(-24.0).0.y + 5.0),
-			Vec2::new(0.0, -1.0),
-			0.0
-		),
-		(
-			Vec3::new(14.0, 0.0, centre_at(14.0).0.y + 5.0),
-			Vec2::new(0.0, -1.0),
-			0.0
-		),
-		(Vec3::new(SPUR_X + 5.2, 0.0, c.y + 12.0), Vec2::new(-1.0, 0.0), 0.0),
-		(
-			Vec3::new(44.0, 0.0, centre_at(44.0).0.y + 5.0),
-			Vec2::new(0.0, -1.0),
-			0.32
-		)
-	];
-	for (base, arm_dir, lean) in spots {
-		let lean_dir = Vec3::new(arm_dir.y.abs() * 0.0 + 1.0, 0.0, 0.0) * lean;
-		let tip = base + Vec3::new(0.0, 7.0 - lean * 2.0, 0.0) + lean_dir * 5.0;
-		b.rod(base, tip, 0.075, metal);
-		let arm = tip + Vec3::new(arm_dir.x, 0.0, arm_dir.y) * 2.0 + Vec3::Y * 0.35;
-		b.rod(tip, arm, 0.045, metal);
-		let dir = Vec3::new(arm_dir.x, 0.0, arm_dir.y);
-		let yaw = Quat::from_rotation_arc(Vec3::Z, dir);
-		b.deco(
-			Cuboid::new(0.34, 0.1, 0.7).into(),
-			&head,
-			Transform::from_translation(arm - Vec3::Y * 0.06).with_rotation(yaw)
-		);
-		b.deco(
-			Cuboid::new(0.28, 0.02, 0.6).into(),
-			&glass,
-			Transform::from_translation(arm - Vec3::Y * 0.12).with_rotation(yaw)
-		);
-		b.invisible(base - Vec3::new(0.14, 0.0, 0.14), base + Vec3::new(0.14, 3.0, 0.14));
-		// A concrete foot.
-		b.deco(
-			Cylinder::new(0.22, 0.3).into(),
-			metal,
-			Transform::from_translation(base + Vec3::Y * 0.1)
-		);
-	}
-}
-
-/// A W-beam guard rail along the far verge of the straight, with a stretch knocked down.
-fn guard_rail(
-	b: &mut Builder,
-	mats: &mut Assets<StandardMaterial>,
-	metal: &Handle<StandardMaterial>
-) {
-	let rust = mats.add(StandardMaterial {
-		base_color: Color::srgb(0.42, 0.34, 0.27),
-		perceptual_roughness: 0.75,
-		metallic: 0.7,
-		..default()
-	});
-	let post_m = mats.add(StandardMaterial {
-		base_color: Color::srgb(0.18, 0.15, 0.12),
-		perceptual_roughness: 0.95,
-		..default()
-	});
-	let _ = metal;
-	let mut x = 34.0;
-	let mut n = 0;
-	while x < 54.0 {
-		let (c, t) = centre_at(x + 1.0);
-		let z = c.y - 5.2 - 0.0;
-		let yaw = Quat::from_rotation_y(-t.y.atan2(t.x));
-		let fallen = n == 4 || n == 5;
-		if !fallen {
-			b.deco(
-				Cuboid::new(0.12, 0.85, 0.12).into(),
-				&post_m,
-				Transform::from_xyz(x, 0.4, z + 0.05).with_rotation(yaw)
-			);
-		}
-		if n != 7 {
-			let (pos, rot) = if fallen {
-				(
-					Vec3::new(x + 1.0, 0.16, z + 0.45 * (n - 3) as f32),
-					yaw * Quat::from_rotation_x(0.1) * Quat::from_rotation_y(0.2 * (n - 4) as f32 + 0.1)
-				)
-			} else {
-				(Vec3::new(x + 1.0, 0.68, z - 0.07), yaw)
-			};
-			b.deco(
-				Cuboid::new(2.0, 0.3, 0.05).into(),
-				&rust,
-				Transform::from_translation(pos).with_rotation(rot)
-			);
-			if !fallen {
-				// The beam's pressed ridges.
-				for dy in [-0.07f32, 0.07] {
-					b.deco(
-						Cuboid::new(2.0, 0.035, 0.08).into(),
-						&rust,
-						Transform::from_translation(pos + Vec3::new(0.0, dy, -0.01)).with_rotation(rot)
-					);
-				}
-				b.invisible(Vec3::new(x, 0.2, z - 0.15), Vec3::new(x + 2.0, 0.9, z + 0.12));
-			}
-		}
-		x += 2.0;
-		n += 1;
 	}
 }
 
@@ -697,18 +499,4 @@ fn litter(
 				.with_rotation(rot)
 		));
 	}
-}
-
-/// An abandoned car nosed off the verge, wheels gone, with tyres lying round it.
-fn wreck(
-	b: &mut Builder,
-	rng: &mut Rng,
-	assets: &AssetServer
-) {
-	let (c, t) = centre_at(-62.0);
-	let right = Vec2::new(-t.y, t.x);
-	let at = c - right * 5.6;
-	let yaw = (-t.y).atan2(t.x) + std::f32::consts::FRAC_PI_2 + 0.55;
-	crate::hospital::vehicles::covered_car(b, assets, rng, Vec3::new(at.x, -0.02, at.y), yaw, false);
-	crate::hospital::vehicles::junk(b, assets, rng, Vec3::new(at.x, 0.0, at.y), 2);
 }

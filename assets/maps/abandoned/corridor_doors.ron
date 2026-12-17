@@ -1,0 +1,32 @@
+// The double doors from the hall into the wing corridor, in the west wall: a painted steel frame
+// and architrave, the south leaf swung wide open, the north leaf torn off its top hinge and
+// leaning into the hall.
+//@from dims.ron
+//@const FRAME_DEPTH = WALL_T + 0.04       // the frame lines the whole thickness of the wall
+//@const FRAME_X = X0 - WALL_T / 2         //   and sits in its middle
+//@const TRIM_X = X0 + 0.015               // the trim on the hall face
+//@const OPENING = BREACH_Z1 - BREACH_Z0
+//@const MID_Z = (BREACH_Z0 + BREACH_Z1) / 2
+(
+	items: [
+		// Steel frame: a jamb each side and the head.
+		Piece(at: ($FRAME_X, $(BREACH_TOP / 2), $(BREACH_Z0 + 0.04)), size: ($FRAME_DEPTH, $BREACH_TOP, 0.08), mat: "rust"),
+		Piece(at: ($FRAME_X, $(BREACH_TOP / 2), $(BREACH_Z1 - 0.04)), size: ($FRAME_DEPTH, $BREACH_TOP, 0.08), mat: "rust"),
+		Piece(at: ($FRAME_X, $(BREACH_TOP - 0.05), $MID_Z), size: ($FRAME_DEPTH, 0.1, $OPENING), mat: "rust"),
+		// Architrave on the hall face.
+		Piece(at: ($TRIM_X, $(BREACH_TOP / 2), $(BREACH_Z0 - 0.04)), size: (0.03, $(BREACH_TOP + 0.08), 0.1), mat: "rust"),
+		Piece(at: ($TRIM_X, $(BREACH_TOP / 2), $(BREACH_Z1 + 0.04)), size: (0.03, $(BREACH_TOP + 0.08), 0.1), mat: "rust"),
+		Piece(at: ($TRIM_X, $(BREACH_TOP + 0.04), $MID_Z), size: (0.03, 0.1, $(OPENING + 0.18)), mat: "rust"),
+
+		// South leaf, hinged at the south jamb, swung 94 degrees: square to the wall, clear of the lift.
+		// Leaf, kick plate along its foot, push plate at hand height.
+		Piece(at: (-11.4014, 1.245, 1.0797), size: (0.045, 2.45, 1.14), rot: (0, 94.0563, 0), mat: "wood"),
+		Piece(at: (-11.4033, 0.17, 1.0537), size: (0.006, 0.25, 1.08), rot: (0, 94.0563, 0), mat: "rust"),
+		Piece(at: (-11.0142, 1.295, 1.0262), size: (0.006, 0.3, 0.1), rot: (0, 94.0563, 0), mat: "rust"),
+
+		// North leaf, hinged at the north jamb, swung 60 degrees and sagging out: leaning 4.6 degrees.
+		Piece(at: (-11.575, 1.2806, -0.8364), size: (0.045, 2.45, 1.14), rot: (-3.9749, 60.0813, 2.2844), mat: "wood"),
+		Piece(at: (-11.4762, 0.2101, -0.8589), size: (0.006, 0.25, 1.08), rot: (-3.9749, 60.0813, 2.2844), mat: "rust"),
+		Piece(at: (-11.2289, 1.3585, -0.6649), size: (0.006, 0.3, 0.1), rot: (-3.9749, 60.0813, 2.2844), mat: "rust"),
+	],
+)

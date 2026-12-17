@@ -1,0 +1,29 @@
+// The flooded back room, north-east corner (x 5 to 12, z -8 to -1): its floor is sunk 0.35 m (slab.ron)
+// and holds 0.23 m of water. Partitions with a doorway at x 7 to 8.6, the door hanging off one hinge,
+// a chair under water, and the burst pipe in the ceiling that drips into it (the drips, the floating
+// debris and the water's ripples are Rust: water.rs, they move).
+//@from dims.ron
+(
+	items: [
+		// ---- South partition (z = -1), doorway at x 7 to 8.6 ----
+		SplitWall(along: X, min: ($BACK_X, $WALL_BOTTOM, $(BACK_Z - WALL_FACE)), max: ($BACK_DOOR_X0, $H, $(BACK_Z + WALL_FACE)), neg: "wall_back", pos: "wall_hall"),
+		SplitWall(along: X, min: ($BACK_DOOR_X1, $WALL_BOTTOM, $(BACK_Z - WALL_FACE)), max: ($X1, $H, $(BACK_Z + WALL_FACE)), neg: "wall_back", pos: "wall_hall"),
+		SplitWall(along: X, min: ($BACK_DOOR_X0, $DOOR_H, $(BACK_Z - WALL_FACE)), max: ($BACK_DOOR_X1, $H, $(BACK_Z + WALL_FACE)), neg: "wall_back", pos: "wall_hall"),
+		// ---- West partition (x = 5) ----
+		SplitWall(along: Z, min: ($(BACK_X - WALL_FACE), $WALL_BOTTOM, $Z0), max: ($(BACK_X + WALL_FACE), $H, $(BACK_Z - WALL_FACE)), neg: "wall_hall", pos: "wall_back"),
+		// The doorway's door, hanging off one hinge, tilted every which way.
+		Piece(at: (8.4, 1, -1.75), size: (0.045, 2.05, 0.85), rot: (6.8755, 28.6479, -4.5837), mat: "wood"),
+
+		// ---- Water: a 6.85 m square just below the doorway's sill ----
+		Deco(shape: Quad(6.85, 6.85), at: (8.575, $FLOOD_WATER, -4.575), rot: (-90, 0, 0), mat: "flood_water"),
+		// A bottle floating on its side.
+		Deco(shape: Cylinder(0.04, 0.25), at: (9, $(FLOOD_WATER + 0.02), -3.2), rot: (0, 0, 90), mat: "bottle"),
+		// A chair on the bottom, seat and back, 0.45 m up (the water is 0.23 m deep).
+		Piece(at: (6.5, $(FLOOD_FLOOR + 0.45), -6.5), size: (0.45, 0.04, 0.45), rot: (0, 34.3775, 0), mat: "rust"),
+		Piece(at: (6.5, $(FLOOD_FLOOR + 0.7), -6.7), size: (0.45, 0.5, 0.03), rot: (0, 34.3775, 0), mat: "rust"),
+
+		// ---- The burst pipe: along the ceiling, then down toward the water ----
+		Rod(a: (5, 4.3, -5), b: (8.8, 4.3, -5), radius: 0.05, mat: "pipe"),
+		Polyline(pts: [(8.8, 4.3, -5), (9.1, 3.6, -4.8), (9.2, 3.05, -4.6)], radius: 0.05, mat: "pipe"),
+	],
+)

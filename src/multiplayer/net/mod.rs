@@ -106,7 +106,10 @@ pub struct Remote {
 	body:      Vec<(Part, Entity)>,
 	tag:       Option<Entity>,
 	torch:     Option<Entity>,
-	gait:      Gait
+	gait:      Gait,
+	/// How they asked to look, and what their body was last built from.
+	look:      Option<crate::customize::Appearance>,
+	built:     Option<crate::customize::Appearance>
 }
 
 /// How to reach someone: straight to their address, or through the broker by their token.
@@ -137,6 +140,7 @@ pub struct Net {
 	next_id:     u8,
 	send_t:      f32,
 	hello_t:     f32,
+	look_t:      f32,
 	punch_t:     f32,
 	/// Shown in the menu: "Joining...", errors.
 	pub status:  String,

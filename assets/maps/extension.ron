@@ -1,0 +1,36 @@
+//@from extension/consts.ron
+// The building around the ground-floor hall: the upper floors, the west wing and the
+// stairwell. Rust builds the story map and calls this file (src/maps/extension/structure.rs);
+// it draws the shell, one file per floor, each written with y = 0 at its own slab top.
+//
+// Materials come from the game (the hall's scanned surfaces), by these names:
+//   facade, floor, raw, metal, rust       as in the hall
+//   wall_0 .. wall_13                     the interior wall surfaces (a worn paint, a tile ...)
+//
+// Not here yet (still Rust): rooms and their furniture, window glass and boards, vents,
+// the lift, the basement, signs, the rim of the hole in the hall's slabs.
+(
+	items: [
+		// ---- shared pieces: the prefabs the floors are put together from
+		Include(file: "extension/facades.ron"),      // window bays and the long walls
+		Include(file: "extension/hall_block.ron"),   // the hall block above the ground floor
+		Include(file: "extension/wing_core.ron"),    // dividers and the lift shaft's walls
+		Include(file: "extension/stairwell.ron"),    // the switchback stairs
+		Include(file: "extension/front_doors.ron"),  // the wing's chained front doors
+		Include(file: "extension/vents.ron"),        // the crawl-in vents in the corridor walls
+		Include(file: "extension/services.ron"),     // the corridors' ducts and pipes, the hall ducts, the air-conditioners
+
+		// ---- the floors, LEVEL (4.95 m) apart
+		Include(file: "extension/floor_0.ron", at: (0, $(0 * LEVEL), 0)),    // admissions
+		Include(file: "extension/floor_1.ron", at: (0, $(1 * LEVEL), 0)),    // general medicine
+		Include(file: "extension/floor_2.ron", at: (0, $(2 * LEVEL), 0)),    // surgery
+		Include(file: "extension/floor_3.ron", at: (0, $(3 * LEVEL), 0)),    // administration
+		Include(file: "extension/floor_4.ron", at: (0, $(4 * LEVEL), 0)),    // outpatients
+		Include(file: "extension/floor_5.ron", at: (0, $(5 * LEVEL), 0)),    // maternity
+		Include(file: "extension/floor_6.ron", at: (0, $(6 * LEVEL), 0)),    // psychiatry
+		Include(file: "extension/floor_7.ron", at: (0, $(7 * LEVEL), 0)),    // archive and services
+
+		// ---- the roof, on top of the eighth
+		Include(file: "extension/roof.ron", at: (0, $(8 * LEVEL), 0)),
+	],
+)

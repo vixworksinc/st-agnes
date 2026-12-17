@@ -1,0 +1,29 @@
+// The abandoned building (story map): the hall and its rooms, one file per room or feature.
+// Dimensions and the names of the materials the game supplies are in abandoned/dims.ron.
+// What stays in Rust (src/maps/abandoned/): anything random (rubble, litter, paint flakes, the ceiling
+// tiles and rails, the broken edges), the window dressing, lights and fog, and the story's wiring.
+// The shed behind the building is abandoned/shed.ron, built by outside/shed.rs with the outside's materials.
+(
+	items: [
+		// Shell: slab, outer walls (south, north with the roll-up door, west with the double doors, east), roof.
+		Include(file: "abandoned/slab.ron"),
+		Include(file: "abandoned/south_wall.ron"),
+		Include(file: "abandoned/north_door.ron"),
+		Include(file: "abandoned/west_wall.ron"),
+		Include(file: "abandoned/corridor_doors.ron"),
+		Include(file: "abandoned/east_wall.ron"),
+		Include(file: "abandoned/roof.ron"),
+		Include(file: "abandoned/columns.ron"),
+		Include(file: "abandoned/dado.ron"),
+
+		// Rooms.
+		Include(file: "abandoned/office.ron"),
+		Include(file: "abandoned/back_room.ron"),
+		Include(file: "abandoned/storage.ron"),
+
+		// The collapse, the ceiling and the water on the floor.
+		Include(file: "abandoned/collapse.ron"),
+		Include(file: "abandoned/ceiling.ron"),
+		Include(file: "abandoned/puddles.ron"),
+	],
+)

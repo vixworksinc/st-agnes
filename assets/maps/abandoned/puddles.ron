@@ -1,0 +1,22 @@
+// Puddles on the hall floor: under the roof hole, seeping out of the back room, under the office leak.
+// Each is a dark damp patch with a shinier puddle on it (25% bigger, 1.5 mm lower).
+// Keep in step with PUDDLES in src/maps/abandoned/logic.rs: the audio splashes in these.
+//@from dims.ron
+(
+	items: [
+		// centre x, z; radii x, z; turned by yaw degrees.
+		// Under the roof hole.
+		Deco(shape: Disc(1, 48), at: (-3.4, 0.0025, 0.9), rot: (-90, 17.1887, 0), scale: (1.875, 1.125, 1), mat: "damp"),
+		Deco(shape: Disc(1, 48), at: (-3.4, 0.004, 0.9), rot: (-90, 17.1887, 0), scale: (1.5, 0.9, 1), mat: "puddle"),
+		Deco(shape: Disc(1, 48), at: (-2.2, 0.0025, 0.2), rot: (-90, -11.4592, 0), scale: (1, 0.75, 1), mat: "damp"),
+		Deco(shape: Disc(1, 48), at: (-2.2, 0.004, 0.2), rot: (-90, -11.4592, 0), scale: (0.8, 0.6, 1), mat: "puddle"),
+		// Seeping out of the back room's doorway.
+		Deco(shape: Disc(1, 48), at: (7.8, 0.0025, 0.4), rot: (-90, 5.7296, 0), scale: (1.375, 1.75, 1), mat: "damp"),
+		Deco(shape: Disc(1, 48), at: (7.8, 0.004, 0.4), rot: (-90, 5.7296, 0), scale: (1.1, 1.4, 1), mat: "puddle"),
+		Deco(shape: Disc(1, 48), at: (8.6, 0.0025, 1.6), rot: (-90, 28.6479, 0), scale: (0.75, 1.125, 1), mat: "damp"),
+		Deco(shape: Disc(1, 48), at: (8.6, 0.004, 1.6), rot: (-90, 28.6479, 0), scale: (0.6, 0.9, 1), mat: "puddle"),
+		// Under the office leak.
+		Deco(shape: Disc(1, 48), at: (-10.5, 0.0025, -3), rot: (-90, 45.8366, 0), scale: (1.125, 0.75, 1), mat: "damp"),
+		Deco(shape: Disc(1, 48), at: (-10.5, 0.004, -3), rot: (-90, 45.8366, 0), scale: (0.9, 0.6, 1), mat: "puddle"),
+	],
+)

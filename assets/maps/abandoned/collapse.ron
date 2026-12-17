@@ -1,0 +1,26 @@
+// What fell through the hole in the roof (x -3.5 to 1, z 1 to 4.5): a slab lying on the rubble as a
+// ramp up to the hole's edge, the broken column under it, and the column's top lying beside it.
+// The rubble itself (hundreds of random chunks) and the bars sticking out of the column are Rust.
+//@from dims.ron
+//@const RAMP_X0 = -3             // the fallen slab: x range,
+//@const RAMP_X1 = -0.4
+//@const RAMP_Z0 = 1.3            //   it lies from z 1.3 on the floor
+//@const RAMP_Z1 = 3.3            //   up to z 3.3 at 1.1 m high
+//@const RAMP_TOP = 1.1
+(
+	items: [
+		// The slab: 2.6 x 0.3 m, 2.48 m long, rising 28.8 degrees. It rests on the rubble 2 cm above the floor.
+		Piece(at: (-1.7, 0.57, 2.3), size: (2.6, 0.3, 2.4825), rot: (-28.8108, 0, 0), mat: "raw", uv: (3, 0, 1)),
+		// ... and you can walk up it: a ramp of thin invisible steps to the slab's top surface.
+		Slope(x: ($RAMP_X0, $RAMP_X1), z_low: $RAMP_Z0, z_high: $RAMP_Z1, y_low: 0, y_high: $(RAMP_TOP + 0.15)),
+
+		// The broken column at (0, 3.5): 0.5 m square, snapped at 1.25 m.
+		Wall(min: (-0.25, 0, 3.25), max: (0.25, 1.25, 3.75), mat: "raw"),
+
+		// Its top, 2.6 m long, lying on the floor at (1.4, 2) turned 40 degrees; five colliders along it.
+		Piece(at: (1.4, 0.25, 2), size: (0.5, 2.6, 0.5), rot: (0, 40.107, 90), mat: "raw", uv: (9, 0, 0)),
+		Group(at: (2.1648, 0.25, 1.3558), repeat: (count: 5, step: (-0.38242, 0, 0.32211)), items: [
+			Invisible(min: (-0.28, -0.25, -0.28), max: (0.28, 0.27, 0.28)),
+		]),
+	],
+)

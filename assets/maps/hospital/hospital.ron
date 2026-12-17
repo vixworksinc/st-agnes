@@ -1,0 +1,20 @@
+// The hospital's exterior, as seen from the car park: the name across the front, the ambulance bay,
+// the cracked car park with its dead cars, lamp posts and signs.
+//
+// Rust adds what is random (the cracks, potholes and heaved slabs of the car park, see `hospital/carpark.rs`).
+// The game supplies four materials: `rust` (rusted iron), `raw` (grimy concrete scan), `gravel`
+// (the lobby floor scan, here the car park's concrete) and `metal` (galvanised steel).
+//
+// Layout of the car park, from the building's front door (x = 0, z = -8.3), north is -Z:
+//   x: -44 .. 24 (the lot), z: -34 .. -9. Two rows of bays west of the door, the ambulance bay at the door.
+(
+	items: [
+		Include(file: "paints.ron"),
+		Include(file: "front.ron"),
+		Include(file: "car_park.ron"),
+		Include(file: "cars.ron"),
+		Include(file: "ambulances.ron"),
+		Include(file: "lamp_posts.ron"),
+		Include(file: "signposts.ron"),
+	],
+)

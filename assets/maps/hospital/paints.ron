@@ -1,0 +1,22 @@
+// Every paint the hospital's exterior needs. Painted ones repaint the grimy concrete scan (`raw`), so
+// they come out dirty, not clean.
+(
+	materials: {
+		// Vehicles and signs.
+		"white":       (base: "raw", color: (1.0, 0.98, 0.9),    rough: 0.75),  // ambulance bodies
+		"red":         (base: "raw", color: (0.75, 0.06, 0.05),  rough: 0.7),   // ambulance stripes and crosses
+		"blue":        (base: "raw", color: (0.08, 0.2, 0.75),   rough: 0.6),   // light bar lens, the H sign
+		"glass":       (color: (0.02, 0.025, 0.03), rough: 0.15),               // dark glass
+		"tyre":        (color: (0.03, 0.03, 0.03),  rough: 0.95),               // rubber, chassis, lamp heads
+
+		// Lettering and boards.
+		"red_letters": (base: "raw", color: (0.7, 0.05, 0.04),   rough: 0.6),
+		"white_board": (base: "raw", color: (0.95, 0.95, 0.92),  rough: 0.7),
+
+		// The car park: one old pour of concrete (the lobby floor scan, lightened), and what shows in its damage.
+		"concrete":    (base: "gravel", color: (0.8, 0.8, 0.82), rough: 0.9, tile: 4.8),
+		"line_paint":  (base: "raw", color: (0.75, 0.73, 0.62),  rough: 0.9),   // bay lines
+		"crack":       (color: (0.03, 0.03, 0.025), rough: 1.0),                // cracks, edges of potholes (Rust)
+		"soil":        (color: (0.11, 0.09, 0.07),  rough: 1.0),                // bottoms of potholes (Rust)
+	},
+)

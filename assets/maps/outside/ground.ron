@@ -1,0 +1,40 @@
+// The ground round the building, the invisible walls at the edge of the world, and the cinder blocks
+// left under a few of the south windows.
+//
+// The ground is a slab 1 m thick whose top is 2 cm below the floor (y = -0.02), in four pieces
+// round the building's footprint (x -52.3 .. 12.3, z -8.3 .. 8.3). The playable area is 280 m square
+// (x and z -140 .. 140); the slabs reach 20 m further.
+(
+	materials: {
+		// The clearing's soil: the leaf-litter scan, a little darker, every 7 m a repeat.
+		"soil": (base: "ground_scan", keep_rough: true, color: (0.66, 0.62, 0.56), tile: 7),
+	},
+	prefabs: {
+		// Two cinder blocks and a crate on them, against the south wall (z = 8.3).
+		"cinder_stack": [
+			Wall(min: (-0.45, -0.02, 8.35), max: (0.45, 0.42, 8.9), mat: "raw"),    // the blocks, 0.9 m wide
+			Wall(min: (-0.2, 0.42, 8.4), max: (0.25, 0.62, 8.8), mat: "raw"),        // the crate on them
+		],
+	},
+	items: [
+		// ---- The ground.
+		Wall(min: (-160, -1, -160), max: (160, -0.02, -8.3), mat: "soil"),          // north of the building
+		Wall(min: (-160, -1, 8.3), max: (160, -0.02, 160), mat: "soil"),            // south
+		Wall(min: (-160, -1, -8.3), max: (-52.3, -0.02, 8.3), mat: "soil"),         // west
+		Wall(min: (12.3, -1, -8.3), max: (160, -0.02, 8.3), mat: "soil"),           // east
+
+		// ---- The edge of the world: invisible walls 1 m thick, 30 m high.
+		Invisible(min: (-141, -1, -141), max: (141, 30, -140)),                     // north
+		Invisible(min: (-141, -1, 140), max: (141, 30, 141)),                       // south
+		Invisible(min: (-141, -1, -140), max: (-140, 30, 140)),                     // west
+		Invisible(min: (140, -1, -140), max: (141, 30, 140)),                       // east
+
+		// ---- Cinder blocks under the south windows (every one but the last has a crate).
+		Use(prefab: "cinder_stack", at: (-46, 0, 0)),
+		Use(prefab: "cinder_stack", at: (-34, 0, 0)),
+		Use(prefab: "cinder_stack", at: (-22, 0, 0)),
+		Use(prefab: "cinder_stack", at: (-9, 0, 0)),
+		Use(prefab: "cinder_stack", at: (0, 0, 0)),
+		Wall(min: (8.55, -0.02, 8.35), max: (9.45, 0.42, 8.9), mat: "raw"),
+	],
+)

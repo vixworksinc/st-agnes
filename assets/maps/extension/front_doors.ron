@@ -1,0 +1,16 @@
+//@from consts.ron
+// The wing's own front doors, in the north wall of the ground floor: a pair of rusted steel
+// leaves, one hanging a little askew, chained shut. Nobody gets in or out. The opening itself
+// (x -41.2 .. -38.8, 2.8 m high) is a gap in the wall (facades.ron); the doors fill it.
+(
+	items: [
+		// the barrier: one solid box across the opening, just outside the wall's line (z -8.3 .. -8)
+		Invisible(min: (-41.2, 0, $(Z0 - T)), max: (-38.8, 2.8, $Z0)),
+		// the two leaves, 1.15 m wide, the east one turned 0.02 radians (about 1.15 degrees)
+		Piece(at: (-40.6, 1.4, $(Z0 - T + 0.1)), size: (1.15, 2.8, 0.06), mat: "rust", uv: (-40.6, 0, 0)),
+		Piece(at: (-39.4, 1.4, $(Z0 - T + 0.1)), size: (1.15, 2.8, 0.06), rot: (0, $(0.02 * 180 / 3.14159265), 0), mat: "rust", uv: (-39.4, 0, 0)),
+		// the chain: two steel rods across the pair, crossing
+		Rod(a: (-40.3, 1.2, $(Z0 - T - 0.05)), b: (-39.7, 1.0, $(Z0 - T - 0.05)), radius: 0.012, mat: "metal"),
+		Rod(a: (-40.3, 1.0, $(Z0 - T - 0.05)), b: (-39.7, 1.25, $(Z0 - T - 0.05)), radius: 0.012, mat: "metal"),
+	],
+)

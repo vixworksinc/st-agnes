@@ -1,0 +1,241 @@
+// Ground floor, the entrance hall and the guard's station.
+[
+	(
+		id: "visiting_hours",
+		kind: Poster,
+		title: "Visiting hours",
+		surface: Wall,
+		at: ["Reception", "Waiting hall", "Entrance"],
+		pages: [(text: "ST. AGNES GENERAL HOSPITAL\n\nVISITING HOURS\nWards A, B, D:  2 - 4 pm and 6:30 - 7:30 pm\nWard C:  BY WRITTEN PERMISSION OF THE DIRECTOR ONLY\n\nNo flowers on the wards.\nNo visitors under twelve.\nPlease sign the book at Reception, and sign out again.")],
+		thought: Some("Ward C by permission only. Not a ward, a vault.")
+	),
+	(
+		id: "visitors_book",
+		kind: Book,
+		title: "Visitors' book",
+		surface: Desk,
+		at: ["Reception"],
+		pages: [
+			(text: "VISITORS' BOOK - 1994\n\n3 Jan   M. Price (Mrs)   for Ward C   in 2:10  out 2:50\n3 Jan   T. Whitlow   for Ward C   in 2:15  out 3:05\n4 Jan   Mr Dale (son)   Ward B   in 6:40  out 7:20"),
+			(text: "11 Jan   M. Price (Mrs)   Ward C   in 2:10   out --\n11 Jan   Okafor family (4)   Ward C   in 2:30   out --\n12 Jan   Hale (mother)   Ward C   in 2:00   out --\n\nThe out column is blank from here on. Someone has ruled a line across the page and written: NOT TO BE ADMITTED."),
+			(text: "9 Feb   no entries.\n10 Feb   no entries.\n14 Mar   DR V.  in 3:00 am   out --\n14 Mar   removal team?   in 3:40 am   out --\n\n(the removal team signed with initials that are all the same initial)", image: Some("footprints"), layout: ImageBelow),
+		],
+		thought: Some("Everyone signed in. Nobody signed out.")
+	),
+	(
+		id: "admissions_clipboard",
+		kind: Chart,
+		title: "Admissions sheet, Ward C",
+		surface: Desk,
+		at: ["Reception", "Outpatients", "Nurses' station"],
+		pages: [(text: "ADMISSIONS - WARD C\nName: HALE, Samuel         Age: 19\nAdmitted: 2 Nov 1993 by Dr V.\nReason: 'observation'\nNext of kin: mother, S. Hale\nMedication: see Director's list\nNotes: Patient cooperative. Sleeps well. Patient reports a door in his room that is not on the plan.")],
+		thought: Some("A door in the room that isn't on the plan.")
+	),
+	(
+		id: "lost_property",
+		kind: Paper,
+		title: "Lost property register",
+		surface: Floor,
+		at: ["Reception", "Waiting hall"],
+		pages: [(text: "LOST PROPERTY\n\nOne spectacles, brown.\nOne child's shoe, left.\nOne wristwatch, stopped at 3:07.\nOne set of keys, labelled 'LIFT - DO NOT USE'.\nOne torch (night porter's), found at the foot of the lift shaft. Returned to Mr Rowe. Returned again. Returned again.")],
+		thought: Some("The torch keeps coming back to the porter.")
+	),
+	(
+		id: "fire_plan",
+		kind: Map,
+		title: "Fire evacuation plan",
+		surface: Wall,
+		at: ["Main hall", "Waiting hall", "Outpatients", "Reception"],
+		pages: [(text: "FIRE EVACUATION - ST. AGNES GENERAL\nYOU ARE HERE: the red mark.\nAssembly point: the car park.\nThe east service door at the back of the ground floor is NOT a fire exit. It is not an exit.", image: Some("floorplan"), layout: ImageFull)],
+		thought: Some("'It is not an exit.' Someone had to paint that on a plan.")
+	),
+	(
+		id: "porters_rota",
+		kind: Paper,
+		title: "Night porter rota",
+		surface: Wall,
+		at: ["Security office"],
+		pages: [(text: "NIGHT PORTER ROTA - after closure\n\nMon  ROWE\nTue  ROWE\nWed  ROWE\nThu  ROWE\nFri  ROWE\nSat  ROWE\nSun  ROWE\n\nRounds on the hour: 1st floor, 2nd floor, roof stair, back door. DO NOT open the back door. Check the lock from this side and go back.")],
+		thought: Some("Seven nights a week, for years. Who pays him?")
+	),
+	(
+		id: "guard_log",
+		kind: Book,
+		title: "Security log",
+		surface: Desk,
+		at: ["Security office"],
+		pages: [
+			(text: "SECURITY LOG - J. ROWE\n\n22:00  Locked up. All quiet.\n23:00  Rounds. 1st floor lights on again. Switched off.\n00:00  Rounds. The lights on 1st came back on behind me.\n01:00  Did not do the 1st floor."),
+			(text: "02:00  Heard the lift. The lift has no power. I disconnected it myself in March.\n03:00  Somebody tried the back door from the other side. Three knocks.\n03:07  Three knocks again.\n03:07  I did not answer."),
+			(text: "Last week's entry:\n\nSaw a light in the building at 4 am. A torch. Went up. Nobody. A camera. A phone on the floor with a picture of me on it, from behind, in the corridor.\n\nI'm not going to put the camera on the wall. I'm going to put it somewhere I can see it."),
+			(text: "Dr V pays in cash. He has paid in cash for thirty years. I have never seen him.\n\nIf you're reading this and you are not me: the police are not the worst thing that can find you here.\nGo out the way you came in.", image: Some("guard_back"), layout: ImageBelow)
+		],
+		thought: Some("Three knocks from the other side of the back door.")
+	),
+	(
+		id: "thermos_note",
+		kind: Note,
+		title: "Note by the thermos",
+		surface: Desk,
+		at: ["Security office"],
+		pages: [(text: "Rowe - your tea's gone cold again. Third night. I leave it, you don't drink it.\nAre you eating?\n- the cleaner (Maureen)\n\nP.S. the hall camera keeps showing a man standing at the top of the stairs. I think it's the glare.")],
+		thought: Some("The glare. Sure.")
+	),
+	(
+		id: "monitor_sticky",
+		kind: Note,
+		title: "Sticky note on the monitor",
+		surface: Desk,
+		glow: true,
+		at: ["Security office"],
+		pages: [(text: "CAM 7 - DO NOT REWIND\n\nCAM 7 faces the east service door. The tape shows the door open for four seconds at 03:07 and nobody going through.\nThen the tape shows me going through.\nI was at my desk.")],
+		thought: Some("Cam 7. The door at the back.")
+	),
+	(
+		id: "pharmacy_orders",
+		kind: Report,
+		title: "Pharmacy order form",
+		surface: Desk,
+		at: ["Pharmacy", "Blood bank"],
+		pages: [(text: "PHARMACY ORDER - URGENT\nChlorpromazine 25mg x 4000\nHaloperidol x 2000\nSodium amytal x 600\nLysergic acid diethylamide (research grade) x 12 vials\n\nRequested by: Dr V\nAuthorised by: Dr V\nDelivery: to the service door ONLY, at night. Driver not to enter.")],
+		thought: Some("LSD, ordered like a box of paracetamol.")
+	),
+	(
+		id: "incident_c_ward",
+		kind: Report,
+		title: "Incident report 94/017",
+		surface: Desk,
+		at: ["Nurses' station", "Ward C"],
+		pages: [(text: "INCIDENT REPORT 94/017\nWard C, night of 9-10 Feb.\n\nPatient WHITLOW, A. found standing at the end of the ward facing the wall at 02:50. Would not turn round. When asked what he was looking at he said: 'It's holding the door open for me.' There is no door at that end of the ward.\n\nPatient was sedated. At 03:10 the bed was empty.\n\nReported by: Staff Nurse M. Hartley (Marg)")],
+		thought: Some("A door at the end of a ward that has no door.")
+	),
+	(
+		id: "ward_b_chart",
+		kind: Chart,
+		title: "Patient chart, Bed 6",
+		surface: Desk,
+		at: ["Ward B", "Ward D"],
+		pages: [(text: "PATIENT CHART - BED 6\nDALE, Robert  (62)\n\nTemp: normal. Pulse: normal.\nSleep: poor.\nWife: deceased 1989. Patient asks for her nightly.\n\n'Says she waits on the other side of a yellow room and she is cross with him for being late.'\n- night staff")],
+		thought: Some("A yellow room. Hm.")
+	),
+	(
+		id: "ward_c_beds",
+		kind: Evidence,
+		title: "Photograph: Ward C, 1993",
+		surface: Wall,
+		at: ["Ward C"],
+		pages: [(text: "Police evidence photo 7 of 22. Ward C, taken before the inquiry. Eight beds, all made. Every bed has a pair of shoes under it, side by side. No patient shoes were ever found with the patients.", image: Some("ward_beds"), layout: ImageFull)],
+		thought: Some("Eight pairs of shoes and nobody to wear them.")
+	),
+	(
+		id: "ward_c_pencil",
+		kind: Paper,
+		title: "Scrap of lined paper",
+		surface: Floor,
+		at: ["Ward C", "Ward D", "Isolation ward"],
+		pages: [(text: "the door is there when you stop looking at it\nthe door is there when you stop looking at it\nthe door is there when you stop looking at it\n\ni looked")],
+		thought: Some("Hand shaking, by the look of the writing.")
+	),
+	(
+		id: "laundry_ticket",
+		kind: Paper,
+		title: "Laundry ticket",
+		surface: Floor,
+		at: ["Laundry", "Linen store"],
+		pages: [(text: "LAUNDRY RETURN\nWard C: 8 sheets, 8 pillowcases, 8 gowns\nReturned unwashed - 'marks do not come out, do not ask'\n\nPlease stop sending us the gowns with the handprints in them, they are on the INSIDE.")],
+		thought: Some("Handprints on the inside of the gowns.")
+	),
+	(
+		id: "cleaners_note",
+		kind: Note,
+		title: "Cleaner's note",
+		surface: Floor,
+		at: ["Main hall", "Entrance", "Waiting hall"],
+		pages: [(text: "Mr Rowe\n\nI won't be in on Thursday. Or after. I mopped the same footprints off the stairs four times last night and they went UP each time and not one set came down.\n\nI have left the mop.\n- M.")],
+		thought: Some("Footprints going only one way.")
+	),
+	(
+		id: "flooded_room_sign",
+		kind: Paper,
+		title: "Maintenance request",
+		surface: Wall,
+		at: ["Flooded back room"],
+		pages: [(text: "MAINTENANCE REQUEST #6615\nBack room, ground floor east: flooding again. Pump replaced twice. Water is coming from the door side. Plumber says there is no pipe behind that wall. Plumber says he heard a fluorescent light buzzing through it.\n\nStatus: CLOSED. NOT A FAULT.")],
+		thought: Some("Buzzing lights behind a wall with no pipe.")
+	),
+	(
+		id: "staff_rota_poster",
+		kind: Poster,
+		title: "Staff notice: the back door",
+		surface: Wall,
+		at: ["Main hall", "Flooded back room", "Staff quarters"],
+		pages: [(text: "STAFF NOTICE\n\nThe east service door has been sealed on the orders of the Director.\nDo not unseal it.\nDo not knock on it.\nIf something knocks, do not answer.\nIf it knocks in a voice you know, DO NOT ANSWER.\n\n- Administration")],
+		thought: Some("If it knocks in a voice you know.")
+	),
+	(
+		id: "staff_photo",
+		kind: Photo,
+		title: "Staff photograph, 1991",
+		surface: Desk,
+		at: ["Staff quarters", "Administration", "Nurses' station"],
+		pages: [(text: "St. Agnes staff, Christmas 1991. Back row: Dr V (face scratched out), Rowe, Matron. Front row: Marg, Kath, three girls from the laundry. On the back, in ink: 'Four of these people are still here.'", image: Some("portrait_man"), layout: ImageBelow)],
+		thought: Some("Four of them are still here.")
+	),
+	(
+		id: "morning_paper_94",
+		kind: Newspaper,
+		title: "The Courier: ST. AGNES TO CLOSE",
+		surface: Floor,
+		at: ["Waiting hall", "Reception", "Main hall"],
+		pages: [
+			(text: "THE COURIER   -   Tuesday 15 March 1994\n\nST. AGNES TO CLOSE\nGovernment inquiry 'finds no wrongdoing' but hospital is to shut within the week.\n\nPatients on Ward C have been 'transferred', the Health Authority says. When asked where, a spokesman said the question 'was not helpful'.", image: Some("exterior_light"), layout: ImageBelow),
+			(text: "LOCAL MOTHER: 'WHERE IS MY SON?'\n\nMrs S. Hale, 51, says she was told on three occasions that her son Samuel was 'comfortable and sleeping'. She has not been allowed to see him since January.\n\n'There's a light on in the top window every night. It's the only window with a light. I stood in the road for three nights and it never went out.'", image: Some("portrait_woman"), layout: ImageBelow)
+		],
+		thought: Some("A light in the top window, every night.")
+	),
+	(
+		id: "inquiry_report",
+		kind: Newspaper,
+		title: "The Courier: Inquiry 'lost' files",
+		surface: Desk,
+		at: ["Board room", "Administration", "Director's office"],
+		pages: [(text: "THE COURIER   -   Friday 18 March 1994\n\nFILES 'LOST IN THE MOVE'\n\nThe inquiry into the deaths on Ward C has been closed after the hospital said its records were 'misplaced during relocation'.\n\nA retired night porter, Mr J. Rowe, 53, was asked whether any records remained on the premises. 'I'm paid to say no,' he told reporters.", image: Some("portrait_man"), layout: Auto)],
+		thought: Some("He is paid to say no. Of course he is.")
+	),
+	(
+		id: "hall_mirror_note",
+		kind: Note,
+		title: "Taped to the lift doors",
+		surface: Wall,
+		at: ["Main hall", "Entrance"],
+		pages: [(text: "THE LIFT IS NOT SAFE.\nI don't mean the cable.\nI mean it goes DOWN when you press up.")],
+		thought: Some("It goes down when you press up.")
+	),
+	(
+		id: "wheelchair_tag",
+		kind: Paper,
+		title: "Tag on a wheelchair",
+		surface: Floor,
+		at: ["Outpatients", "Waiting hall", "Main hall"],
+		pages: [(text: "PORTERS - this chair is NOT to leave the ground floor.\nIt was found at the top of the stairs on the fourth floor on three separate mornings, facing the stairs, and nobody in the building could push it.")],
+		thought: Some("A wheelchair that climbs stairs on its own.")
+	),
+	(
+		id: "reception_phone_pad",
+		kind: Paper,
+		title: "Phone message pad",
+		surface: Desk,
+		at: ["Reception", "Administration"],
+		pages: [(text: "While you were out:\n\n3:07 am - a man rang. Wouldn't give a name. Said he was calling from the back room and could someone come and let him back in, please, it's cold, he's been walking for a long time.\n\n3:07 am - he rang again.")],
+		thought: Some("Rang from the back room. At 3:07 again.")
+	),
+	(
+		id: "consulting_letter",
+		kind: Letter,
+		title: "Letter from a mother",
+		surface: Desk,
+		at: ["Consulting room", "Outpatients", "Matron's office"],
+		pages: [(text: "Dear Sir\n\nI am writing for the fourth time. You have written that my son is 'comfortable' and that is the only word you use. Comfortable. What is he comfortable DOING? I would like to hear his voice. I would like to be told which room.\n\nIf I do not hear by Friday I will go to the police.\n\nYours faithfully\nSylvia Hale")],
+		thought: Some("She went to the police. Maybe she's why they came.")
+	),
+]

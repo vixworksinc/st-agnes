@@ -83,6 +83,9 @@ fn spawn_beam(
 				radius: 0.025,
 				shadows_enabled: true,
 				soft_shadows_enabled: true,
+				// Tight biases: the defaults are sized for 1024 maps and eat the stair edges.
+				shadow_depth_bias: 0.04,
+				shadow_normal_bias: 0.9,
 				inner_angle: 0.08,
 				outer_angle: 0.5,
 				..default()
@@ -153,7 +156,11 @@ fn light_hand_camera(
 	// the machined edges and the lens glass have something real to reflect.
 	let (diffuse, specular) = crate::envmap::interior();
 	// Dim: it's a dark building, and the torch should only catch a little light.
-	let env_strength = if start_on { 30.0 } else { 12.0 };
+	let env_strength = if start_on {
+		crate::render::darkness::HAND_ENV_ON
+	} else {
+		crate::render::darkness::HAND_ENV_OFF
+	};
 	commands.entity(vm_cam).insert((
 		Msaa::Off,
 		// The deferred renderer (main.rs) needs these to draw the hand at all.
@@ -168,9 +175,9 @@ fn light_hand_camera(
 	));
 	// Spill from the beam bouncing back off whatever it hits (warm, from ahead and
 	// below), and a faint cool moonlight rim from above.
-	for (pos, color, intensity) in [
-		(Vec3::new(0.15, -0.35, -0.9), Color::srgb(1.0, 0.88, 0.72), 140.0),
-		(Vec3::new(-0.3, 0.4, -0.2), Color::srgb(0.6, 0.68, 0.9), 25.0)
+	for (pos, color, intensity, spill) in [
+		(Vec3::new(0.15, -0.35, -0.9), Color::srgb(1.0, 0.88, 0.72), 140.0, true),
+		(Vec3::new(-0.3, 0.4, -0.2), Color::srgb(0.6, 0.68, 0.9), 1.0, false)
 	] {
 		let l = commands
 			.spawn((
@@ -181,9 +188,17 @@ fn light_hand_camera(
 					..default()
 				},
 				Transform::from_translation(pos),
+				if spill && !start_on {
+					Visibility::Hidden
+				} else {
+					Visibility::Inherited
+				},
 				layer.clone()
 			))
 			.id();
+		if spill {
+			commands.entity(l).insert(super::HandSpill);
+		}
 		commands.entity(vm_cam).add_child(l);
 	}
 }

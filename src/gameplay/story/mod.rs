@@ -73,7 +73,9 @@ pub enum Shared {
 	CamerasOff,
 	Shed,
 	/// A power box that's been switched on (power/).
-	Power(usize)
+	Power(usize),
+	/// How far the endgame has got (1 police outside, 2 back door open): see endgame/.
+	Endgame(u8)
 }
 
 impl StoryAction {
@@ -88,7 +90,8 @@ impl StoryAction {
 					Shared::Hatch => StoryAction::Hatch,
 					Shared::CamerasOff => StoryAction::CamerasOff,
 					Shared::Shed => StoryAction::OpenShed,
-					Shared::Power(i) => StoryAction::Power(*i)
+					Shared::Power(i) => StoryAction::Power(*i),
+					Shared::Endgame(n) => StoryAction::Endgame(*n)
 				},
 				true
 			),
@@ -112,6 +115,10 @@ pub enum StoryAction {
 	ShaftLadder,
 	/// The ground floor lift doors: shut until you know the stairs are gone.
 	LiftDoors,
+	/// The back door in the hall's east wall: the way out once the police are outside.
+	BackDoor,
+	/// The endgame has reached this step (from a teammate: see `Shared::Endgame`).
+	Endgame(u8),
 	/// The control panel in the security office: kill the cameras.
 	CamerasOff,
 	/// Crawl into (or out of) a vent: handled in security.rs.
@@ -120,6 +127,10 @@ pub enum StoryAction {
 	Valve(usize),
 	/// A note: handled in lore.rs.
 	Note(usize),
+	/// Something to read (a catalogue index): handled in ui/readables.
+	Readable(usize),
+	/// A button of the lift: a floor (0 to 7), 8 open the doors, 9 close them (see `lift`).
+	Lift(u8),
 	/// A power box: handled in power/.
 	Power(usize),
 	/// Something a teammate did on their machine (co-op), done here too.
@@ -219,7 +230,11 @@ pub struct Story {
 	/// Seconds into the fall down the lift shaft.
 	pub fall:              Option<f32>,
 	/// The run ended in the shaft and the police lights.
-	pub fell:              bool
+	pub fell:              bool,
+	/// The true ending: you came up out of the backrooms into the dawn.
+	pub dawn:              bool,
+	/// The police got you (the end card says ARRESTED).
+	pub arrested:          bool
 }
 
 impl Default for Story {
@@ -248,7 +263,9 @@ impl Default for Story {
 			ambush:            None,
 			all_files:         false,
 			fall:              None,
-			fell:              false
+			fell:              false,
+			dawn:              false,
+			arrested:          false
 		}
 	}
 }

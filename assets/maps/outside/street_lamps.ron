@@ -1,0 +1,42 @@
+// Street lamps along the road and the spur, all dead: the heads are dark, and the one at x = 44 has
+// been bent over by something.
+//
+// A lamp is a 7 m pole (0.15 m thick) on a concrete foot, with a 2 m arm slanting up to the head, which
+// hangs under the arm's end. Each pole has an invisible 0.28 m collider at its foot.
+(
+	materials: {
+		"lamp_head":  (color: (0.05, 0.05, 0.05), rough: 0.4, metallic: 0.6),
+		"lamp_glass": (color: (0.1, 0.12, 0.12),  rough: 0.15, reflectance: 0.6),
+	},
+	prefabs: {
+		// Upright, with the arm reaching north (-Z).
+		"street_lamp": [
+			Deco(shape: Cylinder(0.22, 0.3), at: (0, 0.1, 0), mat: "metal"),                       // the foot
+			Rod(a: (0, 0, 0), b: (0, 7, 0), radius: 0.075, mat: "metal"),                          // the pole
+			Rod(a: (0, 7, 0), b: (0, 7.35, -2), radius: 0.045, mat: "metal"),                      // the arm
+			Deco(shape: Cuboid((0.34, 0.1, 0.7)), at: (0, 7.29, -2), rot: (0, 180, 0), mat: "lamp_head"),
+			Deco(shape: Cuboid((0.28, 0.02, 0.6)), at: (0, 7.23, -2), rot: (0, 180, 0), mat: "lamp_glass"),
+			Invisible(min: (-0.14, 0, -0.14), max: (0.14, 3, 0.14)),
+		],
+	},
+	items: [
+		Use(prefab: "street_lamp", at: (-24, 0, -42.7799)),     // on the road's south verge, west
+		Use(prefab: "street_lamp", at: (14, 0, -42.9718)),      // east of the spur
+
+		// On the spur beside the car park, the arm reaching west (-X).
+		Deco(shape: Cylinder(0.22, 0.3), at: (-0.8, 0.1, -35.9598), mat: "metal"),
+		Rod(a: (-0.8, 0, -35.9598), b: (-0.8, 7, -35.9598), radius: 0.075, mat: "metal"),
+		Rod(a: (-0.8, 7, -35.9598), b: (-2.8, 7.35, -35.9598), radius: 0.045, mat: "metal"),
+		Deco(shape: Cuboid((0.34, 0.1, 0.7)), at: (-2.8, 7.29, -35.9598), rot: (0, -90, 0), mat: "lamp_head"),
+		Deco(shape: Cuboid((0.28, 0.02, 0.6)), at: (-2.8, 7.23, -35.9598), rot: (0, -90, 0), mat: "lamp_glass"),
+		Invisible(min: (-0.94, 0, -36.0998), max: (-0.66, 3, -35.8198)),
+
+		// Bent over 1.6 m towards the east: the pole's top is 6.36 m up.
+		Deco(shape: Cylinder(0.22, 0.3), at: (44, 0.1, -42.544), mat: "metal"),
+		Rod(a: (44, 0, -42.544), b: (45.6, 6.36, -42.544), radius: 0.075, mat: "metal"),
+		Rod(a: (45.6, 6.36, -42.544), b: (45.6, 6.71, -44.544), radius: 0.045, mat: "metal"),
+		Deco(shape: Cuboid((0.34, 0.1, 0.7)), at: (45.6, 6.65, -44.544), rot: (0, 180, 0), mat: "lamp_head"),
+		Deco(shape: Cuboid((0.28, 0.02, 0.6)), at: (45.6, 6.59, -44.544), rot: (0, 180, 0), mat: "lamp_glass"),
+		Invisible(min: (43.86, 0, -42.684), max: (44.14, 3, -42.404)),
+	],
+)
