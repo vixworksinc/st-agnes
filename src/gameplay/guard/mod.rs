@@ -81,18 +81,18 @@ impl Plugin for GuardPlugin {
 					.run_if(resource_equals(MapChoice::Abandoned))
 			)
 			.add_systems(
-			Update,
-			(
-				spawn_guard,
-				(ambush, think, walk, vision)
-					.chain()
-					.run_if(live)
-					.run_if(crate::net::not_client),
-				orders.run_if(crate::net::not_client),
-				animate
-			)
-				.run_if(resource_equals(MapChoice::Abandoned))
-		);
+				Update,
+				(
+					spawn_guard,
+					(ambush, think, walk, vision)
+						.chain()
+						.run_if(live)
+						.run_if(crate::net::not_client),
+					orders.run_if(crate::net::not_client),
+					animate
+				)
+					.run_if(resource_equals(MapChoice::Abandoned))
+			);
 	}
 }
 

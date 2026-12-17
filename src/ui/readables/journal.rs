@@ -78,8 +78,21 @@ pub fn spawn_root(mut commands: Commands) {
 				..default()
 			})
 			.with_children(|r| {
-				for (label, click) in [("<", JournalClick::Prev), (">", JournalClick::Next), ("Back", JournalClick::Close)] {
-					button(r, label, click, if matches!(click, JournalClick::Close) { 130.0 } else { 44.0 });
+				for (label, click) in [
+					("<", JournalClick::Prev),
+					(">", JournalClick::Next),
+					("Back", JournalClick::Close)
+				] {
+					button(
+						r,
+						label,
+						click,
+						if matches!(click, JournalClick::Close) {
+							130.0
+						} else {
+							44.0
+						}
+					);
 				}
 			});
 		});

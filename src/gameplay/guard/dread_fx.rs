@@ -11,7 +11,7 @@ use std::{f32::consts::TAU, sync::Arc};
 use bevy::{audio::Volume, prelude::*};
 
 use super::{
-	dread::{self, Cue, Ctx, Scheduler, Smoother},
+	dread::{self, Ctx, Cue, Scheduler, Smoother},
 	Guard, Mode
 };
 use crate::{
@@ -43,32 +43,32 @@ const TILT_ANGLE: f32 = 0.3;
 
 #[derive(Resource)]
 pub struct Dread {
-	pub level: Smoother,
-	pub sched: Scheduler,
+	pub level:   Smoother,
+	pub sched:   Scheduler,
 	/// Seconds left of the hidden-tell flicker.
-	pub tell:  f32,
+	pub tell:    f32,
 	pub nearest: f32,
-	pub seen:  bool,
-	tilt:      f32,
-	follow:    f32,
-	steps:     Vec<f32>,
-	step_acc:  f32,
-	grab:      bool
+	pub seen:    bool,
+	tilt:        f32,
+	follow:      f32,
+	steps:       Vec<f32>,
+	step_acc:    f32,
+	grab:        bool
 }
 
 impl Default for Dread {
 	fn default() -> Self {
 		Self {
-			level:   Smoother(0.0),
-			sched:   Scheduler::new(0x57A6),
-			tell:    0.0,
-			nearest: f32::INFINITY,
-			seen:    false,
-			tilt:    0.0,
-			follow:  0.0,
-			steps:   Vec::new(),
+			level:    Smoother(0.0),
+			sched:    Scheduler::new(0x57A6),
+			tell:     0.0,
+			nearest:  f32::INFINITY,
+			seen:     false,
+			tilt:     0.0,
+			follow:   0.0,
+			steps:    Vec::new(),
 			step_acc: 0.0,
-			grab:    false
+			grab:     false
 		}
 	}
 }
@@ -78,18 +78,18 @@ pub struct DreadCue(pub Cue);
 
 #[derive(Resource)]
 pub(super) struct Sounds {
-	heart:    Handle<AudioSource>,
-	breath:   Handle<AudioSource>,
-	ringing:  Handle<AudioSource>,
-	keys:     Handle<AudioSource>,
-	door:     Handle<AudioSource>,
-	whisper:  Handle<AudioSource>,
-	drag:     Handle<AudioSource>,
-	wet:      Handle<AudioSource>,
-	growl:    Handle<AudioSource>,
-	walkie:   Handle<AudioSource>,
-	step:     Handle<AudioSource>,
-	grab:     Handle<AudioSource>
+	heart:   Handle<AudioSource>,
+	breath:  Handle<AudioSource>,
+	ringing: Handle<AudioSource>,
+	keys:    Handle<AudioSource>,
+	door:    Handle<AudioSource>,
+	whisper: Handle<AudioSource>,
+	drag:    Handle<AudioSource>,
+	wet:     Handle<AudioSource>,
+	growl:   Handle<AudioSource>,
+	walkie:  Handle<AudioSource>,
+	step:    Handle<AudioSource>,
+	grab:    Handle<AudioSource>
 }
 
 #[derive(Component, Clone, Copy, PartialEq)]
@@ -598,7 +598,11 @@ pub(super) fn cues(
 				// Down the beam: as far as the way is clear, never closer than the minimum.
 				let origin = player.pos + Vec3::Y * 1.6;
 				let dir = Vec3::new(-player.yaw.sin(), 0.0, -player.yaw.cos());
-				let free = cols.0.iter().filter_map(|c| c.ray(origin, dir)).fold(f32::INFINITY, f32::min);
+				let free = cols
+					.0
+					.iter()
+					.filter_map(|c| c.ray(origin, dir))
+					.fold(f32::INFINITY, f32::min);
 				if free < FIGURE_RANGE.0 + 1.5 {
 					continue;
 				}
@@ -708,10 +712,17 @@ pub(super) fn tilt(
 	mut stalkers: Query<(&Stalker, &mut Transform, Has<Bhopper>)>
 ) {
 	let t = time.elapsed_secs();
-	let lean = |k: f32| Quat::from_rotation_z(TILT_ANGLE * k * (t * 0.8).sin().signum() * (0.6 + 0.4 * (t * 2.0).sin().abs()));
+	let lean =
+		|k: f32| Quat::from_rotation_z(TILT_ANGLE * k * (t * 0.8).sin().signum() * (0.6 + 0.4 * (t * 2.0).sin().abs()));
 	for (g, mut tr) in &mut guards {
 		let watching = matches!(g.mode, Mode::Watching | Mode::Search(_));
-		let k = if dread.tilt > 0.0 { (dread.tilt / TILT_SECS).min(1.0) } else if watching { 0.6 } else { 0.0 };
+		let k = if dread.tilt > 0.0 {
+			(dread.tilt / TILT_SECS).min(1.0)
+		} else if watching {
+			0.6
+		} else {
+			0.0
+		};
 		if k > 0.0 {
 			tr.rotation *= lean(k);
 		}

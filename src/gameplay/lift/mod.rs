@@ -97,15 +97,15 @@ struct RideHum;
 
 #[derive(Resource)]
 pub struct LiftState {
-	pub car:     Car,
-	pub built:   Option<Built>,
-	shown:       usize,
-	selected:    u32,
-	last_y:      f32,
-	slot:        TuneSlot,
-	tune_ready:  bool,
+	pub car:    Car,
+	pub built:  Option<Built>,
+	shown:      usize,
+	selected:   u32,
+	last_y:     f32,
+	slot:       TuneSlot,
+	tune_ready: bool,
 	/// The ending has the car for itself.
-	parked:      bool
+	parked:     bool
 }
 
 impl LiftState {
@@ -290,7 +290,10 @@ fn drive(
 		}
 		return;
 	}
-	let ear = cam.single().map(|c| c.translation()).unwrap_or(player.pos + Vec3::Y * 1.6);
+	let ear = cam
+		.single()
+		.map(|c| c.translation())
+		.unwrap_or(player.pos + Vec3::Y * 1.6);
 	let vol = settings.master * settings.effects;
 	let car_y = state.car.pos * LEVEL;
 	let mut ev: Vec<Event> = Vec::new();
@@ -321,7 +324,11 @@ fn drive(
 		}
 	));
 	if let Some(s) = &sounds {
-		let door_at = if state.car.moving() { cab_point(state.car.pos * LEVEL) } else { landing_point(state.car.at) };
+		let door_at = if state.car.moving() {
+			cab_point(state.car.pos * LEVEL)
+		} else {
+			landing_point(state.car.at)
+		};
 		for e in &ev {
 			match e {
 				Event::Ding(f) => play(&mut commands, s.ding.clone(), 0.9 * vol, landing_point(*f), ear, 7.0),
@@ -329,7 +336,14 @@ fn drive(
 					play(&mut commands, s.doors.clone(), 0.7 * vol, door_at, ear, 5.0)
 				}
 				Event::Depart => play(&mut commands, s.start.clone(), 0.8 * vol, cab_point(car_y), ear, 6.0),
-				Event::Arrive(_) => play(&mut commands, s.stop.clone(), 0.8 * vol, cab_point(state.car.pos * LEVEL), ear, 6.0),
+				Event::Arrive(_) => play(
+					&mut commands,
+					s.stop.clone(),
+					0.8 * vol,
+					cab_point(state.car.pos * LEVEL),
+					ear,
+					6.0
+				),
 				Event::Dead => play(&mut commands, s.buzz.clone(), 0.7 * vol, ear + Vec3::Y * 0.1, ear, 3.0),
 				Event::Blocked | Event::Failsafe => {}
 			}
@@ -348,7 +362,9 @@ fn drive(
 		if state.car.moving() && riding.is_none() {
 			commands.spawn((
 				AudioPlayer::new(s.hum.clone()),
-				PlaybackSettings::LOOP.with_spatial(true).with_volume(Volume::Linear(0.0)),
+				PlaybackSettings::LOOP
+					.with_spatial(true)
+					.with_volume(Volume::Linear(0.0)),
 				Transform::from_translation(ear),
 				RideHum
 			));
@@ -375,13 +391,21 @@ fn drive(
 		for d in &built.displays {
 			for (i, e) in d.segs.iter().enumerate() {
 				if let Ok(mut m) = mats.get_mut(*e) {
-					m.0 = if lit[i] { built.mats.lit.clone() } else { built.mats.off.clone() };
+					m.0 = if lit[i] {
+						built.mats.lit.clone()
+					} else {
+						built.mats.off.clone()
+					};
 				}
 			}
 		}
 		for (e, f) in &built.buttons {
 			if let Ok(mut m) = mats.get_mut(*e) {
-				m.0 = if sel & (1 << f) != 0 { built.mats.lit.clone() } else { built.mats.off.clone() };
+				m.0 = if sel & (1 << f) != 0 {
+					built.mats.lit.clone()
+				} else {
+					built.mats.off.clone()
+				};
 			}
 		}
 	}
@@ -397,7 +421,9 @@ fn carry(
 	mut tf: Query<&mut Transform>,
 	mut bounds: Query<(&CarBound, &mut Interactable)>
 ) {
-	let (Some(shaft), Some(built)) = (shaft, state.built.as_ref()) else { return };
+	let (Some(shaft), Some(built)) = (shaft, state.built.as_ref()) else {
+		return;
+	};
 	let car = &state.car;
 	let y = car.pos * LEVEL;
 	if let Ok(mut t) = tf.get_mut(shaft.car) {
@@ -462,7 +488,13 @@ fn carry(
 			player.pos = Vec3::new(kept.x, y + 0.081, kept.z);
 			player.vel = Vec3::ZERO;
 			player.on_ground = true;
-		} else if p.x > SH_X0 && p.x < SH_X1 && p.z > SH_Z0 && p.z < SH_Z1 && p.y > was + CAB_TOP - 0.2 && p.y < was + CAB_TOP + 1.5 {
+		} else if p.x > SH_X0
+			&& p.x < SH_X1
+			&& p.z > SH_Z0
+			&& p.z < SH_Z1
+			&& p.y > was + CAB_TOP - 0.2
+			&& p.y < was + CAB_TOP + 1.5
+		{
 			player.pos.y = y + CAB_TOP + 0.081;
 			player.vel = Vec3::ZERO;
 			player.on_ground = true;
@@ -482,8 +514,19 @@ fn tune(
 	player: Res<Player>,
 	settings: Res<Settings>,
 	cam: Query<&GlobalTransform, With<WorldCamera>>,
-	mut tunes: Query<(&Tune, &mut Transform, Option<&mut AudioSink>, Option<&mut SpatialAudioSink>), Without<RideHum>>,
-	mut hum: Query<(&mut Transform, Option<&mut AudioSink>, Option<&mut SpatialAudioSink>), (With<RideHum>, Without<Tune>)>
+	mut tunes: Query<
+		(
+			&Tune,
+			&mut Transform,
+			Option<&mut AudioSink>,
+			Option<&mut SpatialAudioSink>
+		),
+		Without<RideHum>
+	>,
+	mut hum: Query<
+		(&mut Transform, Option<&mut AudioSink>, Option<&mut SpatialAudioSink>),
+		(With<RideHum>, Without<Tune>)
+	>
 ) {
 	if state.built.is_none() {
 		return;
@@ -497,7 +540,9 @@ fn tune(
 				});
 				commands.spawn((
 					AudioPlayer::new(h),
-					PlaybackSettings::LOOP.with_spatial(true).with_volume(Volume::Linear(0.0)),
+					PlaybackSettings::LOOP
+						.with_spatial(true)
+						.with_volume(Volume::Linear(0.0)),
 					Transform::default(),
 					Tune { dark: is_dark }
 				));
@@ -506,7 +551,10 @@ fn tune(
 		}
 		return;
 	}
-	let ear = cam.single().map(|c| c.translation()).unwrap_or(player.pos + Vec3::Y * 1.6);
+	let ear = cam
+		.single()
+		.map(|c| c.translation())
+		.unwrap_or(player.pos + Vec3::Y * 1.6);
 	let car = &state.car;
 	let car_y = car.pos * LEVEL;
 	let src = cab_point(car_y);
@@ -541,7 +589,11 @@ fn tune(
 	// The ride's hum: loud in the car, a murmur in the shaft's lobbies.
 	for (mut tr, a, b) in &mut hum {
 		tr.translation = at;
-		let level = if in_car { 0.45 } else { 0.5 / (1.0 + (l.dist / 4.0).powi(2)) };
+		let level = if in_car {
+			0.45
+		} else {
+			0.5 / (1.0 + (l.dist / 4.0).powi(2))
+		};
 		let v = Volume::Linear(level * settings.master * settings.effects);
 		if let Some(mut s) = a {
 			s.set_volume(v);
@@ -566,7 +618,11 @@ fn shake(
 	let k = (state.car.progress() * std::f32::consts::PI).sin().sqrt();
 	let amp = 0.004 + 0.006 * k;
 	for mut c in &mut cam {
-		c.translation += Vec3::new((t * 53.0).sin() * amp * 0.6, (t * 37.0).sin() * amp, (t * 29.0).cos() * amp * 0.4);
+		c.translation += Vec3::new(
+			(t * 53.0).sin() * amp * 0.6,
+			(t * 37.0).sin() * amp,
+			(t * 29.0).cos() * amp * 0.4
+		);
 	}
 }
 

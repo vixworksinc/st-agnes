@@ -162,7 +162,13 @@ pub fn render(def: &SongDef) -> Rendered {
 			}
 			// Bass: the bar's root, an octave and a half down.
 			if s % def.bass_every == 0 && bar.notes.contains(|c: char| c.is_ascii_digit()) {
-				bass_note(&mut band, at, mtof(root - 12.0), step * def.bass_every as f32 * 0.9, 0.5);
+				bass_note(
+					&mut band,
+					at,
+					mtof(root - 12.0),
+					step * def.bass_every as f32 * 0.9,
+					0.5
+				);
 			}
 			match drums[s] {
 				b'k' | b'x' => kick(&mut band, at, 0.7),
@@ -250,8 +256,10 @@ pub fn boo() -> Vec<f32> {
 
 #[cfg(test)]
 mod tests {
-	use super::super::chart::{HAUNTED, SONGS};
-	use super::*;
+	use super::{
+		super::chart::{HAUNTED, SONGS},
+		*
+	};
 
 	fn rms(s: &[f32]) -> f32 {
 		(s.iter().map(|v| v * v).sum::<f32>() / s.len().max(1) as f32).sqrt()

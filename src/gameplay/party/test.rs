@@ -80,7 +80,11 @@ pub(super) fn run(
 	}
 	if step(3, 26.0, &mut done) {
 		shot(&mut commands, "trip_peak");
-		info!("party-test: trip level {} phase {:?}", party.trip.level(), party.trip.phase);
+		info!(
+			"party-test: trip level {} phase {:?}",
+			party.trip.level(),
+			party.trip.phase
+		);
 		party.trip.end();
 		*done += 1;
 	}
@@ -97,7 +101,11 @@ pub(super) fn run(
 		match party.t {
 			x if x < 12.0 => at(&mut player, c + Vec3::new(0.0, 0.0, 7.0), c + Vec3::new(0.0, 3.2, -2.0)),
 			x if x < 21.0 => at(&mut player, c + Vec3::new(-1.0, 0.0, 4.4), c + Vec3::new(0.0, 0.6, 0.0)),
-			_ => at(&mut player, c + Vec3::new(-5.0, 0.0, 6.5), c + Vec3::new(1.0, 2.4, -1.0))
+			_ => at(
+				&mut player,
+				c + Vec3::new(-5.0, 0.0, 6.5),
+				c + Vec3::new(1.0, 2.4, -1.0)
+			)
 		}
 		if *done == 5 && party.t > 7.0 {
 			shot(&mut commands, "room");

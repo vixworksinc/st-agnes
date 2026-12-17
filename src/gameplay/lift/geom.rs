@@ -40,7 +40,12 @@ pub fn in_cab(
 	p: Vec3,
 	car_y: f32
 ) -> bool {
-	p.x > CAB_X0 && p.x < CAB_X1 + 0.1 && p.z > CAB_Z0 && p.z < CAB_Z1 && p.y > car_y - 0.3 && p.y < car_y + CAB_TOP - 0.5
+	p.x > CAB_X0
+		&& p.x < CAB_X1 + 0.1
+		&& p.z > CAB_Z0
+		&& p.z < CAB_Z1
+		&& p.y > car_y - 0.3
+		&& p.y < car_y + CAB_TOP - 0.5
 }
 
 /// Someone standing where the doors would shut on them: the doorway of the floor at `y0`,

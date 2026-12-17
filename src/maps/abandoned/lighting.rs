@@ -140,28 +140,30 @@ pub(super) fn air(
 	// Air: patchy dust fog for the shafts, and dust motes
 	// ========================================================================
 	let density = images.add(tex::fog_density(48, 909));
-	if std::env::var("NOFOG").is_err() { b.commands.spawn((
-		FogVolume {
-			density_factor: 0.12,
-			density_texture: Some(density),
-			scattering: 0.6,
-			absorption: 0.04,
-			scattering_asymmetry: 0.45,
-			light_tint: Color::srgb(0.7, 0.8, 1.0),
-			light_intensity: 1.0,
-			..default()
-		},
-		Transform::from_xyz(
-			(crate::maps::extension::WX0 + X1) / 2.0,
-			crate::maps::extension::LEVEL * crate::maps::extension::FLOORS as f32 / 2.0,
-			0.0
-		)
-		.with_scale(Vec3::new(
-			X1 - crate::maps::extension::WX0,
-			crate::maps::extension::LEVEL * crate::maps::extension::FLOORS as f32,
-			Z1 - Z0
-		))
-	)); }
+	if std::env::var("NOFOG").is_err() {
+		b.commands.spawn((
+			FogVolume {
+				density_factor: 0.12,
+				density_texture: Some(density),
+				scattering: 0.6,
+				absorption: 0.04,
+				scattering_asymmetry: 0.45,
+				light_tint: Color::srgb(0.7, 0.8, 1.0),
+				light_intensity: 1.0,
+				..default()
+			},
+			Transform::from_xyz(
+				(crate::maps::extension::WX0 + X1) / 2.0,
+				crate::maps::extension::LEVEL * crate::maps::extension::FLOORS as f32 / 2.0,
+				0.0
+			)
+			.with_scale(Vec3::new(
+				X1 - crate::maps::extension::WX0,
+				crate::maps::extension::LEVEL * crate::maps::extension::FLOORS as f32,
+				Z1 - Z0
+			))
+		));
+	}
 	let mote_m = mats.add(StandardMaterial {
 		base_color: Color::srgb(0.32, 0.29, 0.25),
 		alpha_mode: AlphaMode::Add,

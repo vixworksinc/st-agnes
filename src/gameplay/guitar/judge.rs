@@ -54,11 +54,7 @@ pub struct Judge {
 impl Judge {
 	pub fn new(notes: Vec<Note>) -> Self {
 		let state = vec![NoteState::Pending; notes.len()];
-		Judge {
-			notes,
-			state,
-			first: 0
-		}
+		Judge { notes, state, first: 0 }
 	}
 
 	pub fn done(&self) -> bool {
@@ -150,7 +146,11 @@ mod tests {
 		let mut j = j();
 		assert!(matches!(
 			j.press(1.02, 0b001, 0b001),
-			Press::Hit { index: 0, grade: Grade::Perfect, .. }
+			Press::Hit {
+				index: 0,
+				grade: Grade::Perfect,
+				..
+			}
 		));
 		assert_eq!(j.state[0], NoteState::Hit(Grade::Perfect));
 	}
@@ -206,10 +206,7 @@ mod tests {
 
 	#[test]
 	fn dense_notes_pick_the_earliest_matching() {
-		let mut j = Judge::new(vec![
-			Note { t: 1.0, mask: 1 },
-			Note { t: 1.09, mask: 1 },
-		]);
+		let mut j = Judge::new(vec![Note { t: 1.0, mask: 1 }, Note { t: 1.09, mask: 1 }]);
 		assert!(matches!(j.press(1.05, 1, 1), Press::Hit { index: 0, .. }));
 		assert!(matches!(j.press(1.09, 1, 1), Press::Hit { index: 1, .. }));
 	}

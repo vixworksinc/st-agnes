@@ -48,14 +48,14 @@ impl Phase {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Inputs {
 	/// Every file is on the phone.
-	pub all_files:      bool,
+	pub all_files:    bool,
 	/// Seconds since the last file.
-	pub since_files:    f32,
-	pub door_open:      bool,
+	pub since_files:  f32,
+	pub door_open:    bool,
 	/// The player is in the backrooms.
-	pub in_backrooms:   bool,
+	pub in_backrooms: bool,
 	/// The player came up out of the backrooms through the green exit.
-	pub surfaced:       bool
+	pub surfaced:     bool
 }
 
 /// Seconds between the last file and the first siren.
@@ -113,7 +113,10 @@ pub fn objective(
 		Phase::Free | Phase::Dawn => None,
 		Phase::Police => {
 			if secs < 25.0 {
-				s("Escape the police.", "They're outside. The front is blocked. Keep out of sight.")
+				s(
+					"Escape the police.",
+					"They're outside. The front is blocked. Keep out of sight."
+				)
 			} else {
 				s(
 					"Find the back door.",
@@ -121,7 +124,10 @@ pub fn objective(
 				)
 			}
 		}
-		Phase::Escape => s("RUN. Into the trees behind the building.", "Straight east. Don't stop. Don't look back."),
+		Phase::Escape => s(
+			"RUN. Into the trees behind the building.",
+			"Straight east. Don't stop. Don't look back."
+		),
 		Phase::Backrooms => {
 			if secs < 40.0 {
 				s("Find the way out.", "You fell. Follow the hum, find the green light.")
@@ -306,7 +312,16 @@ mod tests {
 		assert_eq!(edge_rule(Phase::Escape), Edge::Now);
 		// You can fall straight after the police came without opening the door only through
 		// the (blocked) edge, so the door is the only way: the phase moves on by the door.
-		assert_eq!(advance(Phase::Police, &Inputs { door_open: true, ..default() }), Phase::Escape);
+		assert_eq!(
+			advance(
+				Phase::Police,
+				&Inputs {
+					door_open: true,
+					..default()
+				}
+			),
+			Phase::Escape
+		);
 	}
 
 	#[test]
@@ -340,7 +355,10 @@ mod tests {
 		let d = back_door();
 		assert!(d.x > 12.0 && d.x < 12.3 && d.z > 6.0 && d.z < 8.0);
 		for p in POSTS {
-			assert!(p.distance(Vec2::new(d.x, d.z)) > 20.0, "an officer stands by the back door");
+			assert!(
+				p.distance(Vec2::new(d.x, d.z)) > 20.0,
+				"an officer stands by the back door"
+			);
 		}
 		// The ring is 40 m from the building: straight east from the door.
 		assert!((crate::outside::from_building(52.4, d.z) - 40.1).abs() < 0.5);
@@ -351,9 +369,17 @@ mod tests {
 		use Act::*;
 		assert_eq!(decide(Phase::Free, 3.0, true, false), Hold);
 		assert_eq!(decide(Phase::Police, 20.0, true, false), Hunt);
-		assert_eq!(decide(Phase::Police, 20.0, false, false), Hold, "they do not follow inside");
+		assert_eq!(
+			decide(Phase::Police, 20.0, false, false),
+			Hold,
+			"they do not follow inside"
+		);
 		assert_eq!(decide(Phase::Police, 40.0, true, false), Hold);
-		assert_eq!(decide(Phase::Police, 40.0, true, true), Hunt, "once on you they keep after you");
+		assert_eq!(
+			decide(Phase::Police, 40.0, true, true),
+			Hunt,
+			"once on you they keep after you"
+		);
 		assert_eq!(decide(Phase::Escape, 0.8, true, true), Arrest);
 		assert_eq!(decide(Phase::Escape, 0.8, false, true), Hold);
 		assert_eq!(decide(Phase::Backrooms, 0.5, true, true), Hold);

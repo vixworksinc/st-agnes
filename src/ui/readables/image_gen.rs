@@ -497,7 +497,7 @@ pub const IMAGE_IDS: &[&str] = &[
 	"operating_light",
 	"ledger_rows",
 	"footprints",
-	"hands_wall",
+	"hands_wall"
 ];
 
 /// Natural size of each picture (w, h).
@@ -635,8 +635,21 @@ fn corridor(
 		(g(0.32), g(0.2), g(0.28))
 	};
 	r.rect(0.0, 0.0, w, h, wall);
-	r.polygon(&[(0.0, 0.0), (w, 0.0), (vp.0 + 14.0, vp.1 - 10.0), (vp.0 - 14.0, vp.1 - 10.0)], ceil, 1.0);
-	r.polygon(&[(0.0, h), (w, h), (vp.0 + 14.0, vp.1 + 10.0), (vp.0 - 14.0, vp.1 + 10.0)], floor, 1.0);
+	r.polygon(
+		&[
+			(0.0, 0.0),
+			(w, 0.0),
+			(vp.0 + 14.0, vp.1 - 10.0),
+			(vp.0 - 14.0, vp.1 - 10.0)
+		],
+		ceil,
+		1.0
+	);
+	r.polygon(
+		&[(0.0, h), (w, h), (vp.0 + 14.0, vp.1 + 10.0), (vp.0 - 14.0, vp.1 + 10.0)],
+		floor,
+		1.0
+	);
 	// End of the corridor: a dark doorway, a glow beyond.
 	r.rect(vp.0 - 14.0, vp.1 - 10.0, vp.0 + 14.0, vp.1 + 10.0, g(0.04));
 	if !yellow {
@@ -650,11 +663,24 @@ fn corridor(
 			let top = vp.1 - 10.0 - t * (vp.1 - 40.0) * 0.55;
 			let bot = vp.1 + 10.0 + t * (h - vp.1 - 20.0) * 0.8;
 			let wd = 6.0 + t * 22.0;
-			r.rect(x - wd * 0.5, top, x + wd * 0.5, bot, if yellow { [0.3, 0.25, 0.08] } else { g(0.12) });
+			r.rect(
+				x - wd * 0.5,
+				top,
+				x + wd * 0.5,
+				bot,
+				if yellow { [0.3, 0.25, 0.08] } else { g(0.12) }
+			);
 		}
 		// A ceiling light.
 		let ly = vp.1 - 10.0 - t * (vp.1 - 10.0) * 0.9;
-		r.ellipse(vp.0, ly, 6.0 + t * 26.0, 1.5 + t * 4.0, if yellow { [1.0, 0.95, 0.6] } else { g(0.95) }, if i == 2 { 0.1 } else { 0.9 });
+		r.ellipse(
+			vp.0,
+			ly,
+			6.0 + t * 26.0,
+			1.5 + t * 4.0,
+			if yellow { [1.0, 0.95, 0.6] } else { g(0.95) },
+			if i == 2 { 0.1 } else { 0.9 }
+		);
 	}
 }
 
@@ -682,8 +708,22 @@ fn person(
 		1.0
 	);
 	let arm = if tall_thin { height * 0.5 } else { height * 0.38 };
-	r.line(x - shoulder, feet - height + head * 2.6, x - shoulder * 1.2, feet - height + head * 2.6 + arm, height * 0.03, c);
-	r.line(x + shoulder, feet - height + head * 2.6, x + shoulder * 1.2, feet - height + head * 2.6 + arm, height * 0.03, c);
+	r.line(
+		x - shoulder,
+		feet - height + head * 2.6,
+		x - shoulder * 1.2,
+		feet - height + head * 2.6 + arm,
+		height * 0.03,
+		c
+	);
+	r.line(
+		x + shoulder,
+		feet - height + head * 2.6,
+		x + shoulder * 1.2,
+		feet - height + head * 2.6 + arm,
+		height * 0.03,
+		c
+	);
 }
 
 fn doorway_figure(
@@ -713,7 +753,11 @@ fn guard_back(
 	corridor(r, rnd, false);
 	r.shade(|_, _| 0.55);
 	// Torch beam.
-	r.polygon(&[(w * 0.5, h * 0.7), (w * 0.38, h * 0.42), (w * 0.62, h * 0.42)], g(0.95), 0.22);
+	r.polygon(
+		&[(w * 0.5, h * 0.7), (w * 0.38, h * 0.42), (w * 0.62, h * 0.42)],
+		g(0.95),
+		0.22
+	);
 	r.glow(w * 0.5, h * 0.42, 30.0, g(1.0), 0.45);
 	// The guard from behind: cap, wide shoulders, belt, a torch in one hand.
 	let x = w * 0.5;
@@ -741,7 +785,11 @@ fn carpark(
 		let x = w * (0.1 + 0.22 * i as f32) + rnd.range(-6.0, 6.0);
 		let y = h * (0.7 + 0.04 * (i % 2) as f32);
 		r.rect(x, y, x + 44.0, y + 14.0, g(0.06));
-		r.polygon(&[(x + 8.0, y), (x + 14.0, y - 10.0), (x + 32.0, y - 10.0), (x + 38.0, y)], g(0.06), 1.0);
+		r.polygon(
+			&[(x + 8.0, y), (x + 14.0, y - 10.0), (x + 32.0, y - 10.0), (x + 38.0, y)],
+			g(0.06),
+			1.0
+		);
 		r.ellipse(x + 9.0, y + 14.0, 5.0, 5.0, g(0.02), 1.0);
 		r.ellipse(x + 35.0, y + 14.0, 5.0, 5.0, g(0.02), 1.0);
 	}
@@ -799,15 +847,31 @@ fn exterior(
 		}
 	}
 	// Trees, a drive.
-	r.polygon(&[(w * 0.4, h), (w * 0.6, h), (w * 0.52, h * 0.85), (w * 0.48, h * 0.85)], g(0.25), 1.0);
+	r.polygon(
+		&[(w * 0.4, h), (w * 0.6, h), (w * 0.52, h * 0.85), (w * 0.48, h * 0.85)],
+		g(0.25),
+		1.0
+	);
 	for i in 0..8 {
 		let x = i as f32 * w / 7.0;
-		r.polygon(&[(x - 14.0, h * 0.9), (x, h * 0.6 + rnd.range(-8.0, 8.0)), (x + 14.0, h * 0.9)], g(0.02), 1.0);
+		r.polygon(
+			&[
+				(x - 14.0, h * 0.9),
+				(x, h * 0.6 + rnd.range(-8.0, 8.0)),
+				(x + 14.0, h * 0.9)
+			],
+			g(0.02),
+			1.0
+		);
 	}
 	if police {
 		r.glow(w * 0.2, h * 0.7, 80.0, [0.9, 0.1, 0.1], 0.6);
 		r.glow(w * 0.8, h * 0.7, 80.0, [0.1, 0.2, 1.0], 0.6);
-		r.polygon(&[(w * 0.1, h), (w * 0.3, h), (w * 0.25, h * 0.88), (w * 0.15, h * 0.88)], g(0.0), 1.0);
+		r.polygon(
+			&[(w * 0.1, h), (w * 0.3, h), (w * 0.25, h * 0.88), (w * 0.15, h * 0.88)],
+			g(0.0),
+			1.0
+		);
 	}
 }
 
@@ -823,8 +887,17 @@ fn floorplan(
 		// The grounds: a road, the car park, the building, the tree line.
 		r.scrawl(0.0, h * 0.9, w, h * 0.86, 2.0, ink, rnd);
 		r.scrawl(0.0, h * 0.97, w, h * 0.93, 2.0, ink, rnd);
-		for (x, y, ww, hh) in [(w * 0.1, h * 0.55, 60.0, 40.0), (w * 0.4, h * 0.25, 110.0, 40.0), (w * 0.72, h * 0.65, 30.0, 22.0)] {
-			for (a, b, c, d) in [(x, y, x + ww, y), (x + ww, y, x + ww, y + hh), (x + ww, y + hh, x, y + hh), (x, y + hh, x, y)] {
+		for (x, y, ww, hh) in [
+			(w * 0.1, h * 0.55, 60.0, 40.0),
+			(w * 0.4, h * 0.25, 110.0, 40.0),
+			(w * 0.72, h * 0.65, 30.0, 22.0)
+		] {
+			for (a, b, c, d) in [
+				(x, y, x + ww, y),
+				(x + ww, y, x + ww, y + hh),
+				(x + ww, y + hh, x, y + hh),
+				(x, y + hh, x, y)
+			] {
 				r.scrawl(a, b, c, d, 1.6, ink, rnd);
 			}
 		}
@@ -832,8 +905,22 @@ fn floorplan(
 			let x = 10.0 + i as f32 * 16.0;
 			r.ellipse(x, h * 0.08 + rnd.range(-4.0, 4.0), 5.0, 5.0, [0.3, 0.4, 0.3], 0.5);
 		}
-		r.line(w * 0.7 - 5.0, h * 0.55 - 5.0, w * 0.7 + 5.0, h * 0.55 + 5.0, 3.0, [0.7, 0.05, 0.05]);
-		r.line(w * 0.7 + 5.0, h * 0.55 - 5.0, w * 0.7 - 5.0, h * 0.55 + 5.0, 3.0, [0.7, 0.05, 0.05]);
+		r.line(
+			w * 0.7 - 5.0,
+			h * 0.55 - 5.0,
+			w * 0.7 + 5.0,
+			h * 0.55 + 5.0,
+			3.0,
+			[0.7, 0.05, 0.05]
+		);
+		r.line(
+			w * 0.7 + 5.0,
+			h * 0.55 - 5.0,
+			w * 0.7 - 5.0,
+			h * 0.55 + 5.0,
+			3.0,
+			[0.7, 0.05, 0.05]
+		);
 		return;
 	}
 	// A long corridor with rooms off both sides, a stair block and a lift.
@@ -860,7 +947,14 @@ fn floorplan(
 	let rx = x0 + (x1 - x0) * 3.5 / n as f32;
 	for k in 0..24 {
 		let (a, b) = (k as f32 / 24.0 * 6.283, (k + 1) as f32 / 24.0 * 6.283);
-		r.line(rx + a.cos() * 22.0, cy + 36.0 + a.sin() * 22.0, rx + b.cos() * 22.0, cy + 36.0 + b.sin() * 22.0, 1.8, [0.7, 0.05, 0.05]);
+		r.line(
+			rx + a.cos() * 22.0,
+			cy + 36.0 + a.sin() * 22.0,
+			rx + b.cos() * 22.0,
+			cy + 36.0 + b.sin() * 22.0,
+			1.8,
+			[0.7, 0.05, 0.05]
+		);
 	}
 	r.line(6.0, cy, x0 + 30.0, cy, 1.4, [0.7, 0.05, 0.05]);
 }
@@ -929,7 +1023,11 @@ fn crayon_hospital(
 	let m = [0.2, 0.3, 0.7];
 	r.ellipse(w * 0.07, h * 0.82, 5.0, 5.0, m, 1.0);
 	waxy(r, (w * 0.07, h * 0.85), (w * 0.07, h * 0.95), m, rnd);
-	r.polygon(&[(w * 0.1, h * 0.86), (w * 0.28, h * 0.8), (w * 0.28, h * 0.92)], [0.98, 0.9, 0.4], 0.8);
+	r.polygon(
+		&[(w * 0.1, h * 0.86), (w * 0.28, h * 0.8), (w * 0.28, h * 0.92)],
+		[0.98, 0.9, 0.4],
+		0.8
+	);
 	r.ellipse(w * 0.9, h * 0.1, 14.0, 14.0, [0.98, 0.85, 0.2], 0.9);
 }
 
@@ -965,7 +1063,16 @@ fn xray(
 	r.ellipse(cx - 50.0, h * 0.4, 24.0, 42.0, g(0.0), 0.2);
 	r.ellipse(cx + 50.0, h * 0.4, 24.0, 42.0, g(0.0), 0.2);
 	// Something that should not be there, under the sternum.
-	r.polygon(&[(cx + 4.0, h * 0.52), (cx + 12.0, h * 0.58), (cx + 9.0, h * 0.7), (cx + 1.0, h * 0.64)], g(0.95), 0.9);
+	r.polygon(
+		&[
+			(cx + 4.0, h * 0.52),
+			(cx + 12.0, h * 0.58),
+			(cx + 9.0, h * 0.7),
+			(cx + 1.0, h * 0.64)
+		],
+		g(0.95),
+		0.9
+	);
 	let _ = rnd.f();
 }
 
@@ -979,7 +1086,16 @@ fn portrait(
 	let cx = w * 0.5;
 	// Shoulders.
 	let suit = if who == 2 { g(0.5) } else { g(0.12) };
-	r.polygon(&[(cx - 55.0, h), (cx - 40.0, h * 0.78), (cx + 40.0, h * 0.78), (cx + 55.0, h)], suit, 1.0);
+	r.polygon(
+		&[
+			(cx - 55.0, h),
+			(cx - 40.0, h * 0.78),
+			(cx + 40.0, h * 0.78),
+			(cx + 55.0, h)
+		],
+		suit,
+		1.0
+	);
 	// Neck, head.
 	r.rect(cx - 8.0, h * 0.6, cx + 8.0, h * 0.8, g(0.72));
 	let (rx, ry) = if who == 2 { (24.0, 28.0) } else { (28.0, 36.0) };
@@ -994,8 +1110,24 @@ fn portrait(
 		}
 		1 => {
 			r.ellipse(cx, h * 0.34, rx + 4.0, 18.0, g(0.15), 1.0);
-			r.polygon(&[(cx - rx - 4.0, h * 0.34), (cx - rx + 2.0, h * 0.7), (cx - rx + 10.0, h * 0.5)], g(0.15), 1.0);
-			r.polygon(&[(cx + rx + 4.0, h * 0.34), (cx + rx - 2.0, h * 0.7), (cx + rx - 10.0, h * 0.5)], g(0.15), 1.0);
+			r.polygon(
+				&[
+					(cx - rx - 4.0, h * 0.34),
+					(cx - rx + 2.0, h * 0.7),
+					(cx - rx + 10.0, h * 0.5)
+				],
+				g(0.15),
+				1.0
+			);
+			r.polygon(
+				&[
+					(cx + rx + 4.0, h * 0.34),
+					(cx + rx - 2.0, h * 0.7),
+					(cx + rx - 10.0, h * 0.5)
+				],
+				g(0.15),
+				1.0
+			);
 		}
 		_ => r.ellipse(cx, h * 0.35, rx, 10.0, g(0.3), 1.0)
 	}
@@ -1077,7 +1209,16 @@ fn operating(
 	r.rect(0.0, 0.0, w, h, g(0.1));
 	r.glow(w * 0.5, h * 0.25, 90.0, g(1.0), 0.95);
 	r.ellipse(w * 0.5, h * 0.25, 30.0, 14.0, g(0.95), 1.0);
-	r.polygon(&[(w * 0.2, h * 0.7), (w * 0.8, h * 0.7), (w * 0.75, h * 0.8), (w * 0.25, h * 0.8)], g(0.55), 1.0);
+	r.polygon(
+		&[
+			(w * 0.2, h * 0.7),
+			(w * 0.8, h * 0.7),
+			(w * 0.75, h * 0.8),
+			(w * 0.25, h * 0.8)
+		],
+		g(0.55),
+		1.0
+	);
 	r.rect(w * 0.45, h * 0.8, w * 0.55, h, g(0.2));
 	// A shape on the table.
 	r.ellipse(w * 0.5, h * 0.64, 50.0, 10.0, g(0.04), 1.0);
@@ -1106,7 +1247,14 @@ fn ledger(
 	// One entry is circled in red.
 	for k in 0..20 {
 		let (a, b) = (k as f32 / 20.0 * 6.283, (k + 1) as f32 / 20.0 * 6.283);
-		r.line(100.0 + a.cos() * 30.0, 74.0 + a.sin() * 8.0, 100.0 + b.cos() * 30.0, 74.0 + b.sin() * 8.0, 1.4, [0.7, 0.05, 0.05]);
+		r.line(
+			100.0 + a.cos() * 30.0,
+			74.0 + a.sin() * 8.0,
+			100.0 + b.cos() * 30.0,
+			74.0 + b.sin() * 8.0,
+			1.4,
+			[0.7, 0.05, 0.05]
+		);
 	}
 }
 
@@ -1138,7 +1286,14 @@ fn hands_wall(
 		let (x, y) = (rnd.range(10.0, w - 10.0), rnd.range(10.0, h - 10.0));
 		r.ellipse(x, y, 5.0, 6.0, g(0.08), 0.8);
 		for k in 0..4 {
-			r.line(x - 4.0 + k as f32 * 2.6, y - 4.0, x - 5.0 + k as f32 * 3.2, y - 13.0, 1.6, g(0.08));
+			r.line(
+				x - 4.0 + k as f32 * 2.6,
+				y - 4.0,
+				x - 5.0 + k as f32 * 3.2,
+				y - 13.0,
+				1.6,
+				g(0.08)
+			);
 		}
 	}
 }

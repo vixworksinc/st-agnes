@@ -139,7 +139,10 @@ impl Catalogue {
 		self.items.iter().position(|r| r.id == id)
 	}
 	pub fn backrooms(&self) -> impl Iterator<Item = (usize, &Readable)> {
-		self.items.iter().enumerate().filter(|(_, r)| r.backrooms_level().is_some())
+		self.items
+			.iter()
+			.enumerate()
+			.filter(|(_, r)| r.backrooms_level().is_some())
 	}
 }
 
@@ -181,6 +184,7 @@ pub const ROOMS: &[&str] = &[
 	"Staff quarters",
 	"Surgery floor",
 	"Treatment room",
+	"X-ray room",
 	"Waiting hall",
 	"Ward B",
 	"Ward C",
@@ -239,7 +243,11 @@ pub fn validate(items: &[Readable]) -> Vec<String> {
 				errs.push(format!("{who}: page {} has neither text nor image", i + 1));
 			}
 			if p.text.chars().count() > MAX_PAGE_CHARS {
-				errs.push(format!("{who}: page {} is too long ({} chars)", i + 1, p.text.chars().count()));
+				errs.push(format!(
+					"{who}: page {} is too long ({} chars)",
+					i + 1,
+					p.text.chars().count()
+				));
 			}
 			if let Some(img) = &p.image {
 				if !image_gen::is_known(img) {
@@ -250,8 +258,10 @@ pub fn validate(items: &[Readable]) -> Vec<String> {
 				errs.push(format!("{who}: page {} has an image layout but no image", i + 1));
 			}
 		}
-		if matches!(r.kind, Kind::Photo | Kind::Polaroid | Kind::Xray | Kind::Evidence | Kind::Map)
-			&& r.pages.iter().all(|p| p.image.is_none())
+		if matches!(
+			r.kind,
+			Kind::Photo | Kind::Polaroid | Kind::Xray | Kind::Evidence | Kind::Map
+		) && r.pages.iter().all(|p| p.image.is_none())
 		{
 			errs.push(format!("{who}: a {} needs an image", r.kind.noun()));
 		}
@@ -299,7 +309,10 @@ pub fn load_dir(dir: &Path) -> Result<Catalogue, Vec<String>> {
 	let mut items = Vec::new();
 	let mut errs = Vec::new();
 	for f in files {
-		match std::fs::read_to_string(&f).map_err(|e| e.to_string()).and_then(|t| parse(&t)) {
+		match std::fs::read_to_string(&f)
+			.map_err(|e| e.to_string())
+			.and_then(|t| parse(&t))
+		{
 			Ok(mut v) => items.append(&mut v),
 			Err(e) => errs.push(format!("{}: {e}", f.display()))
 		}
@@ -337,7 +350,9 @@ mod tests {
 	#[test]
 	fn validator_catches_each_mistake() {
 		let bad = |extra: &str| validate(&parse(&one(extra)).unwrap());
-		assert!(bad(", clue: Some(\"ghost\")").iter().any(|e| e.contains("does not exist")));
+		assert!(bad(", clue: Some(\"ghost\")")
+			.iter()
+			.any(|e| e.contains("does not exist")));
 		let mut v = parse(&one("")).unwrap();
 		v[0].at = vec!["Narnia".into()];
 		assert!(validate(&v).iter().any(|e| e.contains("unknown place")));
@@ -373,23 +388,51 @@ mod tests {
 	fn the_shipped_catalogue_is_valid_and_big_enough() {
 		let c = shipped();
 		let back = c.backrooms().count();
-		assert!(c.items.len() - back >= 60, "only {} main-map readables", c.items.len() - back);
+		assert!(
+			c.items.len() - back >= 60,
+			"only {} main-map readables",
+			c.items.len() - back
+		);
 		assert!(back >= 15, "only {back} backrooms readables");
 		// Spread across kinds.
-		for k in [Kind::Newspaper, Kind::Book, Kind::Photo, Kind::Poster, Kind::Xray, Kind::Map, Kind::Diary] {
+		for k in [
+			Kind::Newspaper,
+			Kind::Book,
+			Kind::Photo,
+			Kind::Poster,
+			Kind::Xray,
+			Kind::Map,
+			Kind::Diary
+		] {
 			assert!(c.items.iter().any(|r| r.kind == k), "no {k:?}");
 		}
-		assert!(c.items.iter().filter(|r| r.kind == Kind::Book).all(|r| r.pages.len() >= 3));
+		assert!(c
+			.items
+			.iter()
+			.filter(|r| r.kind == Kind::Book)
+			.all(|r| r.pages.len() >= 3));
 	}
 
 	#[test]
 	fn every_room_and_outside_area_has_something() {
 		let c = shipped();
-		for tag in ["outside:carpark", "outside:shed", "Security office", "basement", "upper"] {
-			assert!(c.items.iter().any(|r| r.at.iter().any(|t| t == tag)), "nothing at {tag}");
+		for tag in [
+			"outside:carpark",
+			"outside:shed",
+			"Security office",
+			"basement",
+			"upper"
+		] {
+			assert!(
+				c.items.iter().any(|r| r.at.iter().any(|t| t == tag)),
+				"nothing at {tag}"
+			);
 		}
 		for l in 0..BACKROOMS_LEVELS {
-			assert!(c.items.iter().any(|r| r.backrooms_level() == Some(l)), "nothing in backrooms {l}");
+			assert!(
+				c.items.iter().any(|r| r.backrooms_level() == Some(l)),
+				"nothing in backrooms {l}"
+			);
 		}
 	}
 }

@@ -191,7 +191,13 @@ impl Hopper {
 			} else if s.sees && room && lined_up {
 				// Run up to a jog first, then leap on every landing: no friction in between.
 				let w3 = Vec3::new(wish.x, 0.0, wish.y);
-				let v3 = ground_accel(Vec3::new(self.vel.x, 0.0, self.vel.y), w3, BASE_SPEED, HOP_GROUND_ACCEL, dt);
+				let v3 = ground_accel(
+					Vec3::new(self.vel.x, 0.0, self.vel.y),
+					w3,
+					BASE_SPEED,
+					HOP_GROUND_ACCEL,
+					dt
+				);
 				self.vel = Vec2::new(v3.x, v3.z);
 				self.grounded = false;
 				self.vy = JUMP_SPEED;
@@ -402,11 +408,25 @@ mod tests {
 	#[test]
 	fn a_hop_keeps_him_in_the_air_then_down() {
 		let mut h = Hopper::new();
-		h.step(DT, Sense { wish: Vec2::X, open_ahead: 30.0, sees: true });
+		h.step(
+			DT,
+			Sense {
+				wish:       Vec2::X,
+				open_ahead: 30.0,
+				sees:       true
+			}
+		);
 		assert!(!h.grounded && h.vy > 0.0);
 		let mut peak: f32 = 0.0;
 		for _ in 0..200 {
-			h.step(DT, Sense { wish: Vec2::X, open_ahead: 30.0, sees: true });
+			h.step(
+				DT,
+				Sense {
+					wish:       Vec2::X,
+					open_ahead: 30.0,
+					sees:       true
+				}
+			);
 			peak = peak.max(h.y);
 			assert!(h.y >= 0.0);
 		}
@@ -422,7 +442,14 @@ mod tests {
 		let mut jumped = false;
 		for _ in 0..(2.0 / DT) as usize {
 			jumped |= h
-				.step(DT, Sense { wish: Vec2::X, open_ahead: 50.0, sees: false })
+				.step(
+					DT,
+					Sense {
+						wish:       Vec2::X,
+						open_ahead: 50.0,
+						sees:       false
+					}
+				)
 				.jumped;
 		}
 		assert!(!jumped);
@@ -437,7 +464,16 @@ mod tests {
 		// A dead end two metres off: he plants and brakes.
 		let mut hopped = 0;
 		for _ in 0..(1.5 / DT) as usize {
-			hopped += h.step(DT, Sense { wish: Vec2::X, open_ahead: 1.0, sees: true }).jumped as u32;
+			hopped += h
+				.step(
+					DT,
+					Sense {
+						wish:       Vec2::X,
+						open_ahead: 1.0,
+						sees:       true
+					}
+				)
+				.jumped as u32;
 		}
 		assert!(hopped <= 1, "{hopped}");
 		assert!(h.speed() < fast * 0.7);
@@ -468,14 +504,23 @@ mod tests {
 	#[test]
 	fn he_never_ends_up_in_a_wall_chasing_through_a_bend() {
 		// An L: along x to 10, then up y.
-		let open = |p: Vec2| (p.y.abs() < 1.0 && p.x < 11.0 && p.x > -1.0) || (p.x > 9.0 && p.x < 11.0 && p.y > -1.0 && p.y < 30.0);
+		let open = |p: Vec2| {
+			(p.y.abs() < 1.0 && p.x < 11.0 && p.x > -1.0) || (p.x > 9.0 && p.x < 11.0 && p.y > -1.0 && p.y < 30.0)
+		};
 		let mut h = Hopper::new();
 		let mut pos = Vec2::ZERO;
 		for _ in 0..(20.0 / DT) as usize {
 			let wish = (Vec2::new(10.0, 25.0) - pos).normalize_or_zero();
 			let dir = if h.speed() > 0.5 { h.vel } else { wish };
 			let room = open_ahead(pos, dir, 10.0, open);
-			let m = h.step(DT, Sense { wish, open_ahead: room, sees: true });
+			let m = h.step(
+				DT,
+				Sense {
+					wish,
+					open_ahead: room,
+					sees: true
+				}
+			);
 			let (np, hit) = slide(pos, m.disp, open);
 			if let Some(n) = hit {
 				h.hit_wall(n);

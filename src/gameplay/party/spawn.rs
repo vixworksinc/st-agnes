@@ -56,25 +56,25 @@ pub fn palette_color(i: usize) -> Color {
 /// Meshes and materials shared by everything here.
 #[derive(Resource)]
 pub struct Kit {
-	pub tile:        Handle<Mesh>,
-	pub tile_mats:   Vec<Handle<StandardMaterial>>,
-	pub confetti:    Handle<Mesh>,
-	pub balloon:     Handle<Mesh>,
-	pub puff:        Handle<Mesh>,
-	pub spark:       Handle<Mesh>,
-	pub glow_mats:   Vec<Handle<StandardMaterial>>,
-	pub smoke_mats:  Vec<Handle<StandardMaterial>>,
-	pub stem:        Handle<Mesh>,
-	pub cap:         Handle<Mesh>,
-	pub dot:         Handle<Mesh>,
-	pub stem_mat:    Handle<StandardMaterial>,
-	pub cap_red:     Handle<StandardMaterial>,
-	pub cap_blue:    Handle<StandardMaterial>,
-	pub dot_mat:     Handle<StandardMaterial>,
-	pub white:       Handle<StandardMaterial>,
-	pub dark:        Handle<StandardMaterial>,
-	pub gold:        Handle<StandardMaterial>,
-	pub hat:         Handle<Mesh>
+	pub tile:       Handle<Mesh>,
+	pub tile_mats:  Vec<Handle<StandardMaterial>>,
+	pub confetti:   Handle<Mesh>,
+	pub balloon:    Handle<Mesh>,
+	pub puff:       Handle<Mesh>,
+	pub spark:      Handle<Mesh>,
+	pub glow_mats:  Vec<Handle<StandardMaterial>>,
+	pub smoke_mats: Vec<Handle<StandardMaterial>>,
+	pub stem:       Handle<Mesh>,
+	pub cap:        Handle<Mesh>,
+	pub dot:        Handle<Mesh>,
+	pub stem_mat:   Handle<StandardMaterial>,
+	pub cap_red:    Handle<StandardMaterial>,
+	pub cap_blue:   Handle<StandardMaterial>,
+	pub dot_mat:    Handle<StandardMaterial>,
+	pub white:      Handle<StandardMaterial>,
+	pub dark:       Handle<StandardMaterial>,
+	pub gold:       Handle<StandardMaterial>,
+	pub hat:        Handle<Mesh>
 }
 
 pub fn make_kit(
@@ -86,7 +86,11 @@ pub fn make_kit(
 		base_color: Color::srgba(c[0], c[1], c[2], alpha),
 		emissive: LinearRgba::rgb(c[0] * k, c[1] * k, c[2] * k),
 		unlit,
-		alpha_mode: if alpha < 1.0 { AlphaMode::Blend } else { AlphaMode::Opaque },
+		alpha_mode: if alpha < 1.0 {
+			AlphaMode::Blend
+		} else {
+			AlphaMode::Opaque
+		},
 		..default()
 	};
 	let tile_mats = PALETTE.iter().map(|c| mats.add(glow(*c, 7.0, false, 1.0))).collect();
@@ -134,23 +138,16 @@ pub fn make_kit(
 		)),
 		dot: meshes.add(Sphere::new(1.0).mesh().ico(1).unwrap()),
 		stem_mat: m(Color::srgb(0.9, 0.85, 0.75), 0.8, 0.0, LinearRgba::rgb(0.8, 0.7, 0.5)),
-		cap_red: m(
-			Color::srgb(0.9, 0.08, 0.06),
-			0.45,
-			0.0,
-			LinearRgba::rgb(5.0, 0.25, 0.2)
-		),
-		cap_blue: m(
-			Color::srgb(0.1, 0.4, 1.0),
-			0.4,
-			0.0,
-			LinearRgba::rgb(0.6, 5.0, 14.0)
-		),
+		cap_red: m(Color::srgb(0.9, 0.08, 0.06), 0.45, 0.0, LinearRgba::rgb(5.0, 0.25, 0.2)),
+		cap_blue: m(Color::srgb(0.1, 0.4, 1.0), 0.4, 0.0, LinearRgba::rgb(0.6, 5.0, 14.0)),
 		dot_mat: m(Color::WHITE, 0.6, 0.0, LinearRgba::rgb(6.0, 6.0, 6.0)),
 		white: m(Color::srgb(0.98, 0.98, 1.0), 0.3, 0.0, LinearRgba::rgb(9.0, 9.0, 9.0)),
 		dark: m(Color::srgb(0.02, 0.02, 0.03), 0.4, 0.0, LinearRgba::BLACK),
 		gold: m(Color::srgb(1.0, 0.8, 0.2), 0.25, 1.0, LinearRgba::rgb(3.0, 2.0, 0.3)),
-		hat: meshes.add(Cone { radius: 0.2, height: 0.5 })
+		hat: meshes.add(Cone {
+			radius: 0.2,
+			height: 0.5
+		})
 	};
 	commands.insert_resource(kit);
 }
@@ -200,7 +197,11 @@ pub fn spawn_patch(
 		let cap = commands
 			.spawn((
 				Mesh3d(kit.cap.clone()),
-				MeshMaterial3d(if this_blue { kit.cap_blue.clone() } else { kit.cap_red.clone() }),
+				MeshMaterial3d(if this_blue {
+					kit.cap_blue.clone()
+				} else {
+					kit.cap_red.clone()
+				}),
 				Transform::from_xyz(0.0, cap_y, 0.0).with_scale(Vec3::new(cap_r, cap_r * 1.1, cap_r))
 			))
 			.id();
@@ -271,7 +272,10 @@ pub fn spawn_trinket(
 		.id();
 	let stand = commands
 		.spawn((
-			Mesh3d(meshes.add(Cone { radius: 0.12, height: 0.2 })),
+			Mesh3d(meshes.add(Cone {
+				radius: 0.12,
+				height: 0.2
+			})),
 			MeshMaterial3d(kit.gold.clone()),
 			Transform::from_xyz(0.0, 0.1, 0.0)
 		))
@@ -340,7 +344,11 @@ pub fn spawn_disco_ball(
 		..default()
 	});
 	let root = commands
-		.spawn((DiscoBall { spin: 0.0 }, Transform::from_translation(at), Visibility::default()))
+		.spawn((
+			DiscoBall { spin: 0.0 },
+			Transform::from_translation(at),
+			Visibility::default()
+		))
 		.id();
 	let ball = commands
 		.spawn((
@@ -484,12 +492,42 @@ pub fn build_stage(
 	};
 	let (w, t) = (HALF + 0.6, 0.5);
 	// Floor slab (collides), four walls, ceiling.
-	wall(commands, c + Vec3::new(-w - 4.0, -1.0, -w - 4.0), c + Vec3::new(w + 4.0, 0.0, w + 4.0), colliders);
-	wall(commands, c + Vec3::new(-w - t, 0.0, -w - t), c + Vec3::new(w + t, CEIL, -w), colliders);
-	wall(commands, c + Vec3::new(-w - t, 0.0, w), c + Vec3::new(w + t, CEIL, w + t), colliders);
-	wall(commands, c + Vec3::new(-w - t, 0.0, -w), c + Vec3::new(-w, CEIL, w), colliders);
-	wall(commands, c + Vec3::new(w, 0.0, -w), c + Vec3::new(w + t, CEIL, w), colliders);
-	wall(commands, c + Vec3::new(-w, CEIL, -w), c + Vec3::new(w, CEIL + t, w), colliders);
+	wall(
+		commands,
+		c + Vec3::new(-w - 4.0, -1.0, -w - 4.0),
+		c + Vec3::new(w + 4.0, 0.0, w + 4.0),
+		colliders
+	);
+	wall(
+		commands,
+		c + Vec3::new(-w - t, 0.0, -w - t),
+		c + Vec3::new(w + t, CEIL, -w),
+		colliders
+	);
+	wall(
+		commands,
+		c + Vec3::new(-w - t, 0.0, w),
+		c + Vec3::new(w + t, CEIL, w + t),
+		colliders
+	);
+	wall(
+		commands,
+		c + Vec3::new(-w - t, 0.0, -w),
+		c + Vec3::new(-w, CEIL, w),
+		colliders
+	);
+	wall(
+		commands,
+		c + Vec3::new(w, 0.0, -w),
+		c + Vec3::new(w + t, CEIL, w),
+		colliders
+	);
+	wall(
+		commands,
+		c + Vec3::new(-w, CEIL, -w),
+		c + Vec3::new(w, CEIL + t, w),
+		colliders
+	);
 	// The table: legs, a slab, a mirror tray, five lines of cartoon dust, a rolled note.
 	let table_h = 0.95;
 	let slab = commands
@@ -501,7 +539,10 @@ pub fn build_stage(
 		))
 		.id();
 	add(commands, slab);
-	colliders.0.push(Aabb::new(c + Vec3::new(-1.3, 0.0, -0.65), c + Vec3::new(1.3, table_h + 0.06, 0.65)));
+	colliders.0.push(Aabb::new(
+		c + Vec3::new(-1.3, 0.0, -0.65),
+		c + Vec3::new(1.3, table_h + 0.06, 0.65)
+	));
 	for (sx, sz) in [(-1.1, -0.5), (1.1, -0.5), (-1.1, 0.5), (1.1, 0.5)] {
 		let leg = commands
 			.spawn((
@@ -698,4 +739,3 @@ pub fn spawn_siren_dancer(
 	let _ = kit;
 	root
 }
-

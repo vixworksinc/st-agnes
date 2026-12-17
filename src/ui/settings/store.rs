@@ -2,44 +2,44 @@ use super::*;
 
 #[derive(Resource, Clone, PartialEq, Debug)]
 pub struct Settings {
-	pub fullscreen:     bool,
-	pub vsync:          bool,
+	pub fullscreen:      bool,
+	pub vsync:           bool,
 	/// 0 off .. 3 high.
-	pub motion_blur:    u8,
-	pub depth_of_field: bool,
-	pub fov:            f32,
-	pub sensitivity:    f32,
-	pub master:         f32,
-	pub music:          f32,
-	pub effects:        f32,
+	pub motion_blur:     u8,
+	pub depth_of_field:  bool,
+	pub fov:             f32,
+	pub sensitivity:     f32,
+	pub master:          f32,
+	pub music:           f32,
+	pub effects:         f32,
 	/// Other players' voices (nearby and on the radio).
-	pub voice:          f32,
+	pub voice:           f32,
 	/// 0 off, 1 simple, 2 traced: walls, doorways and rooms shape what you hear (`audio::acoustics`).
-	pub acoustics:      u8,
+	pub acoustics:       u8,
 	/// Rooms ring and echo on other players' voices.
-	pub voice_reverb:   bool,
+	pub voice_reverb:    bool,
 	/// 0 low .. 3 ultra: shadows, ambient occlusion, reflections, volumetric fog.
-	pub graphics:       u8,
+	pub graphics:        u8,
 	/// Counter-Strike camera (bob, roll, landing) or the original camcorder one.
-	pub cs_camera:      bool,
+	pub cs_camera:       bool,
 	/// The camcorder look: grain, scanlines, the viewfinder display.
-	pub footage:        bool,
+	pub footage:         bool,
 	/// Film grain, as a multiple of the camera's own (0 off).
-	pub grain:          f32,
+	pub grain:           f32,
 	/// Lens colour fringing, as a multiple of the camera's own (0 off).
-	pub chromatic:      f32,
+	pub chromatic:       f32,
 	/// Display gamma: 0 sRGB, 1 power 2.2, 2 power 2.4.
-	pub gamma:          u8,
+	pub gamma:           u8,
 	/// Brightness calibration, 1 neutral.
-	pub brightness:     f32,
+	pub brightness:      f32,
 	/// Night vision's blind spot in the middle of the view (accessibility: off).
-	pub foveal:         bool,
+	pub foveal:          bool,
 	/// 0 off .. 3 high: parallax mapping depth and cost (`render::parallax`).
-	pub parallax:       u8,
+	pub parallax:        u8,
 	/// Holding jump hops again the moment you land.
-	pub auto_hop:       bool,
+	pub auto_hop:        bool,
 	/// How hard the VHS look is on, as a multiple of the base strength (0 off).
-	pub vhs_intensity:  f32,
+	pub vhs_intensity:   f32,
 	/// Calms the trip and the party's strobes (a few slow pulses, never a fast flash).
 	pub reduce_flashing: bool
 }
@@ -47,29 +47,29 @@ pub struct Settings {
 impl Default for Settings {
 	fn default() -> Self {
 		Settings {
-			fullscreen:     true,
-			vsync:          true,
-			motion_blur:    2,
-			depth_of_field: true,
-			fov:            75.0,
-			sensitivity:    0.0022,
-			master:         1.0,
-			music:          0.5,
-			effects:        1.0,
-			voice:          1.0,
-			acoustics:      2,
-			voice_reverb:   true,
-			graphics:       3,
-			cs_camera:      true,
-			footage:        true,
-			grain:          1.0,
-			chromatic:      1.0,
-			gamma:          0,
-			brightness:     1.0,
-			foveal:         false,
-			parallax:       3,
-			auto_hop:       true,
-			vhs_intensity:  0.4,
+			fullscreen:      true,
+			vsync:           true,
+			motion_blur:     2,
+			depth_of_field:  true,
+			fov:             75.0,
+			sensitivity:     0.0022,
+			master:          1.0,
+			music:           0.5,
+			effects:         1.0,
+			voice:           1.0,
+			acoustics:       2,
+			voice_reverb:    true,
+			graphics:        3,
+			cs_camera:       true,
+			footage:         true,
+			grain:           1.0,
+			chromatic:       1.0,
+			gamma:           0,
+			brightness:      1.0,
+			foveal:          false,
+			parallax:        3,
+			auto_hop:        true,
+			vhs_intensity:   0.4,
 			reduce_flashing: true
 		}
 	}

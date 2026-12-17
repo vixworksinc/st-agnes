@@ -9,11 +9,12 @@
 //! are beside its twin on the next level, which is generated and built on first entry
 //! (the tear hides the hitch).
 
-use bevy::prelude::*;
-
 use std::collections::HashMap;
 
-use bevy::tasks::{block_on, futures_lite::future, AsyncComputeTaskPool, Task};
+use bevy::{
+	prelude::*,
+	tasks::{block_on, futures_lite::future, AsyncComputeTaskPool, Task}
+};
 
 use super::{
 	audio::Sounds,
@@ -165,7 +166,11 @@ pub(super) fn edge_watch(
 	if ready && at_edge(player.pos) {
 		pres.edge += dt;
 		// On the run from the police the ground goes the moment you reach the trees' edge.
-		let hold = if rule == crate::endgame::logic::Edge::Now { 0.0 } else { HOLD };
+		let hold = if rule == crate::endgame::logic::Edge::Now {
+			0.0
+		} else {
+			HOLD
+		};
 		if pres.edge > hold {
 			pres.edge = 0.0;
 			pres.came_from = player.pos;
@@ -223,17 +228,30 @@ pub(super) fn prefetch(
 		Some(lv) => levels::links(lv.id)
 			.iter()
 			.filter_map(|k| match k.to {
-				Dest::Level(n, _) if Vec2::new(lv.point_pos(k.slot).x - player.pos.x, lv.point_pos(k.slot).z - player.pos.z).length() < PREFETCH_M => Some(n),
+				Dest::Level(n, _)
+					if Vec2::new(
+						lv.point_pos(k.slot).x - player.pos.x,
+						lv.point_pos(k.slot).z - player.pos.z
+					)
+					.length()
+						< PREFETCH_M =>
+				{
+					Some(n)
+				}
 				_ => None
 			})
 			.collect(),
-		None if !super::inside(player.pos) && crate::outside::from_building(player.pos.x, player.pos.z) > 24.0 => vec![0],
+		None if !super::inside(player.pos) && crate::outside::from_building(player.pos.x, player.pos.z) > 24.0 => {
+			vec![0]
+		}
 		None => Vec::new()
 	};
 	for n in want {
 		if world.level(n).is_none() && !tasks.0.contains_key(&n) {
 			let sd = seed.0;
-			tasks.0.insert(n, AsyncComputeTaskPool::get().spawn(async move { Level::new(n, sd) }));
+			tasks
+				.0
+				.insert(n, AsyncComputeTaskPool::get().spawn(async move { Level::new(n, sd) }));
 		}
 	}
 }
@@ -342,7 +360,11 @@ pub(super) fn build_world(
 					let force = std::env::args().any(|a| a == "--backrooms-test") && st.k < 3;
 					siren::spawn(&mut commands, &mut meshes, &mut mats, &st.lv, force);
 					if let (Some(c), Some(snd)) = (st.lv.maze.safe, &sounds) {
-						super::audio::spawn_radio(&mut commands, snd, st.lv.cell_pos(c.0, c.1) + Vec3::new(1.5, 0.8, -1.4));
+						super::audio::spawn_radio(
+							&mut commands,
+							snd,
+							st.lv.cell_pos(c.0, c.1) + Vec3::new(1.5, 0.8, -1.4)
+						);
 					}
 					world.levels[st.k] = Some(st.lv);
 					return;

@@ -2,8 +2,7 @@
 //! swap about every few seconds (loose connections) until each wire is home. A
 //! wrong match shorts the box and throws every connection out. Pure logic.
 
-use super::Step;
-use super::machine::Dice;
+use super::{machine::Dice, Step};
 
 pub const N: usize = 5;
 /// Colour names, by id.

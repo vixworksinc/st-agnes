@@ -80,21 +80,21 @@ pub struct Active {
 
 #[derive(Resource, Default)]
 pub struct EscapeState {
-	pub spots:   Vec<Spot>,
-	pub active:  Option<Active>,
+	pub spots:        Vec<Spot>,
+	pub active:       Option<Active>,
 	/// Which spots are solved, and until when (seconds of game time) each is jammed.
-	pub done:    Vec<bool>,
-	pub jammed:  Vec<f32>,
+	pub done:         Vec<bool>,
+	pub jammed:       Vec<f32>,
 	/// Backrooms levels whose spots have been placed.
-	pub placed:  Vec<usize>,
-	pub attempts: u64,
-	pub seed:    u64,
+	pub placed:       Vec<usize>,
+	pub attempts:     u64,
+	pub seed:         u64,
 	/// The last attempt's verdict, for the test bot: (spot, won).
-	pub last:    Option<(usize, bool)>,
+	pub last:         Option<(usize, bool)>,
 	/// The test bot's keys (replaces the keyboard when set).
-	pub bot:     Option<Input>,
+	pub bot:          Option<Input>,
 	/// Open this spot next frame (the test bot's E press).
-	pub request: Option<usize>,
+	pub request:      Option<usize>,
 	/// Pretend the guard is this many seconds away (the test bot).
 	pub gap_override: Option<f32>
 }

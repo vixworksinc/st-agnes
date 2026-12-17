@@ -25,11 +25,18 @@ impl Dice {
 		(self.0 >> 40) as f32 / (1u64 << 24) as f32
 	}
 
-	pub fn range(&mut self, a: f32, b: f32) -> f32 {
+	pub fn range(
+		&mut self,
+		a: f32,
+		b: f32
+	) -> f32 {
 		a + (b - a) * self.f()
 	}
 
-	pub fn below(&mut self, n: usize) -> usize {
+	pub fn below(
+		&mut self,
+		n: usize
+	) -> usize {
 		((self.f() * n as f32) as usize).min(n.saturating_sub(1))
 	}
 }
@@ -238,16 +245,16 @@ pub const FLASH_SECS: f32 = 0.45;
 
 #[derive(Clone, Debug)]
 pub struct Machine {
-	pub mini:    Mini,
-	pub t:       f32,
-	pub fails:   u32,
-	pub phase:   Phase,
+	pub mini:  Mini,
+	pub t:     f32,
+	pub fails: u32,
+	pub phase: Phase,
 	/// Seconds until he is on you, after the mistakes: may read `CALM_GAP`.
-	pub gap:     f32,
-	pub flash:   f32,
+	pub gap:   f32,
+	pub flash: f32,
 	/// Why a lost attempt was lost.
-	pub why:     &'static str,
-	penalty:     f32
+	pub why:   &'static str,
+	penalty:   f32
 }
 
 impl Machine {

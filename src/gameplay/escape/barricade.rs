@@ -3,8 +3,7 @@
 //! to stop. Set a piece down inside its gap, at rest, and it holds; every pound on
 //! the door can shove the set pieces out of place again. Pure logic.
 
-use super::Step;
-use super::machine::Dice;
+use super::{machine::Dice, Step};
 
 /// Length of the floor track (m).
 pub const TRACK: f32 = 6.0;
@@ -28,13 +27,13 @@ pub struct Piece {
 
 #[derive(Clone, Debug)]
 pub struct Barricade {
-	pub pieces:  Vec<Piece>,
+	pub pieces: Vec<Piece>,
 	/// The piece being hauled.
-	pub cur:     usize,
-	pub knock:   f32,
+	pub cur:    usize,
+	pub knock:  f32,
 	/// How battered the door is, 0..1. At 1 it splinters (a Fail) and recovers to a little less.
-	pub door:    f32,
-	rng:         Dice
+	pub door:   f32,
+	rng:        Dice
 }
 
 impl Barricade {

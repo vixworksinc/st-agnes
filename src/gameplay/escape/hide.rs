@@ -56,9 +56,11 @@ impl Hide {
 
 	/// Seconds until the next sweep starts (None past the last).
 	pub fn next_sweep(&self) -> Option<f32> {
-		self.sweeps.iter().map(|(s, _)| *s - self.t).filter(|d| *d > 0.0).fold(None, |m, d| {
-			Some(m.map_or(d, |m: f32| m.min(d)))
-		})
+		self.sweeps
+			.iter()
+			.map(|(s, _)| *s - self.t)
+			.filter(|d| *d > 0.0)
+			.fold(None, |m, d| Some(m.map_or(d, |m: f32| m.min(d))))
 	}
 
 	/// `hold`: the breath key is down.

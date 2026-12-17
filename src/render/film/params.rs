@@ -295,15 +295,15 @@ mod uniform {
 	#[derive(Component, Clone, Copy, Default, Debug, PartialEq, ExtractComponent, ShaderType)]
 	pub struct FilmUniform {
 		/// time, aspect, vhs strength, glitch 0..1
-		pub a:   Vec4,
+		pub a:    Vec4,
 		/// grain, iso grain scale, chromatic aberration, flare
-		pub b:   Vec4,
+		pub b:    Vec4,
 		/// vignette, lens k1, sensitivity gain, brightness exponent (1/calibration)
-		pub c:   Vec4,
+		pub c:    Vec4,
 		/// white balance gain rgb, display gamma exponent (0 = sRGB)
-		pub wb:  Vec4,
+		pub wb:   Vec4,
 		/// adaptation log10, eye strength, foveal mask, dazzle
-		pub eye: Vec4,
+		pub eye:  Vec4,
 		/// the trip: strength 0..1, flash scale (0 calm .. 1 full), unused, unused
 		pub trip: Vec4
 	}
@@ -354,21 +354,21 @@ pub fn derive_uniform(
 		film.gamma
 	};
 	FilmUniform {
-		a:   Vec4::new(time, aspect, vhs, glitch.clamp(0.0, 1.0)),
-		b:   Vec4::new(
+		a:    Vec4::new(time, aspect, vhs, glitch.clamp(0.0, 1.0)),
+		b:    Vec4::new(
 			film.film_grain_intensity * user.grain,
 			iso_grain_scale(film.sensor_iso),
 			film.chromatic_aberration * user.chromatic,
 			film.lens_flare_intensity
 		),
-		c:   Vec4::new(
+		c:    Vec4::new(
 			film.vignette_intensity,
 			film.lens_distortion_k1,
 			eye_gain(eye.dazzle),
 			1.0 / (film.gamma_calibration * user.brightness).clamp(0.3, 3.0)
 		),
-		wb:  Vec4::new(wb[0], wb[1], wb[2], mode.exponent()),
-		eye: Vec4::new(
+		wb:   Vec4::new(wb[0], wb[1], wb[2], mode.exponent()),
+		eye:  Vec4::new(
 			eye.current_adaptation,
 			eye.strength,
 			if eye.foveal_mask || user.foveal { 1.0 } else { 0.0 },

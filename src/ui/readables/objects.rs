@@ -44,7 +44,9 @@ pub fn size_of(kind: Kind) -> Vec2 {
 
 pub fn prompt(kind: Kind) -> String {
 	match kind {
-		Kind::Photo | Kind::Polaroid | Kind::Evidence | Kind::Xray | Kind::Map => format!("Look at the {}", kind.noun()),
+		Kind::Photo | Kind::Polaroid | Kind::Evidence | Kind::Xray | Kind::Map => {
+			format!("Look at the {}", kind.noun())
+		}
 		Kind::Book => "Open the book".into(),
 		_ => format!("Read the {}", kind.noun())
 	}
@@ -206,10 +208,7 @@ pub fn spawn_item(
 		let (ex, ez) = if n.x.abs() > 0.5 { (0.14, reach) } else { (reach, 0.14) };
 		Aabb::from_center_size(p.pos + n * 0.05, Vec3::new(ex * 2.0, reach * 2.0, ez * 2.0))
 	} else {
-		Aabb::from_center_size(
-			p.pos + Vec3::Y * 0.05,
-			Vec3::new(reach * 2.0, 0.14, reach * 2.0)
-		)
+		Aabb::from_center_size(p.pos + Vec3::Y * 0.05, Vec3::new(reach * 2.0, 0.14, reach * 2.0))
 	};
 	commands.entity(root).insert(Interactable {
 		prompt: prompt(r.kind),

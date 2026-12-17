@@ -171,7 +171,14 @@ fn menu(
 	})
 	.with_children(|c| {
 		label(c, "TOY GUITAR", 96.0, GOLD, Face::Display, s);
-		label(c, "ROCK HERO (not that one)  -  batteries not included", 24.0, DIM, Face::Italic, s);
+		label(
+			c,
+			"ROCK HERO (not that one)  -  batteries not included",
+			24.0,
+			DIM,
+			Face::Italic,
+			s
+		);
 		c.spawn(Node {
 			height: px(18.0, s),
 			..default()
@@ -209,8 +216,19 @@ fn menu(
 					..default()
 				})
 				.with_children(|l| {
-					let hue = [Color::srgb(0.3, 0.9, 0.4), Color::srgb(0.95, 0.8, 0.2), Color::srgb(0.95, 0.2, 0.25)][i];
-					label(l, &format!("{}  {:.0} BPM", song.difficulty, song.bpm), 26.0, hue, Face::Osd, s);
+					let hue = [
+						Color::srgb(0.3, 0.9, 0.4),
+						Color::srgb(0.95, 0.8, 0.2),
+						Color::srgb(0.95, 0.2, 0.25)
+					][i];
+					label(
+						l,
+						&format!("{}  {:.0} BPM", song.difficulty, song.bpm),
+						26.0,
+						hue,
+						Face::Osd,
+						s
+					);
 					let best = if g.best[i] > 0 {
 						format!("BEST {}", g.best[i])
 					} else {
@@ -265,7 +283,14 @@ fn play(
 	// ---- left: score, multiplier ------------------------------------------------
 	p.spawn(panel(s)).with_children(|c| {
 		label(c, def.title, 44.0, WHITE, Face::Display, s);
-		label(c, &format!("{}  -  {:.0} BPM", def.difficulty, def.bpm), 22.0, DIM, Face::Osd, s);
+		label(
+			c,
+			&format!("{}  -  {:.0} BPM", def.difficulty, def.bpm),
+			22.0,
+			DIM,
+			Face::Osd,
+			s
+		);
 		c.spawn(Node {
 			height: px(14.0, s),
 			..default()
@@ -314,10 +339,8 @@ fn play(
 			);
 		}
 		for i in 0..BEAT_LINES {
-			abs_rect(h, [0.0, -10.0, HW_W, 2.0], Color::srgba(1.0, 1.0, 1.0, 0.1), s).insert((
-				BeatLine(i),
-				Visibility::Inherited
-			));
+			abs_rect(h, [0.0, -10.0, HW_W, 2.0], Color::srgba(1.0, 1.0, 1.0, 0.1), s)
+				.insert((BeatLine(i), Visibility::Inherited));
 		}
 		// The strum line.
 		abs_rect(h, [0.0, STRUM_Y - 2.0, HW_W, 4.0], Color::srgba(1.0, 1.0, 1.0, 0.55), s);
@@ -557,7 +580,14 @@ fn result(
 			("BOOED OFF STAGE", Color::srgb(0.95, 0.2, 0.22))
 		};
 		label(c, head, 76.0, hue, Face::Display, s);
-		label(c, &format!("{}  ({})", def.title, def.difficulty), 26.0, DIM, Face::Osd, s);
+		label(
+			c,
+			&format!("{}  ({})", def.title, def.difficulty),
+			26.0,
+			DIM,
+			Face::Osd,
+			s
+		);
 		c.spawn(Node {
 			column_gap: px(8.0, s),
 			..default()
@@ -603,11 +633,7 @@ fn result(
 		);
 		label(
 			c,
-			&format!(
-				"ACCURACY {:.0}%    BEST STREAK {}",
-				sc.accuracy() * 100.0,
-				sc.best
-			),
+			&format!("ACCURACY {:.0}%    BEST STREAK {}", sc.accuracy() * 100.0, sc.best),
 			28.0,
 			WHITE,
 			Face::Osd,
@@ -646,7 +672,14 @@ fn result(
 			height: px(6.0, s),
 			..default()
 		});
-		label(c, "ENTER  song list        ESC  put the guitar down", 24.0, DIM, Face::Osd, s);
+		label(
+			c,
+			"ENTER  song list        ESC  put the guitar down",
+			24.0,
+			DIM,
+			Face::Osd,
+			s
+		);
 	});
 }
 
@@ -656,7 +689,9 @@ pub fn gems(
 	g: Res<Guitar>,
 	mut q: Query<(&Gem, &mut Node, &mut BackgroundColor, &mut BorderColor)>
 ) {
-	let (Screen::Play, Some(run)) = (g.screen, &g.run) else { return };
+	let (Screen::Play, Some(run)) = (g.screen, &g.run) else {
+		return;
+	};
 	let s = g.scale;
 	let speed = SONGS[run.song].speed;
 	for (gem, mut n, mut bg, mut bd) in &mut q {
@@ -687,7 +722,9 @@ pub fn lines(
 	g: Res<Guitar>,
 	mut q: Query<(&BeatLine, &mut Node, &mut BackgroundColor)>
 ) {
-	let (Screen::Play, Some(run)) = (g.screen, &g.run) else { return };
+	let (Screen::Play, Some(run)) = (g.screen, &g.run) else {
+		return;
+	};
 	let def = SONGS[run.song];
 	let s = g.scale;
 	let beat = def.beat_secs();
@@ -707,7 +744,9 @@ pub fn frets(
 	g: Res<Guitar>,
 	mut q: Query<(&Fret, &mut BackgroundColor, &mut BorderColor)>
 ) {
-	let (Screen::Play, Some(run)) = (g.screen, &g.run) else { return };
+	let (Screen::Play, Some(run)) = (g.screen, &g.run) else {
+		return;
+	};
 	for (f, mut bg, mut bd) in &mut q {
 		let flare = run.now - run.fret_hit[f.0] < 0.12;
 		let held = run.held & (1 << f.0) != 0;
@@ -727,7 +766,9 @@ pub fn sils(
 	g: Res<Guitar>,
 	mut q: Query<(&Sil, &mut Node)>
 ) {
-	let (Screen::Play, Some(run)) = (g.screen, &g.run) else { return };
+	let (Screen::Play, Some(run)) = (g.screen, &g.run) else {
+		return;
+	};
 	let beat = SONGS[run.song].beat_secs();
 	let hype = if run.score.star_on { 1.8 } else { 1.0 } * (0.5 + run.score.rock);
 	for (sil, mut n) in &mut q {
@@ -740,7 +781,9 @@ pub fn shimmer(
 	g: Res<Guitar>,
 	mut q: Query<(&Shimmer, &mut BackgroundColor, Option<&mut BorderColor>)>
 ) {
-	let (Screen::Play, Some(run)) = (g.screen, &g.run) else { return };
+	let (Screen::Play, Some(run)) = (g.screen, &g.run) else {
+		return;
+	};
 	let t = run.now;
 	for (sh, mut bg, bd) in &mut q {
 		match sh {
@@ -775,7 +818,9 @@ pub fn meters(
 	g: Res<Guitar>,
 	mut q: Query<(&Meter, &mut Node, &mut BackgroundColor)>
 ) {
-	let (Screen::Play, Some(run)) = (g.screen, &g.run) else { return };
+	let (Screen::Play, Some(run)) = (g.screen, &g.run) else {
+		return;
+	};
 	for (m, mut n, mut bg) in &mut q {
 		match m {
 			Meter::Rock => {
@@ -816,7 +861,9 @@ pub fn hud(
 	g: Res<Guitar>,
 	mut q: Query<(&Hud, &mut Text, &mut TextColor)>
 ) {
-	let (Screen::Play, Some(run)) = (g.screen, &g.run) else { return };
+	let (Screen::Play, Some(run)) = (g.screen, &g.run) else {
+		return;
+	};
 	let sc = &run.score;
 	let resolved = sc.perfect + sc.good + sc.miss;
 	let acc = if resolved == 0 {
@@ -878,7 +925,9 @@ pub fn stars(
 	g: Res<Guitar>,
 	mut q: Query<(&ResultStar, &mut BackgroundColor)>
 ) {
-	let (Screen::Result, Some(run)) = (g.screen, &g.run) else { return };
+	let (Screen::Result, Some(run)) = (g.screen, &g.run) else {
+		return;
+	};
 	let n = if run.passed { run.score.stars() as usize } else { 0 };
 	for (st, mut bg) in &mut q {
 		let on = st.0 < n && g.age > 0.4 + 0.3 * st.0 as f32;

@@ -111,7 +111,11 @@ pub(super) fn audio(
 	if active && loops.is_empty() {
 		for heart in [false, true] {
 			commands.spawn((
-				AudioPlayer::new(if heart { sounds.heart.clone() } else { sounds.wind.clone() }),
+				AudioPlayer::new(if heart {
+					sounds.heart.clone()
+				} else {
+					sounds.wind.clone()
+				}),
 				PlaybackSettings::LOOP.with_volume(Volume::Linear(0.0)),
 				FxLoop(heart)
 			));

@@ -16,14 +16,14 @@ pub(super) const RATE: u32 = 44_100;
 
 #[derive(Resource)]
 pub struct Sounds {
-	ambient:   Vec<Handle<AudioSource>>,
-	whoosh:    Handle<AudioSource>,
-	pub(super) wind: Handle<AudioSource>,
+	ambient:          Vec<Handle<AudioSource>>,
+	whoosh:           Handle<AudioSource>,
+	pub(super) wind:  Handle<AudioSource>,
 	pub(super) heart: Handle<AudioSource>,
-	distant:   Vec<Handle<AudioSource>>,
-	drip:      Handle<AudioSource>,
-	radio:     Handle<AudioSource>,
-	pub siren: SirenSounds
+	distant:          Vec<Handle<AudioSource>>,
+	drip:             Handle<AudioSource>,
+	radio:            Handle<AudioSource>,
+	pub siren:        SirenSounds
 }
 
 /// The ambience loop playing, and for which level.

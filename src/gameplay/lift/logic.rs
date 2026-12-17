@@ -30,11 +30,11 @@ pub enum Phase {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Input {
 	/// The building's mains is live.
-	pub powered:  bool,
+	pub powered: bool,
 	/// The player is inside the car.
-	pub inside:   bool,
+	pub inside:  bool,
 	/// Someone stands in the doorway of the floor the car is at.
-	pub blocked:  bool
+	pub blocked: bool
 }
 
 /// What happened this frame (for sound and for the story).
@@ -58,24 +58,24 @@ pub enum Event {
 
 #[derive(Clone, Debug)]
 pub struct Car {
-	pub floors: usize,
+	pub floors:  usize,
 	/// The floor the car stands at (or left last).
-	pub at:     usize,
+	pub at:      usize,
 	/// Where it is, in floors (fractional while moving).
-	pub pos:    f32,
-	pub phase:  Phase,
+	pub pos:     f32,
+	pub phase:   Phase,
 	/// 0 shut, 1 open.
-	pub door:   f32,
-	pub queue:  Vec<usize>,
+	pub door:    f32,
+	pub queue:   Vec<usize>,
 	/// Seconds the doors have been open.
-	pub dwell:  f32,
+	pub dwell:   f32,
 	/// Seconds shut with the player inside and nothing to do.
 	pub trapped: f32,
-	from:       usize,
-	to:         usize,
+	from:        usize,
+	to:          usize,
 	/// Seconds into the ride and how long it takes.
-	t:          f32,
-	dur:        f32
+	t:           f32,
+	dur:         f32
 }
 
 /// Seconds a ride across `d` floors takes.

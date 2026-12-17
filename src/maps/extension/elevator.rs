@@ -195,7 +195,12 @@ fn car_roof(
 	for dx in [-0.3, -0.1, 0.1, 0.3] {
 		let x = (x0 + x1) * 0.5 + dx;
 		let (a, c) = (top + 0.2, LEVEL * FLOORS as f32 - 0.5);
-		let e = b.rod(Vec3::new(x, a, z1 - 0.45), Vec3::new(x, c, z1 - 0.45), 0.008, &kit.metal);
+		let e = b.rod(
+			Vec3::new(x, a, z1 - 0.45),
+			Vec3::new(x, c, z1 - 0.45),
+			0.008,
+			&kit.metal
+		);
 		cables.push((e, c - a));
 	}
 	(hinge, hatch_col)

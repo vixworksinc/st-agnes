@@ -30,12 +30,12 @@ pub struct Vent {
 impl Vent {
 	pub fn new() -> Self {
 		Self {
-			screw: 0,
-			streak: 0,
-			t: 0.0,
-			side: 0,
+			screw:    0,
+			streak:   0,
+			t:        0.0,
+			side:     0,
 			answered: -1,
-			armed: false
+			armed:    false
 		}
 	}
 
@@ -122,7 +122,13 @@ mod tests {
 		side: usize
 	) -> Step {
 		let p = v.period();
-		let next = ((v.t / p).round() as i64 + if v.t / p % 1.0 > 0.5 || v.answered >= (v.t / p).round() as i64 { 1 } else { 0 }).max(1);
+		let next = ((v.t / p).round() as i64
+			+ if v.t / p % 1.0 > 0.5 || v.answered >= (v.t / p).round() as i64 {
+				1
+			} else {
+				0
+			})
+		.max(1);
 		let target = next as f32 * p;
 		while v.t < target {
 			let s = v.tick(0.005);

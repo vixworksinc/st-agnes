@@ -14,7 +14,12 @@ use super::{
 	reader::{Open, Reader},
 	Library, Scatter
 };
-use crate::{player::Player, story::Story, viewmodel::{Flashlight, FlashlightState}, Controls};
+use crate::{
+	player::Player,
+	story::Story,
+	viewmodel::{Flashlight, FlashlightState},
+	Controls
+};
 
 /// One shot: what to do, how many frames to wait, the file name.
 enum Step {

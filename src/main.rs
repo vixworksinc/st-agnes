@@ -22,8 +22,8 @@ use bevy::{
 	window::{CursorGrabMode, PrimaryWindow}
 };
 use gameplay::{
-	archives, backrooms, bhop, body, characters, customize, endgame, ending, escape, guard, hazards, interact, items, lift, party, player, power, pushable,
-	security, slender, story, struggle, viewmodel
+	archives, backrooms, bhop, body, characters, customize, endgame, ending, escape, guard, hazards, interact, items,
+	lift, party, player, power, pushable, security, slender, story, struggle, viewmodel
 };
 use multiplayer::{lobby, net, spectate, voice};
 use render::{antitile, envmap, facade, film, footage, overgrowth, parallax, sky, textures};

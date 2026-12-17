@@ -49,7 +49,10 @@ fn the_landing_opening_is_where_the_doors_are_on_every_floor() {
 #[test]
 fn the_car_fits_the_shaft_and_the_doorway_sits_in_its_front() {
 	assert!(CAB_X0 > SH_X0 && CAB_X1 < SH_X1 && CAB_Z0 > SH_Z0 && CAB_Z1 < SH_Z1);
-	assert!(CAB_Z0 < SH_DOOR.0 && CAB_Z1 > SH_DOOR.1, "the doorway is inside the car's front");
+	assert!(
+		CAB_Z0 < SH_DOOR.0 && CAB_Z1 > SH_DOOR.1,
+		"the doorway is inside the car's front"
+	);
 	assert!(CAB_X1 - CAB_X0 > 2.0 && CAB_Z1 - CAB_Z0 > 2.0, "room to stand and turn");
 	// The car stays clear of the slabs: its roof is under the next floor's slab.
 	assert!(CAB_TOP + 0.5 < LEVEL);
@@ -66,7 +69,10 @@ fn the_player_stepping_off_the_car_is_never_inside_a_wall() {
 	// From the car's inside across the doorway into the hall: the cells in between are the
 	// car's own front (with the gap), the landing wall (with the opening) and the hall.
 	let w = SH_DOOR.1 - SH_DOOR.0;
-	assert!(w >= 2.0 * RADIUS + 0.4, "the doorway ({w} m) is wide enough to walk through");
+	assert!(
+		w >= 2.0 * RADIUS + 0.4,
+		"the doorway ({w} m) is wide enough to walk through"
+	);
 	let kept = keep_in_cab(bevy::prelude::Vec3::new(-50.0, 0.0, 50.0));
 	assert!(in_cab(kept, 0.0) || kept.y == 0.0);
 	assert!(kept.x > CAB_X0 && kept.z < CAB_Z1);
@@ -76,7 +82,10 @@ fn the_player_stepping_off_the_car_is_never_inside_a_wall() {
 fn nothing_is_put_in_the_lobby_and_the_guards_route_keeps_out_of_it() {
 	let (lo, hi) = LOBBY;
 	assert!(lo.x <= X0 + 1e-3 && hi.x - lo.x >= 2.0);
-	assert!(lo.y <= SH_DOOR.0 - 0.5 && hi.y >= SH_DOOR.1 + 0.5, "the lobby covers the doorway with a margin");
+	assert!(
+		lo.y <= SH_DOOR.0 - 0.5 && hi.y >= SH_DOOR.1 + 0.5,
+		"the lobby covers the doorway with a margin"
+	);
 	// The hall's dressing reserves it (rooms::hall::reserve_hall).
 	let hall = include_str!("../../maps/extension/rooms/hall.rs");
 	assert!(hall.contains("plan.keep(Vec2::new(X0, 1.2), Vec2::new(X0 + 2.0, 4.2));"));
@@ -87,7 +96,10 @@ fn nothing_is_put_in_the_lobby_and_the_guards_route_keeps_out_of_it() {
 			crate::maps::extension::HALL_RING[0]
 		][..]
 	)) {
-		let (a, b) = (bevy::prelude::Vec2::new(pair[0].0, pair[0].1), bevy::prelude::Vec2::new(pair[1].0, pair[1].1));
+		let (a, b) = (
+			bevy::prelude::Vec2::new(pair[0].0, pair[0].1),
+			bevy::prelude::Vec2::new(pair[1].0, pair[1].1)
+		);
 		let door = bevy::prelude::Vec2::new(X0, DOOR_MID);
 		let ab = b - a;
 		let t = ((door - a).dot(ab) / ab.length_squared()).clamp(0.0, 1.0);

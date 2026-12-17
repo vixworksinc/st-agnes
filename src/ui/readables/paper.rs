@@ -67,11 +67,22 @@ pub fn sheet(
 	// Foxing: small brown spots.
 	for _ in 0..(wear * 40.0) as usize {
 		let (x, y) = (rnd.range(0.0, w as f32), rnd.range(0.0, h as f32));
-		r.ellipse(x, y, rnd.range(0.6, 2.2), rnd.range(0.6, 2.2), [0.45, 0.33, 0.15], rnd.range(0.1, 0.4));
+		r.ellipse(
+			x,
+			y,
+			rnd.range(0.6, 2.2),
+			rnd.range(0.6, 2.2),
+			[0.45, 0.33, 0.15],
+			rnd.range(0.1, 0.4)
+		);
 	}
 	// Water stains: soft darker patches with a harder rim.
 	for _ in 0..(1.0 + wear * 2.0) as usize {
-		let (x, y, rr) = (rnd.range(0.0, w as f32), rnd.range(0.0, h as f32), rnd.range(w as f32 * 0.08, w as f32 * 0.25));
+		let (x, y, rr) = (
+			rnd.range(0.0, w as f32),
+			rnd.range(0.0, h as f32),
+			rnd.range(w as f32 * 0.08, w as f32 * 0.25)
+		);
 		r.glow(x, y, rr, [0.5, 0.4, 0.22], 0.35);
 		ring(&mut r, x, y, rr * 0.8, 1.2, [0.45, 0.35, 0.18], 0.25, &mut rnd);
 	}
@@ -94,8 +105,12 @@ pub fn sheet(
 		let left = rnd.f() < 0.5;
 		let (cx, cy) = (if left { 4.0 } else { w as f32 - 4.0 }, 3.0);
 		let a: f32 = if left { 0.7 } else { -0.7 };
-		let pts = [(-9.0, -4.0), (9.0, -4.0), (9.0, 4.0), (-9.0, 4.0)]
-			.map(|(x, y): (f32, f32)| (cx + x * f32::cos(a) - y * f32::sin(a), cy + x * f32::sin(a) + y * f32::cos(a)));
+		let pts = [(-9.0, -4.0), (9.0, -4.0), (9.0, 4.0), (-9.0, 4.0)].map(|(x, y): (f32, f32)| {
+			(
+				cx + x * f32::cos(a) - y * f32::sin(a),
+				cy + x * f32::sin(a) + y * f32::cos(a)
+			)
+		});
 		r.polygon(&pts, [0.85, 0.82, 0.6], 0.55);
 	}
 	// Darkened, ragged edges.
@@ -129,7 +144,12 @@ fn ring(
 		let wob = rad + (t * 3.0 + gap).sin() * rad * 0.03;
 		r.blend((cx + t.cos() * wob) as i32, (cy + t.sin() * wob) as i32, c, a);
 		if thick > 1.0 {
-			r.blend((cx + t.cos() * (wob + 1.0)) as i32, (cy + t.sin() * (wob + 1.0)) as i32, c, a * 0.6);
+			r.blend(
+				(cx + t.cos() * (wob + 1.0)) as i32,
+				(cy + t.sin() * (wob + 1.0)) as i32,
+				c,
+				a * 0.6
+			);
 		}
 	}
 }
@@ -221,7 +241,11 @@ pub fn object_texture(
 		Kind::Photo | Kind::Evidence | Kind::Polaroid | Kind::Xray | Kind::Map => {
 			if let Some(img) = image {
 				// Border (a white frame, a polaroid's thick chin).
-				let (bx, by, bb) = if kind == Kind::Polaroid { (5.0, 5.0, h as f32 * 0.25) } else { (3.0, 3.0, 3.0) };
+				let (bx, by, bb) = if kind == Kind::Polaroid {
+					(5.0, 5.0, h as f32 * 0.25)
+				} else {
+					(3.0, 3.0, 3.0)
+				};
 				let (iw, ih) = ((w as f32 - bx * 2.0) as usize, (h as f32 - by - bb) as usize);
 				let pic = image_gen::render_sized(img, iw.max(8), ih.max(8));
 				for y in 0..pic.h {
@@ -265,7 +289,12 @@ pub fn object_texture(
 				let pic = image_gen::render_sized(img, w / 2, h / 4);
 				for y in 0..pic.h {
 					for x in 0..pic.w {
-						r.blend((w / 4) as i32 + x as i32, (h * 2 / 3) as i32 + y as i32, pic.get(x, y), 1.0);
+						r.blend(
+							(w / 4) as i32 + x as i32,
+							(h * 2 / 3) as i32 + y as i32,
+							pic.get(x, y),
+							1.0
+						);
 					}
 				}
 			}
@@ -292,7 +321,11 @@ mod tests {
 	fn paper_catches_light() {
 		// The paper must be pale enough to pick out in the torch beam.
 		let r = sheet(Kind::Paper, 64, 64, 3, 0.6);
-		let mean: f32 = (0..64).flat_map(|y| (0..64).map(move |x| (x, y))).map(|(x, y)| r.lum(x, y)).sum::<f32>() / 4096.0;
+		let mean: f32 = (0..64)
+			.flat_map(|y| (0..64).map(move |x| (x, y)))
+			.map(|(x, y)| r.lum(x, y))
+			.sum::<f32>()
+			/ 4096.0;
 		assert!(mean > 0.55, "paper too dark: {mean}");
 	}
 

@@ -61,7 +61,9 @@ pub(super) fn steam(
 		let shut = l.valves.iter().map(|(_, n)| *n as f32).sum::<f32>() / (TURNS * 2) as f32;
 		let rate = 40.0 * (1.0 - shut * 0.8) * if l.t < 1.5 { 2.0 } else { 1.0 };
 		l.puffs += rate * dt;
-		if std::env::var("NOPUFF").is_ok() { l.puffs = 0.0; }
+		if std::env::var("NOPUFF").is_ok() {
+			l.puffs = 0.0;
+		}
 		while l.puffs >= 1.0 {
 			l.puffs -= 1.0;
 			let spread = Vec3::new(rng.range(-0.6, 0.6), rng.range(-0.25, 0.5), 0.0);

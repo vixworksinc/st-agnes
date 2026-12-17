@@ -266,10 +266,16 @@ mod tests {
 	fn it_starts_clear_and_ends_clear() {
 		for k in KINDS {
 			let a = pre(k, 0.0);
-			assert!(a.veil < 0.02 && a.tilt.abs() < 0.02 && a.sink.abs() < 0.02 && a.lids == 0.0, "{k:?}");
+			assert!(
+				a.veil < 0.02 && a.tilt.abs() < 0.02 && a.sink.abs() < 0.02 && a.lids == 0.0,
+				"{k:?}"
+			);
 			assert!((a.speed - 1.0).abs() < 0.01 && a.hum > 0.95);
 			let z = post(k, total_after(k));
-			assert!(z.veil < 0.01 && z.lids < 0.02 && z.tilt.abs() < 0.02 && z.fog < 0.02, "{k:?}");
+			assert!(
+				z.veil < 0.01 && z.lids < 0.02 && z.tilt.abs() < 0.02 && z.fog < 0.02,
+				"{k:?}"
+			);
 			assert!(z.hum > 0.95 && z.speed > 0.98 && z.glare < 0.02);
 		}
 	}

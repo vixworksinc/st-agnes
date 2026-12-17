@@ -59,7 +59,10 @@ impl Radio {
 	/// Signal strength at the dial, 0..1: the loudest of the peaks' skirts.
 	pub fn strength(&self) -> f32 {
 		let peak = |p: f32| (-((self.dial - p) / SKIRT).powi(2)).exp();
-		self.decoys.iter().map(|(p, _)| peak(*p)).fold(peak(self.safe), f32::max)
+		self.decoys
+			.iter()
+			.map(|(p, _)| peak(*p))
+			.fold(peak(self.safe), f32::max)
 	}
 
 	/// How many pulses the thing on the dial repeats, if it is on a peak at all.
@@ -67,7 +70,10 @@ impl Radio {
 		if (self.dial - self.safe).abs() < SKIRT {
 			return Some(3);
 		}
-		self.decoys.iter().find(|(p, _)| (self.dial - p).abs() < SKIRT).map(|(_, n)| *n)
+		self.decoys
+			.iter()
+			.find(|(p, _)| (self.dial - p).abs() < SKIRT)
+			.map(|(_, n)| *n)
 	}
 
 	/// On the safe channel now.

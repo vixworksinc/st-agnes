@@ -143,11 +143,7 @@ fn build_prop(
 		))
 		.id();
 	let body_e = commands
-		.spawn((
-			Mesh3d(cube.clone()),
-			MeshMaterial3d(body),
-			Transform::from_scale(sz)
-		))
+		.spawn((Mesh3d(cube.clone()), MeshMaterial3d(body), Transform::from_scale(sz)))
 		.id();
 	let bulb_e = commands
 		.spawn((
@@ -177,23 +173,24 @@ fn build_prop(
 			..default()
 		});
 		let note_at = n;
-		commands
-			.spawn((
-				Mesh3d(cube),
-				MeshMaterial3d(paper),
-				Transform::from_translation(note_at).with_rotation(rot).with_scale(Vec3::new(0.22, 0.3, 0.01)),
-				Interactable {
-					prompt: "Scrawled note".into(),
-					bounds: Aabb::new(
-						note_at + dir * 0.2 - Vec3::new(0.3, 0.3, 0.3) * (Vec3::ONE - dir.abs()) - dir.abs() * 0.15,
-						note_at + dir * 0.2 + Vec3::new(0.3, 0.3, 0.3) * (Vec3::ONE - dir.abs()) + dir.abs() * 0.15
-					),
-					action: Action::Message(format!(
-						"Scrawled on the wall in marker: {}",
-						super::lock::Lock::new(seed).note()
-					))
-				}
-			));
+		commands.spawn((
+			Mesh3d(cube),
+			MeshMaterial3d(paper),
+			Transform::from_translation(note_at)
+				.with_rotation(rot)
+				.with_scale(Vec3::new(0.22, 0.3, 0.01)),
+			Interactable {
+				prompt: "Scrawled note".into(),
+				bounds: Aabb::new(
+					note_at + dir * 0.2 - Vec3::new(0.3, 0.3, 0.3) * (Vec3::ONE - dir.abs()) - dir.abs() * 0.15,
+					note_at + dir * 0.2 + Vec3::new(0.3, 0.3, 0.3) * (Vec3::ONE - dir.abs()) + dir.abs() * 0.15
+				),
+				action: Action::Message(format!(
+					"Scrawled on the wall in marker: {}",
+					super::lock::Lock::new(seed).note()
+				))
+			}
+		));
 	}
 }
 
@@ -218,7 +215,14 @@ pub(super) fn spawn_main(
 	state.active = None;
 	let spots = state.spots.clone();
 	for (i, s) in spots.iter().enumerate() {
-		build_prop(&mut commands, &mut meshes, &mut mats, i, s, super::systems::spot_seed(state.seed, i));
+		build_prop(
+			&mut commands,
+			&mut meshes,
+			&mut mats,
+			i,
+			s,
+			super::systems::spot_seed(state.seed, i)
+		);
 	}
 }
 

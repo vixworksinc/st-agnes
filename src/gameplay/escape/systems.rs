@@ -3,9 +3,7 @@
 
 use bevy::{app::AppExit, prelude::*};
 
-use super::{
-	Active, EscapeLamp, EscapeState, Input, Kind, Machine, Mini, Phase, Step, CALM_GAP, KINDS
-};
+use super::{Active, EscapeLamp, EscapeState, Input, Kind, Machine, Mini, Phase, Step, CALM_GAP, KINDS};
 use crate::{
 	backrooms::guards::{StalkMode, Stalker},
 	bhop::Bhopper,
@@ -57,10 +55,10 @@ pub(super) fn spot_seed(
 }
 
 /// Seconds until the nearest chasing guard reaches the player, `CALM_GAP` if none is chasing.
-pub fn guard_gap(
+pub fn guard_gap<'a>(
 	player: Vec3,
-	guards: &Query<&Guard>,
-	stalkers: &Query<(&Stalker, Has<Bhopper>)>
+	guards: impl Iterator<Item = &'a Guard>,
+	stalkers: impl Iterator<Item = (&'a Stalker, bool)>
 ) -> f32 {
 	let mut gap = CALM_GAP;
 	for g in guards {
@@ -108,7 +106,11 @@ pub(super) fn use_spot(
 			.filter_map(|(i, s)| s.bounds().ray(origin, dir).map(|d| (i, d)))
 			.filter(|(_, d)| *d <= REACH)
 			.min_by(|a, b| a.1.total_cmp(&b.1))?;
-		let blocked = cols.0.iter().filter_map(|c| c.ray(origin, dir)).any(|d| d + 0.05 < dist);
+		let blocked = cols
+			.0
+			.iter()
+			.filter_map(|c| c.ray(origin, dir))
+			.any(|d| d + 0.05 < dist);
 		(!blocked).then_some(i)
 	});
 	let Some(i) = target else { return };
@@ -124,7 +126,11 @@ pub(super) fn use_spot(
 	let kind = state.spots[i].kind;
 	let base = super::systems::spot_seed(state.seed, i);
 	// The padlock's code is the one on the note; the rest play differently every time.
-	let seed = if kind == Kind::Lock { base } else { base.wrapping_add(state.attempts * 104_729) };
+	let seed = if kind == Kind::Lock {
+		base
+	} else {
+		base.wrapping_add(state.attempts * 104_729)
+	};
 	subs.say(kind.line(), 3.2);
 	state.active = Some(Active {
 		spot: i,
@@ -162,10 +168,8 @@ pub(super) fn drive(
 	mut state: ResMut<EscapeState>,
 	story: Res<Story>,
 	player: Res<Player>,
-	guards: Query<&Guard>,
-	stalkers: Query<(&Stalker, Has<Bhopper>)>,
 	mut stun_guards: Query<&mut Guard, Without<Stalker>>,
-	mut stun_stalkers: Query<&mut Stalker>,
+	mut stun_stalkers: Query<(&mut Stalker, Has<Bhopper>)>,
 	mut noise: EventWriter<Noise>,
 	mut subs: ResMut<Subtitles>,
 	mut held: Local<bool>
@@ -201,7 +205,9 @@ pub(super) fn drive(
 	*held = true;
 	let dt = time.delta_secs().min(0.05);
 	let input = state.bot.unwrap_or_else(|| read_keys(&keys));
-	let gap = state.gap_override.unwrap_or_else(|| guard_gap(player.pos, &guards, &stalkers));
+	let gap = state
+		.gap_override
+		.unwrap_or_else(|| guard_gap(player.pos, stun_guards.iter(), stun_stalkers.iter()));
 	let steps = a.m.tick(dt, &input, gap);
 	for s in &steps {
 		if *s == Step::Fail {
@@ -219,7 +225,7 @@ pub(super) fn drive(
 					g.stun = g.stun.max(daze);
 				}
 			}
-			for mut s in &mut stun_stalkers {
+			for (mut s, _) in &mut stun_stalkers {
 				if s.pos.distance(player.pos) < NEAR {
 					s.stun = s.stun.max(daze);
 				}
@@ -441,7 +447,11 @@ pub(super) fn escape_test(
 				bot.shot = true;
 				shot(
 					&mut commands,
-					format!("shots/escape_{}{}.png", spot.kind.title().to_lowercase().replace(' ', "_"), if lost_case { "_lost" } else { "" })
+					format!(
+						"shots/escape_{}{}.png",
+						spot.kind.title().to_lowercase().replace(' ', "_"),
+						if lost_case { "_lost" } else { "" }
+					)
 				);
 			}
 			if lost_case {
@@ -456,8 +466,18 @@ pub(super) fn escape_test(
 				if !bot.broke && bot.t > 0.4 {
 					bot.broke = true;
 					match &a.m.mini {
-						Mini::Lock(_) => inp = Input { confirm: true, ..default() },
-						Mini::Vent(_) => inp = Input { right: true, ..default() },
+						Mini::Lock(_) => {
+							inp = Input {
+								confirm: true,
+								..default()
+							}
+						}
+						Mini::Vent(_) => {
+							inp = Input {
+								right: true,
+								..default()
+							}
+						}
 						_ => {}
 					}
 				}

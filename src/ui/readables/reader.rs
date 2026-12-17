@@ -9,10 +9,7 @@ use super::{
 	image_gen,
 	nav::PageNav,
 	objects::image_of,
-	paper,
-	Journal,
-	Library,
-	ReadFonts
+	paper, Journal, Library, ReadFonts
 };
 use crate::{
 	hud::Face,
@@ -23,17 +20,17 @@ use crate::{
 /// What is open.
 #[derive(Resource, Default)]
 pub struct Reader {
-	pub open:        Option<Open>,
+	pub open:    Option<Open>,
 	/// Rebuild the pages next frame.
-	pub dirty:       bool,
+	pub dirty:   bool,
 	/// We froze the controls: give them back on close.
-	froze:           bool,
+	froze:       bool,
 	/// Open this one next frame (the journal's request).
-	pub pending:     Option<usize>,
+	pub pending: Option<usize>,
 	/// The player's name for `{name}`.
-	pub name:        String,
+	pub name:    String,
 	/// Opened this frame: the E that opened it must not close it.
-	fresh:           bool
+	fresh:       bool
 }
 
 #[derive(Clone, Copy)]
@@ -216,7 +213,10 @@ pub fn build(
 	}
 	let Some(o) = reader.open else { return };
 	let Some(r) = lib.0.items.get(o.index) else { return };
-	let (ww, wh) = window.single().map(|w| (w.width(), w.height())).unwrap_or((1280.0, 720.0));
+	let (ww, wh) = window
+		.single()
+		.map(|w| (w.width(), w.height()))
+		.unwrap_or((1280.0, 720.0));
 	let pages = if r.kind.spread() { 2.0 } else { 1.0 };
 	// Page aspect: tall for sheets and books, wide for maps and photographs.
 	let aspect: f32 = match r.kind {
@@ -236,7 +236,16 @@ pub fn build(
 	let seed = image_gen::seed_of(&r.id);
 	commands.entity(body).with_children(|b| {
 		for (slot, pg) in [Some(left), right].into_iter().flatten().enumerate() {
-			page(b, r, pg, &name, pw, ph, seed ^ (slot as u64 * 977 + pg as u64), &mut images);
+			page(
+				b,
+				r,
+				pg,
+				&name,
+				pw,
+				ph,
+				seed ^ (slot as u64 * 977 + pg as u64),
+				&mut images
+			);
 		}
 	});
 	let mut hint_text = String::from("Esc  put it down");
@@ -277,18 +286,28 @@ fn page(
 	let pg = &r.pages[index];
 	let scale = ph / 700.0;
 	let pad = 30.0 * scale;
-	let paper_tex = images.add(image_of(paper::sheet(r.kind, (pw * 0.55) as usize, (ph * 0.55) as usize, seed, 0.5)));
+	let paper_tex = images.add(image_of(paper::sheet(
+		r.kind,
+		(pw * 0.55) as usize,
+		(ph * 0.55) as usize,
+		seed,
+		0.5
+	)));
 	let ink = paper::ink_colour(r.kind);
 	let ink = Color::srgb(ink[0], ink[1], ink[2]);
 	let backrooms = r.backrooms_level().is_some();
 	let text = fill(&pg.text, name);
-	let size = (body_size(text.chars().count()) * scale.max(0.75)).max(11.0) * if pg.image.is_some() { 0.9 } else { 1.0 };
+	let size =
+		(body_size(text.chars().count()) * scale.max(0.75)).max(11.0) * if pg.image.is_some() { 0.9 } else { 1.0 };
 
 	let has_image = pg.image.is_some();
 	let image_first = match pg.layout {
 		Layout::ImageFull => true,
 		Layout::ImageBelow => false,
-		Layout::Auto => matches!(r.kind, Kind::Newspaper | Kind::Photo | Kind::Poster | Kind::Evidence | Kind::Polaroid | Kind::Xray | Kind::Map)
+		Layout::Auto => matches!(
+			r.kind,
+			Kind::Newspaper | Kind::Photo | Kind::Poster | Kind::Evidence | Kind::Polaroid | Kind::Xray | Kind::Map
+		)
 	};
 	let image_share = if text.is_empty() {
 		1.0
@@ -313,7 +332,14 @@ fn page(
 	))
 	.with_children(|p| {
 		// The title heads the first page.
-		if index == 0 && !(has_image && matches!(r.kind, Kind::Photo | Kind::Polaroid | Kind::Xray | Kind::Evidence | Kind::Map) && text.is_empty()) {
+		if index == 0
+			&& !(has_image
+				&& matches!(
+					r.kind,
+					Kind::Photo | Kind::Polaroid | Kind::Xray | Kind::Evidence | Kind::Map
+				)
+				&& text.is_empty())
+		{
 			let title = fill(&r.title, name);
 			let (face, tsize) = if backrooms {
 				(None, 24.0 * scale)
@@ -331,7 +357,11 @@ fn page(
 					..default()
 				},
 				TextColor(ink),
-				TextLayout::new_with_justify(if r.kind.printed() { JustifyText::Center } else { JustifyText::Left })
+				TextLayout::new_with_justify(if r.kind.printed() {
+					JustifyText::Center
+				} else {
+					JustifyText::Left
+				})
 			));
 			match face {
 				Some(f) => {
@@ -376,12 +406,24 @@ fn page(
 			if text.is_empty() {
 				return;
 			}
-			let face = if r.kind.printed() && r.kind != Kind::Poster { Face::Regular } else if r.glow { Face::Osd } else { Face::Regular };
+			let face = if r.kind.printed() && r.kind != Kind::Poster {
+				Face::Regular
+			} else if r.glow {
+				Face::Osd
+			} else {
+				Face::Regular
+			};
 			let poster = r.kind == Kind::Poster;
 			p.spawn((
 				Text::new(text.clone()),
 				TextFont {
-					font_size: if poster { size * 1.15 } else if r.glow { size * 1.25 } else { size },
+					font_size: if poster {
+						size * 1.15
+					} else if r.glow {
+						size * 1.25
+					} else {
+						size
+					},
 					..default()
 				},
 				face,

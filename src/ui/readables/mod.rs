@@ -66,10 +66,10 @@ pub struct Journal {
 /// Placement progress: the plan, and what is still to spawn.
 #[derive(Resource, Default)]
 pub struct Scatter {
-	pub planned:   bool,
-	pub plan:      Vec<Placement>,
-	queue:         Vec<Placement>,
-	backrooms:     [bool; catalogue::BACKROOMS_LEVELS],
+	pub planned:        bool,
+	pub plan:           Vec<Placement>,
+	queue:              Vec<Placement>,
+	backrooms:          [bool; catalogue::BACKROOMS_LEVELS],
 	pub backrooms_plan: Vec<Placement>
 }
 

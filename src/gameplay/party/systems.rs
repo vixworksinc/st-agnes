@@ -51,23 +51,26 @@ impl Plugin for PartySystems {
 				overlay,
 				credits,
 				audio::drive,
-				(trip_world, stage_lights, orbiters, strobe, particles_emit, particles_update)
+				(
+					trip_world,
+					stage_lights,
+					orbiters,
+					strobe,
+					particles_emit,
+					particles_update
+				)
 			)
 				.run_if(resource_equals(MapChoice::Abandoned))
 		)
 		.add_systems(
 			Update,
-			ambient.after(crate::render::darkness::follow_ambient).run_if(resource_equals(MapChoice::Abandoned))
+			ambient
+				.after(crate::render::darkness::follow_ambient)
+				.run_if(resource_equals(MapChoice::Abandoned))
 		)
 		.add_systems(
 			PostUpdate,
-			(
-				attach_hats,
-				dancers_move,
-				dancers_joints,
-				dancer_extras,
-				camera_dance
-			)
+			(attach_hats, dancers_move, dancers_joints, dancer_extras, camera_dance)
 				.chain()
 				.before(TransformSystem::TransformPropagate)
 				.run_if(resource_equals(MapChoice::Abandoned))
@@ -304,9 +307,15 @@ fn flow(
 					{
 						let at = STAGE + Vec3::new(3.0, 0.0, 0.0);
 						let e = match kind {
-							Style::Guard => {
-								spawn::spawn_guard_dancer(&mut commands, &mut meshes, &mut mats, &mut images, &kit, at, hat)
-							}
+							Style::Guard => spawn::spawn_guard_dancer(
+								&mut commands,
+								&mut meshes,
+								&mut mats,
+								&mut images,
+								&kit,
+								at,
+								hat
+							),
 							Style::Siren => spawn::spawn_siren_dancer(&mut commands, &mut meshes, &mut mats, &kit, at)
 						};
 						commands.entity(e).insert(new_dancer(kind, slot, true));
@@ -342,11 +351,7 @@ fn flow(
 		Flow::Dancing => {
 			party.t += dt;
 			let t = party.t;
-			party.fade = if t < 1.6 {
-				1.0 - logic::smooth(t / 1.6)
-			} else {
-				0.0
-			};
+			party.fade = if t < 1.6 { 1.0 - logic::smooth(t / 1.6) } else { 0.0 };
 			// The director: every so often the next dancer goes to the table.
 			if party.t >= party.next_snort {
 				party.next_snort = party.t + SNORT_EVERY;
@@ -504,10 +509,16 @@ fn overlay(
 /// (seconds in, line). Each shows for about six seconds.
 pub const CREDITS: &[(f32, &str)] = &[
 	(3.0, "ST. AGNES: THE AFTER PARTY"),
-	(11.0, "Starring: a guard with moves, two guards with worse moves,\nand a very tall man with a loudspeaker for a head"),
+	(
+		11.0,
+		"Starring: a guard with moves, two guards with worse moves,\nand a very tall man with a loudspeaker for a head"
+	),
 	(21.0, "Choreography by the bass line"),
 	(31.0, "Music: made of maths, no instruments were harmed"),
-	(41.0, "No lines were taken seriously.\nThe dust is cartoon dust. Do not try this at home."),
+	(
+		41.0,
+		"No lines were taken seriously.\nThe dust is cartoon dust. Do not try this at home."
+	),
 	(52.0, "The mushrooms are not endorsed by the management"),
 	(63.0, "The player wishes to thank their legs"),
 	(71.0, "THANKS FOR DANCING")
@@ -586,7 +597,8 @@ fn stage_lights(
 		for (l, mut tr) in &mut lasers {
 			let i = l.index as f32;
 			let dir = if l.index % 2 == 0 { 1.0 } else { -1.0 };
-			let rot = Quat::from_rotation_y(t * 0.7 * dir + i * 0.8) * Quat::from_rotation_x(-0.32 - 0.28 * (t * 0.9 + i).sin());
+			let rot = Quat::from_rotation_y(t * 0.7 * dir + i * 0.8)
+				* Quat::from_rotation_x(-0.32 - 0.28 * (t * 0.9 + i).sin());
 			tr.rotation = rot;
 			tr.translation = c + rot * Vec3::new(0.0, 0.0, -12.0);
 		}
@@ -931,13 +943,19 @@ fn particles_update(
 		match p.kind {
 			PKind::Confetti => {
 				p.vel.x += (a * 3.0 + p.spin.x).sin() * dt * 0.8;
-				tr.rotate(Quat::from_euler(EulerRot::XYZ, p.spin.x * dt, p.spin.y * dt, p.spin.z * dt));
+				tr.rotate(Quat::from_euler(
+					EulerRot::XYZ,
+					p.spin.x * dt,
+					p.spin.y * dt,
+					p.spin.z * dt
+				));
 				tr.scale = Vec3::splat(p.size);
 			}
 			PKind::Balloon => {
 				p.vel.x = (a * 0.8 + p.size * 7.0).sin() * 0.25;
 				tr.rotate_y(p.spin.y * dt);
-				tr.scale = Vec3::new(1.0, 1.25, 1.0) * p.size * logic::smooth(a * 1.5).min(logic::smooth((1.0 - u) * 6.0));
+				tr.scale =
+					Vec3::new(1.0, 1.25, 1.0) * p.size * logic::smooth(a * 1.5).min(logic::smooth((1.0 - u) * 6.0));
 			}
 			PKind::Smoke => {
 				tr.scale = Vec3::splat(p.size * logic::smooth(u * 3.0) * (1.0 + 0.4 * u));
@@ -1124,7 +1142,9 @@ fn dancers_joints(
 ) {
 	let t = party.clock;
 	for (e, j, mut tr) in &mut guard_joints {
-		let Some(o) = owner_of(e, &parents, &dancers) else { continue };
+		let Some(o) = owner_of(e, &parents, &dancers) else {
+			continue;
+		};
 		let Ok(d) = dancers.get(o) else { continue };
 		let p = &d.pose;
 		let i = usize::from(j.phase > 1.0);

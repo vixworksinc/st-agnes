@@ -15,9 +15,9 @@ impl PageNav {
 		spread: bool
 	) -> Self {
 		Self {
-			count: count.max(1),
+			count:  count.max(1),
 			spread: spread && count > 1,
-			cur: 0
+			cur:    0
 		}
 	}
 

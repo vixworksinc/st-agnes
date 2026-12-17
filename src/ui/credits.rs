@@ -45,7 +45,10 @@ const ROLES: &[(&str, &str)] = &[
 	("The Night Guard's Walkie-Talkie", "both of the voices on the other end"),
 	("Static", ""),
 	("Lead Flickering Light", ""),
-	("Guitar Hero (not that one)", "Rock Out: five stars, one guard, no encore"),
+	(
+		"Guitar Hero (not that one)",
+		"Rock Out: five stars, one guard, no encore"
+	),
 	("Flickering Light (understudy)", "flickered in for one night only"),
 	("Puddle #3", ""),
 	("The Window You Smashed", "a career-defining role"),
@@ -70,7 +73,10 @@ const ROLES: &[(&str, &str)] = &[
 	("Police Officer #2", ""),
 	("Police Siren", "doing the voice"),
 	("The Trees", "for standing there"),
-	("The Tall Gentleman Between The Trees", "if you took all eight, he thanks you"),
+	(
+		"The Tall Gentleman Between The Trees",
+		"if you took all eight, he thanks you"
+	),
 	("Stunt Double for the Player", ""),
 	("Stunt Double for the Stunt Double", ""),
 	("Gaffer", ""),

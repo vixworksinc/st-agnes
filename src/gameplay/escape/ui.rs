@@ -213,8 +213,22 @@ fn hide_text(h: &Hide) -> (String, String) {
 fn vent_text(v: &Vent) -> (String, String) {
 	let n = 24usize;
 	let pos = (v.phase() * n as f32) as usize;
-	let line: String = (0..=n).map(|i| if i == pos { '*' } else if i == n { '|' } else { '-' }).collect();
-	let beat = if v.phase() > 0.8 || v.phase() < 0.1 { "NOW" } else { "   " };
+	let line: String = (0..=n)
+		.map(|i| {
+			if i == pos {
+				'*'
+			} else if i == n {
+				'|'
+			} else {
+				'-'
+			}
+		})
+		.collect();
+	let beat = if v.phase() > 0.8 || v.phase() < 0.1 {
+		"NOW"
+	} else {
+		"   "
+	};
 	(
 		format!(
 			"screw {}/{}   ratchet {}/{}   next: {}\n{line} {beat}",

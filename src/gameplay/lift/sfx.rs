@@ -56,7 +56,9 @@ pub fn ding() -> Vec<f32> {
 		for i in 0..n(1.5) {
 			let tt = t(i);
 			let env = (1.0 - (-tt * 900.0).exp()) * (-tt * 3.2).exp();
-			let v = (TAU * f * tt).sin() + 0.35 * (TAU * f * 2.76 * tt).sin() * (-tt * 9.0).exp() + 0.15 * (TAU * f * 5.4 * tt).sin() * (-tt * 20.0).exp();
+			let v = (TAU * f * tt).sin()
+				+ 0.35 * (TAU * f * 2.76 * tt).sin() * (-tt * 9.0).exp()
+				+ 0.15 * (TAU * f * 5.4 * tt).sin() * (-tt * 20.0).exp();
 			if s0 + i < out.len() {
 				out[s0 + i] += v * env * amp;
 			}
@@ -80,7 +82,11 @@ pub fn doors() -> Vec<f32> {
 			lo += (w - lo) * 0.08;
 			let rumble = lo * 0.5 * (0.5 + 0.5 * (TAU * 7.0 * tt).sin());
 			let env = if tt < len { (tt / 0.12).min(1.0) } else { 0.0 };
-			let thump = if tt >= len - 0.02 { (-(tt - len + 0.02) * 40.0).exp() * (TAU * 70.0 * tt).sin() * 0.7 } else { 0.0 };
+			let thump = if tt >= len - 0.02 {
+				(-(tt - len + 0.02) * 40.0).exp() * (TAU * 70.0 * tt).sin() * 0.7
+			} else {
+				0.0
+			};
 			(motor + rumble) * env + thump
 		})
 		.collect()
@@ -104,7 +110,11 @@ pub fn stop() -> Vec<f32> {
 		.map(|i| {
 			let tt = t(i);
 			let wind = (-tt * 3.0).exp() * (TAU * (80.0 - 25.0 * tt) * tt).sin() * 0.3;
-			let bump = if tt > 0.55 { (-(tt - 0.55) * 26.0).exp() * (TAU * 52.0 * tt).sin() * 0.8 } else { 0.0 };
+			let bump = if tt > 0.55 {
+				(-(tt - 0.55) * 26.0).exp() * (TAU * 52.0 * tt).sin() * 0.8
+			} else {
+				0.0
+			};
 			wind + bump
 		})
 		.collect()
@@ -128,7 +138,10 @@ pub fn hum() -> Vec<f32> {
 			let loop_t = len as f32 / RATE as f32;
 			let fade = ((i as f32) / 2000.0).min(((len - i) as f32) / 2000.0).min(1.0);
 			let _ = loop_t;
-			let v = 0.4 * (TAU * 56.0 * tt).sin() + 0.2 * (TAU * 112.0 * tt).sin() + 0.06 * (TAU * 840.0 * tt).sin() + 0.5 * noise[i];
+			let v = 0.4 * (TAU * 56.0 * tt).sin()
+				+ 0.2 * (TAU * 112.0 * tt).sin()
+				+ 0.06 * (TAU * 840.0 * tt).sin()
+				+ 0.5 * noise[i];
 			v * (0.8 + 0.2 * (TAU * 1.0 * tt).sin()) * fade.max(0.0)
 		})
 		.collect()
@@ -155,7 +168,10 @@ pub fn buzz() -> Vec<f32> {
 		.collect()
 }
 
-pub fn make(mut commands: Commands, mut sources: ResMut<Assets<AudioSource>>) {
+pub fn make(
+	mut commands: Commands,
+	mut sources: ResMut<Assets<AudioSource>>
+) {
 	let mut add = |s: Vec<f32>| {
 		sources.add(AudioSource {
 			bytes: Arc::from(to_wav(&s).as_slice())

@@ -18,7 +18,7 @@ use bevy::{
 
 use super::{
 	bounds,
-	chart::{SONGS, SongDef},
+	chart::{SongDef, SONGS},
 	judge::{Grade, Judge, Press},
 	score::Score,
 	synth, ui, Guitar, Prop, Screen
@@ -148,8 +148,15 @@ pub fn pickup(
 	}
 	let Ok(cam) = cam.single() else { return };
 	let (origin, dir) = (cam.translation(), cam.forward().as_vec3());
-	let Some(dist) = bounds().ray(origin, dir).filter(|d| *d <= 3.0) else { return };
-	if cols.0.iter().filter_map(|c| c.ray(origin, dir)).any(|d| d + 0.05 < dist) {
+	let Some(dist) = bounds().ray(origin, dir).filter(|d| *d <= 3.0) else {
+		return;
+	};
+	if cols
+		.0
+		.iter()
+		.filter_map(|c| c.ray(origin, dir))
+		.any(|d| d + 0.05 < dist)
+	{
 		return;
 	}
 	state.prompt = Some("Pick up the toy guitar [E]".into());
@@ -265,7 +272,11 @@ pub fn drive(
 ) {
 	let open = g.screen != Screen::Off;
 	if let Ok(mut v) = props.single_mut() {
-		*v = if open { Visibility::Hidden } else { Visibility::Inherited };
+		*v = if open {
+			Visibility::Hidden
+		} else {
+			Visibility::Inherited
+		};
 	}
 	if !open {
 		return;
@@ -291,7 +302,10 @@ pub fn drive(
 	if g.dirty {
 		g.dirty = false;
 		g.age = 0.0;
-		let s = windows.single().map(|w| (w.height() / 720.0).clamp(0.5, 2.5)).unwrap_or(1.0);
+		let s = windows
+			.single()
+			.map(|w| (w.height() / 720.0).clamp(0.5, 2.5))
+			.unwrap_or(1.0);
 		g.scale = s;
 		ui::rebuild(&mut commands, &mut g);
 	}
@@ -391,7 +405,14 @@ fn play(
 			Press::Hit { grade, err, index } => {
 				let before = run.score.mult();
 				run.score.hit(grade, err);
-				set_flash(run, if grade == Grade::Perfect { Flash::Perfect } else { Flash::Good });
+				set_flash(
+					run,
+					if grade == Grade::Perfect {
+						Flash::Perfect
+					} else {
+						Flash::Good
+					}
+				);
 				for lane in 0..5 {
 					if run.judge.notes[index].mask & (1 << lane) != 0 {
 						run.fret_hit[lane] = now;

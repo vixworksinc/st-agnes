@@ -12,7 +12,13 @@ use bevy::{
 use super::{hiding_place, judge::NoteState, Guitar, Screen};
 use crate::{player::Player, story::Story, Controls};
 
-const KEYS: [KeyCode; 5] = [KeyCode::KeyA, KeyCode::KeyS, KeyCode::KeyD, KeyCode::KeyF, KeyCode::KeyG];
+const KEYS: [KeyCode; 5] = [
+	KeyCode::KeyA,
+	KeyCode::KeyS,
+	KeyCode::KeyD,
+	KeyCode::KeyF,
+	KeyCode::KeyG
+];
 
 #[derive(Default)]
 pub struct Plan {

@@ -132,7 +132,10 @@ pub(super) fn door(
 					eg.door_open = true;
 					eg.alert = true;
 				} else {
-					subs.say("A service door, chained from this side. Rusted through, but I've no reason to.", 4.0);
+					subs.say(
+						"A service door, chained from this side. Rusted through, but I've no reason to.",
+						4.0
+					);
 				}
 			}
 			StoryAction::Endgame(n) => {
@@ -239,9 +242,24 @@ fn spawn_car(
 		commands.entity(root).add_child(e);
 		e
 	};
-	part(commands, Cuboid::new(1.9, 0.75, 4.5).into(), &white, Transform::from_xyz(0.0, 0.7, 0.0));
-	part(commands, Cuboid::new(1.7, 0.6, 2.2).into(), &navy, Transform::from_xyz(0.0, 1.35, 0.1));
-	part(commands, Cuboid::new(1.92, 0.28, 4.52).into(), &navy, Transform::from_xyz(0.0, 0.55, 0.0));
+	part(
+		commands,
+		Cuboid::new(1.9, 0.75, 4.5).into(),
+		&white,
+		Transform::from_xyz(0.0, 0.7, 0.0)
+	);
+	part(
+		commands,
+		Cuboid::new(1.7, 0.6, 2.2).into(),
+		&navy,
+		Transform::from_xyz(0.0, 1.35, 0.1)
+	);
+	part(
+		commands,
+		Cuboid::new(1.92, 0.28, 4.52).into(),
+		&navy,
+		Transform::from_xyz(0.0, 0.55, 0.0)
+	);
 	for (x, z) in [(-0.95, -1.4), (0.95, -1.4), (-0.95, 1.4), (0.95, 1.4)] {
 		part(
 			commands,
@@ -250,8 +268,18 @@ fn spawn_car(
 			Transform::from_xyz(x, 0.34, z).with_rotation(Quat::from_rotation_z(FRAC_PI_2))
 		);
 	}
-	part(commands, Cuboid::new(0.55, 0.12, 0.28).into(), &bar_r, Transform::from_xyz(-0.33, 1.72, 0.1));
-	part(commands, Cuboid::new(0.55, 0.12, 0.28).into(), &bar_b, Transform::from_xyz(0.33, 1.72, 0.1));
+	part(
+		commands,
+		Cuboid::new(0.55, 0.12, 0.28).into(),
+		&bar_r,
+		Transform::from_xyz(-0.33, 1.72, 0.1)
+	);
+	part(
+		commands,
+		Cuboid::new(0.55, 0.12, 0.28).into(),
+		&bar_b,
+		Transform::from_xyz(0.33, 1.72, 0.1)
+	);
 	for (red, x) in [(true, -0.33), (false, 0.33)] {
 		let l = commands
 			.spawn((
@@ -331,15 +359,55 @@ fn spawn_officer(
 	};
 	// Legs, torso with a hi-vis band, head, cap, arms.
 	for x in [-0.1, 0.1] {
-		part(commands, Cuboid::new(0.16, 0.85, 0.2).into(), &navy, Transform::from_xyz(x, 0.42, 0.0));
+		part(
+			commands,
+			Cuboid::new(0.16, 0.85, 0.2).into(),
+			&navy,
+			Transform::from_xyz(x, 0.42, 0.0)
+		);
 	}
-	part(commands, Cuboid::new(0.5, 0.66, 0.3).into(), &navy, Transform::from_xyz(0.0, 1.18, 0.0));
-	part(commands, Cuboid::new(0.52, 0.08, 0.32).into(), &vest, Transform::from_xyz(0.0, 1.08, 0.0));
-	part(commands, Cuboid::new(0.1, 0.5, 0.31).into(), &vest, Transform::from_xyz(0.14, 1.2, 0.0));
-	part(commands, Sphere::new(0.12).into(), &skin, Transform::from_xyz(0.0, 1.66, 0.0));
-	part(commands, Cylinder::new(0.14, 0.07).into(), &black, Transform::from_xyz(0.0, 1.76, 0.0));
-	part(commands, Cuboid::new(0.26, 0.02, 0.12).into(), &black, Transform::from_xyz(0.0, 1.73, -0.12));
-	part(commands, Cuboid::new(0.12, 0.55, 0.12).into(), &navy, Transform::from_xyz(-0.32, 1.18, 0.0));
+	part(
+		commands,
+		Cuboid::new(0.5, 0.66, 0.3).into(),
+		&navy,
+		Transform::from_xyz(0.0, 1.18, 0.0)
+	);
+	part(
+		commands,
+		Cuboid::new(0.52, 0.08, 0.32).into(),
+		&vest,
+		Transform::from_xyz(0.0, 1.08, 0.0)
+	);
+	part(
+		commands,
+		Cuboid::new(0.1, 0.5, 0.31).into(),
+		&vest,
+		Transform::from_xyz(0.14, 1.2, 0.0)
+	);
+	part(
+		commands,
+		Sphere::new(0.12).into(),
+		&skin,
+		Transform::from_xyz(0.0, 1.66, 0.0)
+	);
+	part(
+		commands,
+		Cylinder::new(0.14, 0.07).into(),
+		&black,
+		Transform::from_xyz(0.0, 1.76, 0.0)
+	);
+	part(
+		commands,
+		Cuboid::new(0.26, 0.02, 0.12).into(),
+		&black,
+		Transform::from_xyz(0.0, 1.73, -0.12)
+	);
+	part(
+		commands,
+		Cuboid::new(0.12, 0.55, 0.12).into(),
+		&navy,
+		Transform::from_xyz(-0.32, 1.18, 0.0)
+	);
 	// The right arm out in front with the torch.
 	part(
 		commands,
@@ -419,7 +487,9 @@ pub(super) fn police(
 		let act = logic::decide(eg.phase, dist, in_open, o.hunting || eg.alert);
 		o.hunting = act == Act::Hunt;
 		match act {
-			Act::Arrest if pres.fall.is_none() && !eg.testing && story.outcome == Outcome::Playing && !crate::mods::god() => {
+			Act::Arrest
+				if pres.fall.is_none() && !eg.testing && story.outcome == Outcome::Playing && !crate::mods::god() =>
+			{
 				story.arrested = true;
 				story.outcome = Outcome::Caught(
 					"ARRESTED. The police were waiting outside. You had every file on your phone, and nowhere left to run.".into()
@@ -500,7 +570,11 @@ pub(super) fn megaphone(
 	}
 	if eg.phase == Phase::Escape {
 		*next = 4.5;
-		let lines = ["STOP! POLICE! STOP RIGHT THERE!", "HE'S RUNNING FOR THE TREES!", "GET HIM! DON'T LET HIM GET AWAY!"];
+		let lines = [
+			"STOP! POLICE! STOP RIGHT THERE!",
+			"HE'S RUNNING FOR THE TREES!",
+			"GET HIM! DON'T LET HIM GET AWAY!"
+		];
 		subs.say(lines[*n % lines.len()], 2.5);
 	} else {
 		*next = 14.0;

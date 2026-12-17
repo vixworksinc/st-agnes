@@ -65,7 +65,7 @@
 	),
 	(
 		id: "br_pipe_tag",
-		kind: Evidence,
+		kind: Note,
 		title: "Tag on a valve",
 		surface: Floor,
 		at: ["backrooms:2"],

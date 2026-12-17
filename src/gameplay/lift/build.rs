@@ -3,7 +3,12 @@
 //! inside the car a lining, a ceiling lamp, a panel of floor buttons and an indicator.
 //! The derelict doors, the jammed car doors and the service ladder are cleared away.
 
-use bevy::{asset::RenderAssetUsages, pbr::NotShadowCaster, prelude::*, render::render_resource::{Extent3d, TextureDimension, TextureFormat}};
+use bevy::{
+	asset::RenderAssetUsages,
+	pbr::NotShadowCaster,
+	prelude::*,
+	render::render_resource::{Extent3d, TextureDimension, TextureFormat}
+};
 
 use super::{geom::*, Landing, Mats, Shaft};
 use crate::{
@@ -224,10 +229,28 @@ pub fn go_live(
 		}
 		// Frame in the hall: jambs, header, sill.
 		for z in [SH_DOOR.0 - 0.07, SH_DOOR.1 + 0.07] {
-			bx(commands, meshes, steel, Vec3::new(X0 + 0.015, y0 + 1.15, z), Vec3::new(0.04, 2.3, 0.14));
+			bx(
+				commands,
+				meshes,
+				steel,
+				Vec3::new(X0 + 0.015, y0 + 1.15, z),
+				Vec3::new(0.04, 2.3, 0.14)
+			);
 		}
-		bx(commands, meshes, steel, Vec3::new(X0 + 0.015, y0 + 2.25, mid), Vec3::new(0.04, 0.12, width + 0.28));
-		bx(commands, meshes, &mats.plate, Vec3::new(X0 - 0.15, y0 + 0.012, mid), Vec3::new(0.3, 0.024, width));
+		bx(
+			commands,
+			meshes,
+			steel,
+			Vec3::new(X0 + 0.015, y0 + 2.25, mid),
+			Vec3::new(0.04, 0.12, width + 0.28)
+		);
+		bx(
+			commands,
+			meshes,
+			&mats.plate,
+			Vec3::new(X0 - 0.15, y0 + 0.012, mid),
+			Vec3::new(0.3, 0.024, width)
+		);
 		// The indicator over the door and the call button beside it.
 		bx(
 			commands,
@@ -247,13 +270,35 @@ pub fn go_live(
 			0
 		));
 		let bz = SH_DOOR.1 + 0.4;
-		bx(commands, meshes, steel, Vec3::new(X0 + 0.02, y0 + 1.15, bz), Vec3::new(0.03, 0.26, 0.12));
-		bx(commands, meshes, &mats.lit, Vec3::new(X0 + 0.04, y0 + 1.2, bz), Vec3::new(0.015, 0.06, 0.06));
-		bx(commands, meshes, &mats.off, Vec3::new(X0 + 0.04, y0 + 1.1, bz), Vec3::new(0.015, 0.06, 0.06));
+		bx(
+			commands,
+			meshes,
+			steel,
+			Vec3::new(X0 + 0.02, y0 + 1.15, bz),
+			Vec3::new(0.03, 0.26, 0.12)
+		);
+		bx(
+			commands,
+			meshes,
+			&mats.lit,
+			Vec3::new(X0 + 0.04, y0 + 1.2, bz),
+			Vec3::new(0.015, 0.06, 0.06)
+		);
+		bx(
+			commands,
+			meshes,
+			&mats.off,
+			Vec3::new(X0 + 0.04, y0 + 1.1, bz),
+			Vec3::new(0.015, 0.06, 0.06)
+		);
 		commands.spawn((
 			Transform::default(),
 			Interactable {
-				prompt: if f == 0 { "Call the lift (ground floor)".into() } else { format!("Call the lift (floor {f})") },
+				prompt: if f == 0 {
+					"Call the lift (ground floor)".into()
+				} else {
+					format!("Call the lift (floor {f})")
+				},
 				bounds: Aabb::new(
 					Vec3::new(X0, y0 + 0.95, bz - 0.14),
 					Vec3::new(X0 + 0.2, y0 + 1.4, bz + 0.14)
@@ -278,9 +323,18 @@ pub fn go_live(
 	};
 	// Lining on the three walls, a floor plate, ceiling lamps.
 	let lining = [
-		(Vec3::new(x0 + 0.046, 1.14, (z0 + z1) * 0.5), Vec3::new(0.012, 2.12, z1 - z0 - 0.1)),
-		(Vec3::new((x0 + x1) * 0.5, 1.14, z0 + 0.046), Vec3::new(x1 - x0 - 0.1, 2.12, 0.012)),
-		(Vec3::new((x0 + x1) * 0.5, 1.14, z1 - 0.046), Vec3::new(x1 - x0 - 0.1, 2.12, 0.012))
+		(
+			Vec3::new(x0 + 0.046, 1.14, (z0 + z1) * 0.5),
+			Vec3::new(0.012, 2.12, z1 - z0 - 0.1)
+		),
+		(
+			Vec3::new((x0 + x1) * 0.5, 1.14, z0 + 0.046),
+			Vec3::new(x1 - x0 - 0.1, 2.12, 0.012)
+		),
+		(
+			Vec3::new((x0 + x1) * 0.5, 1.14, z1 - 0.046),
+			Vec3::new(x1 - x0 - 0.1, 2.12, 0.012)
+		)
 	];
 	for (c, s) in lining {
 		let e = bx(commands, meshes, steel, c, s);
@@ -350,7 +404,13 @@ pub fn go_live(
 	// The panel: floor buttons in two columns (top floor at the top), open and close below.
 	let px = x1 - 0.62;
 	let pz = z1 - 0.046;
-	let e = bx(commands, meshes, steel, Vec3::new(px, 1.36, pz - 0.006), Vec3::new(0.34, 0.74, 0.012));
+	let e = bx(
+		commands,
+		meshes,
+		steel,
+		Vec3::new(px, 1.36, pz - 0.006),
+		Vec3::new(0.34, 0.74, 0.012)
+	);
 	kid(commands, e);
 	let mut buttons = Vec::new();
 	for f in 0..FLOORS {
@@ -374,7 +434,11 @@ pub fn go_live(
 			.spawn((
 				Transform::default(),
 				Interactable {
-					prompt: if f == 0 { "Ground floor".into() } else { format!("Floor {f}") },
+					prompt: if f == 0 {
+						"Ground floor".into()
+					} else {
+						format!("Floor {f}")
+					},
 					bounds,
 					action: Action::Story(StoryAction::Lift(f as u8))
 				},

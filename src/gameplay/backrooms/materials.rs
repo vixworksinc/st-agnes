@@ -420,7 +420,8 @@ impl Grade {
 		&self,
 		o: &Grade
 	) -> bool {
-		let d = |a: LinearRgba, b: LinearRgba| (a.red - b.red).abs() + (a.green - b.green).abs() + (a.blue - b.blue).abs();
+		let d =
+			|a: LinearRgba, b: LinearRgba| (a.red - b.red).abs() + (a.green - b.green).abs() + (a.blue - b.blue).abs();
 		d(self.clear, o.clear) + d(self.ambient, o.ambient) + d(self.fog, o.fog) < 0.004
 			&& (self.lux - o.lux).abs() < 0.2
 			&& (self.density - o.density).abs() < 0.0004

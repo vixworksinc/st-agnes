@@ -57,9 +57,9 @@ pub fn range(voice: Voice) -> (u8, u8) {
 #[derive(Clone, Copy, Debug)]
 pub struct Chord {
 	/// Pitch class of the root, C = 0.
-	pub root: u8,
+	pub root:  u8,
 	#[cfg_attr(not(test), allow(dead_code))]
-	pub name: &'static str,
+	pub name:  &'static str,
 	/// Semitones above the root: 3rd or 4th (for the bass), then the voicing's tones.
 	pub third: u8,
 	pub tones: [u8; 4]
@@ -71,7 +71,12 @@ const fn ch(
 	third: u8,
 	tones: [u8; 4]
 ) -> Chord {
-	Chord { root, name, third, tones }
+	Chord {
+		root,
+		name,
+		third,
+		tones
+	}
 }
 
 const D: u8 = 2;
@@ -158,7 +163,7 @@ pub fn progression() -> Vec<Chord> {
 		dm9(),
 		g13(),
 		bm7b5(),
-		e7b9()
+		e7b9(),
 	]
 }
 
@@ -332,7 +337,12 @@ pub fn render(notes: &[Note]) -> Vec<f32> {
 					let body = (TAU * f * t + idx * m).sin();
 					let tine = 0.10 * (TAU * f * 7.0 * t).sin() * (-t * 22.0).exp() * note.vel;
 					let trem = 1.0 + 0.07 * (TAU * 4.6 * t).sin();
-					add(&mut out, start, i, (body * 0.8 + tine) * attack * decay * rel * trem * note.vel * 0.22);
+					add(
+						&mut out,
+						start,
+						i,
+						(body * 0.8 + tine) * attack * decay * rel * trem * note.vel * 0.22
+					);
 				}
 			}
 			Voice::Vibes => {
@@ -407,7 +417,13 @@ pub fn darken(src: &[f32]) -> Vec<f32> {
 		})
 		.collect();
 	let mut out = dull.clone();
-	for (d, g) in [(0.043, 0.38), (0.071, 0.32), (0.113, 0.27), (0.171, 0.22), (0.263, 0.16)] {
+	for (d, g) in [
+		(0.043, 0.38),
+		(0.071, 0.32),
+		(0.113, 0.27),
+		(0.171, 0.22),
+		(0.263, 0.16)
+	] {
 		let off = (d * RATE as f32) as usize % n;
 		for i in 0..n {
 			out[i] += dull[(i + n - off) % n] * g;
@@ -467,7 +483,11 @@ pub fn mix(l: Listen) -> Mix {
 		(near * 0.8 + tail * 0.2) * through * lobby * floors * smooth(1.0 - l.dist / 40.0)
 	};
 	// How bright: in the car or in the open doorway; otherwise it is heard through walls.
-	let open = if l.in_car { 1.0 } else { l.doors * if l.in_lobby { 1.0 } else { 0.35 } };
+	let open = if l.in_car {
+		1.0
+	} else {
+		l.doors * if l.in_lobby { 1.0 } else { 0.35 }
+	};
 	let dark = (1.0 - open * 0.9 + eerie * 0.55).clamp(0.0, 1.0);
 	let wobble = (l.t * 0.8).sin() * 0.6 + (l.t * 3.3).sin() * 0.4;
 	Mix {
@@ -543,7 +563,10 @@ mod tests {
 			.filter(|n| n.voice == Voice::Bass)
 			.map(|n| n.midi)
 			.collect();
-		let big = bass.windows(2).filter(|w| (w[0] as i32 - w[1] as i32).abs() > 12).count();
+		let big = bass
+			.windows(2)
+			.filter(|w| (w[0] as i32 - w[1] as i32).abs() > 12)
+			.count();
 		assert!(big < bass.len() / 8, "{big} leaps of more than an octave");
 		assert!((0.03..0.15).contains(&SWING));
 		assert!((swung(0.5) - 0.5 - SWING).abs() < 1e-6 && swung(1.0) == 1.0 && swung(1.5) > 1.5);

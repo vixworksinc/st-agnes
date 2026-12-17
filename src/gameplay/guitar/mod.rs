@@ -45,7 +45,16 @@ impl Plugin for GuitarPlugin {
 					test::run.run_if(|| std::env::args().any(|a| a == "--guitar-test")),
 					systems::pickup.after(crate::interact::interact),
 					systems::drive.after(crate::cursor_lock),
-					(ui::gems, ui::lines, ui::frets, ui::sils, ui::shimmer, ui::meters, ui::hud, ui::stars)
+					(
+						ui::gems,
+						ui::lines,
+						ui::frets,
+						ui::sils,
+						ui::shimmer,
+						ui::meters,
+						ui::hud,
+						ui::stars
+					)
 				)
 					.chain()
 			);
@@ -155,7 +164,11 @@ fn spawn_prop(
 		))
 		.with_children(|p| {
 			let mut add = |p: &mut ChildSpawnerCommands, size: Vec3, at: Vec3, m: &Handle<StandardMaterial>| {
-				p.spawn((part(&mut meshes, size), MeshMaterial3d(m.clone()), Transform::from_translation(at)));
+				p.spawn((
+					part(&mut meshes, size),
+					MeshMaterial3d(m.clone()),
+					Transform::from_translation(at)
+				));
 			};
 			add(p, Vec3::new(0.36, 0.34, 0.05), Vec3::new(0.0, 0.22, 0.0), &body);
 			add(p, Vec3::new(0.2, 0.18, 0.05), Vec3::new(0.0, 0.45, 0.0), &body);
@@ -167,7 +180,12 @@ fn spawn_prop(
 			// Five fret buttons up the neck, each a little proud of it.
 			for (i, c) in fret_colours.iter().enumerate() {
 				let m = plastic(*c, 0.35);
-				add(p, Vec3::new(0.05, 0.028, 0.02), Vec3::new(0.0, 0.58 + i as f32 * 0.075, 0.03), &m);
+				add(
+					p,
+					Vec3::new(0.05, 0.028, 0.02),
+					Vec3::new(0.0, 0.58 + i as f32 * 0.075, 0.03),
+					&m
+				);
 			}
 		});
 }

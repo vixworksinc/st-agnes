@@ -53,8 +53,10 @@ impl World for [Aabb] {
 				let (sx, sz) = (c.max.x - c.min.x, c.max.z - c.min.z);
 				(0.55..1.15).contains(&top)
 					&& c.max.y - c.min.y > 0.4
-					&& sx > 0.35 && sz > 0.35
-					&& sx < 3.2 && sz < 3.2
+					&& sx > 0.35
+					&& sz > 0.35
+					&& sx < 3.2
+					&& sz < 3.2
 					&& c.min.x > area.min.x - 0.01
 					&& c.max.x < area.max.x + 0.01
 					&& c.min.z > area.min.z - 0.01
@@ -185,8 +187,14 @@ fn rand_in(
 	rnd: &mut Rnd,
 	margin: f32
 ) -> Vec2 {
-	let (mx, mz) = (margin.min((a.max.x - a.min.x) * 0.4), margin.min((a.max.z - a.min.z) * 0.4));
-	Vec2::new(rnd.range(a.min.x + mx, a.max.x - mx), rnd.range(a.min.z + mz, a.max.z - mz))
+	let (mx, mz) = (
+		margin.min((a.max.x - a.min.x) * 0.4),
+		margin.min((a.max.z - a.min.z) * 0.4)
+	);
+	Vec2::new(
+		rnd.range(a.min.x + mx, a.max.x - mx),
+		rnd.range(a.min.z + mz, a.max.z - mz)
+	)
 }
 
 fn floor_spot(
@@ -224,7 +232,10 @@ fn desk_spot(
 			rnd.range(t.min.z + 0.12, (t.max.z - 0.12).max(t.min.z + 0.13))
 		);
 		let at = Vec3::new(p.x, t.max.y + 0.006, p.y);
-		if taken.iter().all(|o| (o.x - at.x).abs() > 0.3 || (o.z - at.z).abs() > 0.3 || (o.y - at.y).abs() > 0.2) {
+		if taken
+			.iter()
+			.all(|o| (o.x - at.x).abs() > 0.3 || (o.z - at.z).abs() > 0.3 || (o.y - at.y).abs() > 0.2)
+		{
 			return Some(at);
 		}
 	}
@@ -288,7 +299,11 @@ pub fn plan(
 		}
 		// Least-used room first (spread them out), then at random among ties.
 		let key = |room: &Room| (room.name.clone(), (room.area.min.y * 10.0) as i32);
-		let least = cands.iter().map(|c| load.get(&key(c)).copied().unwrap_or(0)).min().unwrap_or(0);
+		let least = cands
+			.iter()
+			.map(|c| load.get(&key(c)).copied().unwrap_or(0))
+			.min()
+			.unwrap_or(0);
 		let pool: Vec<&Room> = cands
 			.iter()
 			.copied()
@@ -300,7 +315,12 @@ pub fn plan(
 			let i = (rnd.f() * rest.len() as f32) as usize % rest.len();
 			order.push(rest.swap_remove(i));
 		}
-		order.extend(cands.iter().copied().filter(|c| !pool.iter().any(|p| std::ptr::eq(*p, *c))));
+		order.extend(
+			cands
+				.iter()
+				.copied()
+				.filter(|c| !pool.iter().any(|p| std::ptr::eq(*p, *c)))
+		);
 		let taken: Vec<Vec3> = out.iter().map(|p| p.pos).collect();
 		'rooms: for room in order {
 			let want = match r.surface {
@@ -324,7 +344,11 @@ pub fn plan(
 					Surface::Desk => desk_spot(world, room, &mut rnd, &taken)
 						.map(|p| (p, rnd.range(0.0, std::f32::consts::TAU), Surface::Desk)),
 					_ => floor_spot(world, room, &mut rnd)
-						.filter(|p| taken.iter().all(|o| (o.x - p.x).abs() > 0.35 || (o.z - p.z).abs() > 0.35 || (o.y - p.y).abs() > 0.3))
+						.filter(|p| {
+							taken.iter().all(|o| {
+								(o.x - p.x).abs() > 0.35 || (o.z - p.z).abs() > 0.35 || (o.y - p.y).abs() > 0.3
+							})
+						})
 						.map(|p| (p, rnd.range(0.0, std::f32::consts::TAU), Surface::Floor))
 				};
 				if let Some((pos, yaw, surface)) = got {
@@ -359,7 +383,11 @@ pub fn plan_backrooms(
 	}
 	let mut used: Vec<usize> = Vec::new();
 	for (index, r) in cat.items.iter().enumerate() {
-		if !r.at.iter().any(|t| t.strip_prefix("backrooms:").and_then(|n| n.parse::<usize>().ok()) == Some(level)) {
+		if !r
+			.at
+			.iter()
+			.any(|t| t.strip_prefix("backrooms:").and_then(|n| n.parse::<usize>().ok()) == Some(level))
+		{
 			continue;
 		}
 		let mut rnd = Rnd::new(seed ^ seed_of(&r.id) ^ (level as u64 + 1) * 0x9d);

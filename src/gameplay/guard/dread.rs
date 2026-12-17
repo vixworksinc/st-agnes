@@ -93,14 +93,14 @@ impl Smoother {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Look {
 	/// Heartbeat loudness, beats a minute.
-	pub heart:     f32,
-	pub bpm:       f32,
-	pub breath:    f32,
-	pub tinnitus:  f32,
-	pub growl:     f32,
+	pub heart:    f32,
+	pub bpm:      f32,
+	pub breath:   f32,
+	pub tinnitus: f32,
+	pub growl:    f32,
 	/// Screen-edge darkening (alpha of the tunnel) and the grey wash.
-	pub tunnel:    f32,
-	pub desat:     f32
+	pub tunnel:   f32,
+	pub desat:    f32
 }
 
 pub fn look(d: f32) -> Look {
@@ -253,7 +253,14 @@ impl Scheduler {
 			}
 			Phase::Stalking => {
 				if near {
-					v.extend([Cue::Whisper, Cue::Doorway, Cue::Follow, Cue::WalkieMimic, Cue::Keys, Cue::Tilt]);
+					v.extend([
+						Cue::Whisper,
+						Cue::Doorway,
+						Cue::Follow,
+						Cue::WalkieMimic,
+						Cue::Keys,
+						Cue::Tilt
+					]);
 				}
 				v.push(Cue::Drag);
 			}
@@ -427,7 +434,9 @@ mod tests {
 		assert!(dips_seen > dips_unseen && dips_unseen > 0);
 		assert!(torch(1.0, false, 0.05, 0.0) <= 0.7);
 		// The tell dips it hard at calm.
-		let tell: f32 = (0..100).map(|i| torch(0.0, false, i as f32 * 0.01, 1.0)).fold(1.0, f32::min);
+		let tell: f32 = (0..100)
+			.map(|i| torch(0.0, false, i as f32 * 0.01, 1.0))
+			.fold(1.0, f32::min);
 		assert!(tell < 0.2);
 	}
 
@@ -467,7 +476,10 @@ mod tests {
 			s.tick(0.1, &ctx(0.1, 20.0));
 		}
 		assert!(quiet_secs > 300.0, "{quiet_secs}");
-		assert!((quiet_cues as f32) < quiet_secs / 15.0 + 2.0, "{quiet_cues} cues in {quiet_secs}s of quiet");
+		assert!(
+			(quiet_cues as f32) < quiet_secs / 15.0 + 2.0,
+			"{quiet_cues} cues in {quiet_secs}s of quiet"
+		);
 	}
 
 	#[test]
@@ -492,7 +504,10 @@ mod tests {
 		}
 		assert!(seen_phase.iter().all(|p| *p));
 		assert!(burst_secs > 30.0);
-		assert!(burst_cues as f32 / burst_secs > 1.0 / (BURST_EVERY * 2.5), "{burst_cues} in {burst_secs}");
+		assert!(
+			burst_cues as f32 / burst_secs > 1.0 / (BURST_EVERY * 2.5),
+			"{burst_cues} in {burst_secs}"
+		);
 	}
 
 	#[test]
@@ -519,6 +534,8 @@ mod tests {
 		let high = run(2, 4000.0, ctx(0.95, 10.0));
 		assert!(high.iter().any(|(_, c, _)| *c == Cue::Growl));
 		let far = run(2, 4000.0, ctx(0.95, 200.0));
-		assert!(!far.iter().any(|(_, c, _)| matches!(*c, Cue::Growl | Cue::Whisper | Cue::Doorway | Cue::Keys)));
+		assert!(!far
+			.iter()
+			.any(|(_, c, _)| matches!(*c, Cue::Growl | Cue::Whisper | Cue::Doorway | Cue::Keys)));
 	}
 }
