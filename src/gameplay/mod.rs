@@ -7,6 +7,7 @@ pub mod hazards;
 pub mod interact;
 pub mod items;
 pub mod player;
+pub mod power;
 pub mod pushable;
 pub mod security;
 pub mod story;

@@ -22,11 +22,11 @@ use bevy::{
 	window::{CursorGrabMode, PrimaryWindow}
 };
 use gameplay::{
-	archives, body, characters, ending, guard, hazards, interact, items, player, pushable, security, story, struggle,
-	viewmodel
+	archives, body, characters, ending, guard, hazards, interact, items, player, power, pushable, security, story,
+	struggle, viewmodel
 };
 use multiplayer::{lobby, net, spectate, voice};
-use render::{antitile, envmap, facade, footage, overgrowth, sky, textures};
+use render::{antitile, envmap, facade, film, footage, overgrowth, parallax, sky, textures};
 use ui::{credits, hud, loading, lore, minimap, settings, title, tv};
 
 /// Mouse-lock state and look settings, shared by every system that reads input.
@@ -69,6 +69,7 @@ fn main() {
 			|| a == "--tp-shot"
 			|| a == "--net-host"
 			|| a == "--net-join"
+			|| a == "--power-test"
 	});
 	App::new()
 		.add_plugins(
@@ -95,6 +96,7 @@ fn main() {
 					..default()
 				})
 		)
+		.add_plugins(film::FilmPlugin)
 		.add_plugins(mods::ModsPlugin)
 		.add_plugins(credits::CreditsPlugin)
 		.add_plugins(tv::TvPlugin)
@@ -107,7 +109,9 @@ fn main() {
 		.add_systems(Update, window_icon)
 		.insert_resource(bevy::pbr::DefaultOpaqueRendererMethod::deferred())
 		.init_resource::<Controls>()
-		.insert_resource(if std::env::args().any(|a| a == "--test") {
+		.insert_resource(if maps::data::map_arg().is_some() {
+			world::MapChoice::Custom
+		} else if std::env::args().any(|a| a == "--test") {
 			world::MapChoice::Test
 		} else {
 			world::MapChoice::Abandoned
@@ -145,8 +149,11 @@ fn main() {
 				ending::EndingPlugin
 			)
 		))
+		.add_plugins(parallax::ParallaxPlugin)
+		.add_plugins(power::PowerPlugin)
 		.init_resource::<spectate::Watching>()
 		.add_plugins(spectate::SpectatePlugin)
+		.add_plugins(render::vfx::VfxPlugin)
 		.add_systems(Update, cursor_lock)
 		.run();
 }
@@ -173,6 +180,7 @@ pub fn cursor_lock(
 			|| a == "--tp-shot"
 			|| a == "--net-host"
 			|| a == "--net-join"
+			|| a == "--power-test"
 	}) {
 		return;
 	}
@@ -300,6 +308,9 @@ fn fps_strip(
 		}
 		if has("taa") {
 			c.remove::<bevy::core_pipeline::experimental::taa::TemporalAntiAliasing>();
+		}
+		if has("film") {
+			c.remove::<film::FilmUniform>();
 		}
 		if has("bloom") {
 			c.remove::<bevy::core_pipeline::bloom::Bloom>();

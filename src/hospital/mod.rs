@@ -6,7 +6,7 @@
 mod carpark;
 mod font;
 mod logic;
-mod vehicles;
+pub(crate) mod vehicles;
 
 use bevy::prelude::*;
 use carpark::car_park;

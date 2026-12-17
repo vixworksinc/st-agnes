@@ -71,7 +71,9 @@ pub enum Shared {
 	LiftDoors,
 	Hatch,
 	CamerasOff,
-	Shed
+	Shed,
+	/// A power box that's been switched on (power/).
+	Power(usize)
 }
 
 impl StoryAction {
@@ -85,7 +87,8 @@ impl StoryAction {
 					Shared::LiftDoors => StoryAction::LiftDoors,
 					Shared::Hatch => StoryAction::Hatch,
 					Shared::CamerasOff => StoryAction::CamerasOff,
-					Shared::Shed => StoryAction::OpenShed
+					Shared::Shed => StoryAction::OpenShed,
+					Shared::Power(i) => StoryAction::Power(*i)
 				},
 				true
 			),
@@ -117,6 +120,8 @@ pub enum StoryAction {
 	Valve(usize),
 	/// A note: handled in lore.rs.
 	Note(usize),
+	/// A power box: handled in power/.
+	Power(usize),
 	/// Something a teammate did on their machine (co-op), done here too.
 	Teammate(Shared)
 }

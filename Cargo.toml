@@ -10,6 +10,9 @@ winit = { version = "0.30", default-features = false }
 cpal = "0.15"
 rodio = { version = "0.20", default-features = false }
 arboard = { version = "3", default-features = false }
+# Map files (assets/maps/*.ron).
+ron = "0.8"
+serde = { version = "1", features = ["derive"] }
 
 # Keep our own code quick to compile but run the engine optimized,
 # otherwise debug builds of Bevy crawl.

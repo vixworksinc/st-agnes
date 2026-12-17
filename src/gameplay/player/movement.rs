@@ -13,6 +13,7 @@ pub(super) fn movement(
 	cols: Res<Colliders>,
 	ladders: Option<Res<Ladders>>,
 	mods: Res<crate::mods::Mods>,
+	settings: Res<crate::settings::Settings>,
 	mut p: ResMut<Player>,
 	mut cam: Query<&mut Transform, With<WorldCamera>>
 ) {
@@ -55,7 +56,7 @@ pub(super) fn movement(
 
 	// --- jump (with a moment's grace after walking off an edge) -------------
 	let grounded = p.on_ground || (p.air_time < COYOTE && !p.jumped);
-	if !on_ladder && !mods.fly && active && keys.just_pressed(KeyCode::Space) && grounded {
+	if !on_ladder && !mods.fly && active && jump_wanted(&keys, settings.auto_hop) && grounded {
 		start_jump(&mut p);
 	}
 
@@ -177,6 +178,18 @@ fn top_speed(
 		* speed_mult;
 	p.sprinting = p.sprint > 0.5 && moving && !ducking;
 	max_speed
+}
+
+/// Jump pressed this frame, or (auto hop) still held so you hop again on landing.
+fn jump_wanted(
+	keys: &ButtonInput<KeyCode>,
+	auto_hop: bool
+) -> bool {
+	if auto_hop {
+		keys.pressed(KeyCode::Space)
+	} else {
+		keys.just_pressed(KeyCode::Space)
+	}
 }
 
 /// The jump: an impulse, never lowering a faster upward speed.
@@ -334,5 +347,35 @@ fn move_with_collision(
 	p.step_offset *= (-15.0 * dt).exp();
 	if p.step_offset.abs() < 0.001 {
 		p.step_offset = 0.0;
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	fn held() -> ButtonInput<KeyCode> {
+		let mut k = ButtonInput::<KeyCode>::default();
+		k.press(KeyCode::Space);
+		k.clear_just_pressed(KeyCode::Space);
+		k
+	}
+
+	#[test]
+	fn auto_hop_rejumps_while_held() {
+		assert!(jump_wanted(&held(), true));
+	}
+
+	#[test]
+	fn without_auto_hop_a_held_key_does_not_rejump() {
+		assert!(!jump_wanted(&held(), false));
+	}
+
+	#[test]
+	fn a_fresh_press_always_jumps() {
+		let mut k = ButtonInput::<KeyCode>::default();
+		k.press(KeyCode::Space);
+		assert!(jump_wanted(&k, false));
+		assert!(jump_wanted(&k, true));
 	}
 }

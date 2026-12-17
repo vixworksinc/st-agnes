@@ -32,7 +32,7 @@ The ambient track (`assets/audio/ambience.mp3`) loops for the whole game; pausin
 
 ## The camcorder
 
-The game is the tape. You see it through a late-90s camcorder: grain, scanlines, a rolling tracking band, head-switching noise along the bottom, colour fringing, and the viewfinder's REC light, counter, battery and date. It breaks up into static when the guard is onto you and when the tape ends. Turn it off with Camcorder effects in Settings, or run with `--clean`.
+The game is the tape. You see it through a late-90s camcorder: grain, scanlines, a rolling tracking band, head-switching noise along the bottom, colour fringing, and the viewfinder's REC light, counter, battery and date. It is a real post-process pass (`src/render/film/`) with a film camera and an eye model (night vision, grain, lens fringing, flare); the VHS part tears and wobbles the picture itself, and goes berserk when the guard is onto you and when the tape ends. Turn it off with Camcorder effects in Settings, or run with `--clean` (no VHS; the lens and the eye stay).
 
 ## Settings
 
@@ -51,11 +51,13 @@ or double-click `play.cmd`. The first build takes a few minutes; later ones are 
 | Flag | |
 |---|---|
 | (none) | The story: outside the abandoned building, at night under a moon and stars |
-| `--test` | The grey night-time test level |
+| `--test` | The grey night-time test level (data: `assets/maps/test.ron`) |
+| `--map <file.ron>` | Any map file, built like the test level, rebuilt when it changes (see `docs/maps.md`) |
 | `--shots` | Fly through set viewpoints, save `shots/N.png`, quit (for checking the look) |
 | `--tackle-test` | Get tackled in a ward, save `shots/tackle_N.png` of the fall and the end card, quit |
 | `--clean` | No camcorder effects |
 | `--ambush-test` | Spring the final ambush, sprint, then stop; logs the gap, saves `shots/ambush_N.png` |
+| `--power-test` | A bot plays all five power-box minigames in turn, logs the result, saves `shots/power_N_*.png` |
 
 e.g. `cargo run --release -- --test`
 

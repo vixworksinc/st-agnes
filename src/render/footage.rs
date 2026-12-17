@@ -6,22 +6,16 @@
 //! Also: being tackled (the camera hits the floor) and the end of the tape (the
 //! win and lose screens).
 
-use bevy::{
-	asset::weak_handle,
-	core_pipeline::post_process::ChromaticAberration,
-	prelude::*,
-	render::render_resource::{AsBindGroup, ShaderRef}
-};
+use bevy::prelude::*;
 
 use crate::{
+	film::Vhs,
 	hud::Face,
 	player::{Player, WorldCamera},
 	settings::Settings,
 	story::{Detection, Outcome, Story, DETECT_LIMIT},
 	world::MapChoice
 };
-
-const SHADER: Handle<Shader> = weak_handle!("2b7a4c1e-5f3d-4e8a-9c6b-1d0e2f3a4b5c");
 
 pub struct FootagePlugin;
 
@@ -34,12 +28,11 @@ impl Plugin for FootagePlugin {
 		&self,
 		app: &mut App
 	) {
-		app.add_plugins(UiMaterialPlugin::<FootageMaterial>::default())
-			.init_resource::<Glitch>()
+		app.init_resource::<Glitch>()
 			.add_systems(Startup, setup)
 			.add_systems(
 				Update,
-				(overlay, osd, lens, end_screen).run_if(resource_equals(MapChoice::Abandoned))
+				(drive_vhs, osd, end_screen).run_if(resource_equals(MapChoice::Abandoned))
 			)
 			.add_systems(
 				Update,
@@ -59,25 +52,10 @@ impl Plugin for FootagePlugin {
 	}
 }
 
-#[derive(AsBindGroup, Asset, TypePath, Debug, Clone)]
-pub struct FootageMaterial {
-	/// x: time, y: glitch 0..1, z: strength, w: aspect.
-	#[uniform(0)]
-	params: Vec4
-}
-
-impl UiMaterial for FootageMaterial {
-	fn fragment_shader() -> ShaderRef {
-		ShaderRef::Handle(SHADER)
-	}
-}
-
 /// Interference: bumps up on a hit, dies away.
 #[derive(Resource, Default)]
 pub struct Glitch(pub f32);
 
-#[derive(Component)]
-struct Overlay;
 #[derive(Component)]
 struct Osd;
 #[derive(Component)]
@@ -100,29 +78,11 @@ const OSD: Color = Color::srgba(0.94, 0.94, 0.9, 0.88);
 
 fn setup(
 	mut commands: Commands,
-	mut shaders: ResMut<Assets<Shader>>,
-	mut mats: ResMut<Assets<FootageMaterial>>,
 	map: Res<MapChoice>
 ) {
 	if *map != MapChoice::Abandoned {
 		return;
 	}
-	let _ = shaders.insert(&SHADER, Shader::from_wgsl(include_str!("footage.wgsl"), "footage.wgsl"));
-	commands.spawn((
-		Overlay,
-		Node {
-			position_type: PositionType::Absolute,
-			width: Val::Percent(100.0),
-			height: Val::Percent(100.0),
-			..default()
-		},
-		MaterialNode(mats.add(FootageMaterial {
-			params: Vec4::new(0.0, 0.0, 1.0, 16.0 / 9.0)
-		})),
-		GlobalZIndex(12),
-		Pickable::IGNORE
-	));
-
 	spawn_viewfinder(&mut commands);
 
 	spawn_end_card(&mut commands);
@@ -332,16 +292,14 @@ fn enabled(settings: &Settings) -> bool {
 	settings.footage && !std::env::args().any(|a| a == "--clean")
 }
 
-/// Grain and interference: more when he's onto you, a burst when you hit the floor.
-fn overlay(
+/// How hard the tape is on: more when he's onto you, a burst when you hit the floor.
+fn drive_vhs(
 	time: Res<Time>,
 	settings: Res<Settings>,
 	story: Res<Story>,
 	detection: Res<Detection>,
 	mut glitch: ResMut<Glitch>,
-	windows: Query<&Window>,
-	mut q: Query<(&MaterialNode<FootageMaterial>, &mut Visibility), With<Overlay>>,
-	mut mats: ResMut<Assets<FootageMaterial>>
+	mut vhs: ResMut<Vhs>
 ) {
 	let dt = time.delta_secs();
 	glitch.0 = (glitch.0 - dt * 2.2).max(0.0);
@@ -362,27 +320,13 @@ fn overlay(
 	} else {
 		0.0
 	};
-	let aspect = windows
-		.iter()
-		.next()
-		.map(|w| w.width() / w.height().max(1.0))
-		.unwrap_or(16.0 / 9.0);
-	let on = enabled(&settings);
-	for (h, mut v) in &mut q {
-		*v = if on || glitch.0 > 0.0 || ending > 0.0 {
-			Visibility::Inherited
-		} else {
-			Visibility::Hidden
-		};
-		if let Some(m) = mats.get_mut(&h.0) {
-			m.params = Vec4::new(
-				time.elapsed_secs(),
-				(glitch.0 + tension + ending).min(1.0),
-				if on { 1.0 } else { 0.0 },
-				aspect
-			);
-		}
-	}
+	let clean = std::env::args().any(|a| a == "--clean");
+	vhs.strength = if enabled(&settings) { 1.0 } else { 0.0 };
+	vhs.glitch = if clean {
+		0.0
+	} else {
+		(glitch.0 + tension + ending).min(1.0)
+	};
 }
 
 /// The viewfinder display: REC blinks, the counter runs, the clock ticks.
@@ -430,26 +374,6 @@ fn osd(
 		let v = format!("AM {}:{:02}:{:02}", c / 3600, (c / 60) % 60, c % 60);
 		if t.0 != v {
 			t.0 = v;
-		}
-	}
-}
-
-/// A cheap lens: a touch of colour fringing toward the edges.
-fn lens(
-	mut commands: Commands,
-	settings: Res<Settings>,
-	cams: Query<(Entity, Has<ChromaticAberration>), With<WorldCamera>>
-) {
-	let on = enabled(&settings);
-	for (e, has) in &cams {
-		if on && !has {
-			commands.entity(e).insert(ChromaticAberration {
-				intensity: 0.012,
-				max_samples: 6,
-				..default()
-			});
-		} else if !on && has {
-			commands.entity(e).remove::<ChromaticAberration>();
 		}
 	}
 }

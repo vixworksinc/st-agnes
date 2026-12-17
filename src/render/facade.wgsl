@@ -8,6 +8,7 @@
     pbr_fragment::pbr_input_from_standard_material,
     pbr_functions::alpha_discard,
 }
+#import st_agnes::parallax::parallax_uv
 #ifdef PREPASS_PIPELINE
 #import bevy_pbr::{
     prepass_io::{VertexOutput, FragmentOutput},
@@ -27,6 +28,10 @@ struct Facade {
 @group(2) @binding(100) var<uniform> facade: Facade;
 // xyz: toward the sun, w: sky fill brightness (nits)
 @group(2) @binding(101) var<uniform> sky: vec4<f32>;
+// parallax: x depth scale, y layers (0 = off), z relief steps, w fade distance (m)
+@group(2) @binding(102) var<uniform> par: vec4<f32>;
+@group(2) @binding(103) var depth_tex: texture_2d<f32>;
+@group(2) @binding(104) var depth_smp: sampler;
 
 fn hash2(p: vec2<f32>) -> f32 {
     let q = fract(p * vec2<f32>(0.1031, 0.1030));
@@ -59,7 +64,13 @@ fn fbm(p0: vec2<f32>) -> f32 {
 
 @fragment
 fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
-    var pbr_input = pbr_input_from_standard_material(in, is_front);
+    // The scanned render's pits and flakes get real depth; the weathering painted
+    // over it below is flat, in world space.
+    var pin = in;
+#ifdef VERTEX_TANGENTS
+    pin.uv = parallax_uv(depth_tex, depth_smp, par, in.uv, in.world_position.xyz, in.world_normal, in.world_tangent);
+#endif
+    var pbr_input = pbr_input_from_standard_material(pin, is_front);
     pbr_input.material.base_color = alpha_discard(pbr_input.material, pbr_input.material.base_color);
 
     let n = normalize(in.world_normal);

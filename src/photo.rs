@@ -62,7 +62,7 @@ pub struct PhotoSet {
 	pub albedo: Image,
 	pub normal: Image,
 	pub arm:    Image,
-	/// Optional height for parallax (`_disp`), 1 = deepest.
+	/// Height for parallax: the set's `_disp`, else derived from albedo and AO (1 = deepest).
 	pub depth:  Option<Image>
 }
 
@@ -89,12 +89,17 @@ pub fn load_set(name: &str) -> Option<PhotoSet> {
 		)
 	});
 	match (a, n, m) {
-		(Some(albedo), Some(normal), Some(arm)) => Some(PhotoSet {
-			albedo,
-			normal,
-			arm,
-			depth
-		}),
+		(Some(albedo), Some(normal), Some(arm)) => {
+			// No `_disp` in the set: derive a height map from its colour and AO, once
+			// here, so every repaint and clone of the set shares it.
+			let depth = depth.or_else(|| crate::parallax::derive_depth(&albedo, Some(&arm)));
+			Some(PhotoSet {
+				albedo,
+				normal,
+				arm,
+				depth
+			})
+		}
 		_ => {
 			warn!(
 				"texture set '{name}' missing from {}, using a generated one",

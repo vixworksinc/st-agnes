@@ -64,7 +64,12 @@ const VIEWS: &[(Vec3, f32, f32)] = &[
 	(Vec3::new(-13.9, 12.4, -7.0), 3.14, 0.25),
 	(Vec3::new(-15.3, 14.85, -1.6), 0.0, -0.1),
 	// Standing in a sun patch, looking down at your own shadow.
-	(Vec3::new(3.3, 0.0, 3.6), 0.35, -0.6)
+	(Vec3::new(3.3, 0.0, 3.6), 0.35, -0.6),
+	// The road: from the spur looking along it, at a grazing angle, and from the car park.
+	(Vec3::new(-6.0, 0.0, -36.0), 0.0, 0.0),
+	(Vec3::new(-14.0, 0.0, -45.0), 4.71239, -0.02),
+	(Vec3::new(-6.0, 0.0, -30.0), 0.0, -0.1),
+	(Vec3::new(30.0, 0.0, -44.0), 1.2, -0.05)
 ];
 const SETTLE_FRAMES: u32 = 45;
 

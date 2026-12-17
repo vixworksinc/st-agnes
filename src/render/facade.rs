@@ -13,6 +13,8 @@ use bevy::{
 	render::render_resource::{AsBindGroup, ShaderRef}
 };
 
+use super::parallax::{self, ParallaxQuality};
+
 const FACADE_SHADER: Handle<Shader> = weak_handle!("3b7e1d52-8c44-4f0a-9e61-2a9d5c7f0b13");
 
 /// How bright the sky makes a wall in shade, in nits.
@@ -24,10 +26,18 @@ pub type FacadeMaterial = ExtendedMaterial<StandardMaterial, FacadeExt>;
 pub struct FacadeExt {
 	/// x: seed, y: how much render has come away, z: brick row height (m).
 	#[uniform(100)]
-	pub params: Vec4,
+	pub params:     Vec4,
 	/// xyz: toward the sun, w: sky fill (nits).
 	#[uniform(101)]
-	pub sky:    Vec4
+	pub sky:        Vec4,
+	/// Parallax (see `parallax.wgsl`): depth scale, layers, relief steps, fade distance.
+	#[uniform(102)]
+	pub par:        Vec4,
+	#[texture(103)]
+	#[sampler(104)]
+	pub depth:      Option<Handle<Image>>,
+	/// The material's own depth scale, before the quality setting.
+	pub base_scale: f32
 }
 
 impl MaterialExtension for FacadeExt {
@@ -67,21 +77,26 @@ fn swap(
 	mut commands: Commands,
 	swap: Option<ResMut<FacadeSwap>>,
 	std_mats: Res<Assets<StandardMaterial>>,
+	quality: Res<ParallaxQuality>,
 	mut facade_mats: ResMut<Assets<FacadeMaterial>>,
 	q: Query<(Entity, &MeshMaterial3d<StandardMaterial>), Added<MeshMaterial3d<StandardMaterial>>>
 ) {
 	let Some(mut swap) = swap else { return };
 	if swap.to.is_none() {
-		let Some(base) = std_mats.get(&swap.from).cloned() else {
+		let Some(mut base) = std_mats.get(&swap.from).cloned() else {
 			return;
 		};
+		let (depth, base_scale) = parallax::take_depth(&mut base);
 		swap.to = Some(facade_mats.add(FacadeMaterial {
 			base,
 			extension: FacadeExt {
 				// w: the camera exposure for ev100 9.7 (see abandoned.rs), applied to the
 				// skylight glow in the shader, so it reads the same in both renderers.
 				params: Vec4::new(0.0, 0.08, 0.077, 1.0 / (1.2 * 2f32.powf(9.7))),
-				sky:    crate::sky::sun_towards().extend(SKY_FILL)
+				sky: crate::sky::sun_towards().extend(SKY_FILL),
+				par: quality.uniform(base_scale),
+				depth,
+				base_scale
 			}
 		}));
 	}

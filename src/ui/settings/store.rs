@@ -19,7 +19,21 @@ pub struct Settings {
 	/// Counter-Strike camera (bob, roll, landing) or the original camcorder one.
 	pub cs_camera:      bool,
 	/// The camcorder look: grain, scanlines, the viewfinder display.
-	pub footage:        bool
+	pub footage:        bool,
+	/// Film grain, as a multiple of the camera's own (0 off).
+	pub grain:          f32,
+	/// Lens colour fringing, as a multiple of the camera's own (0 off).
+	pub chromatic:      f32,
+	/// Display gamma: 0 sRGB, 1 power 2.2, 2 power 2.4.
+	pub gamma:          u8,
+	/// Brightness calibration, 1 neutral.
+	pub brightness:     f32,
+	/// Night vision's blind spot in the middle of the view (accessibility: off).
+	pub foveal:         bool,
+	/// 0 off .. 3 high: parallax mapping depth and cost (`render::parallax`).
+	pub parallax:       u8,
+	/// Holding jump hops again the moment you land.
+	pub auto_hop:       bool
 }
 
 impl Default for Settings {
@@ -37,7 +51,14 @@ impl Default for Settings {
 			voice:          1.0,
 			graphics:       3,
 			cs_camera:      true,
-			footage:        true
+			footage:        true,
+			grain:          1.0,
+			chromatic:      1.0,
+			gamma:          0,
+			brightness:     1.0,
+			foveal:         false,
+			parallax:       3,
+			auto_hop:       true
 		}
 	}
 }
@@ -70,6 +91,13 @@ impl Settings {
 				"footage" => s.footage = b,
 				"voice" => s.voice = f.unwrap_or(s.voice).clamp(0.0, 1.0),
 				"cs_camera" => s.cs_camera = b,
+				"grain" => s.grain = f.unwrap_or(s.grain).clamp(0.0, 2.0),
+				"chromatic" => s.chromatic = f.unwrap_or(s.chromatic).clamp(0.0, 3.0),
+				"gamma" => s.gamma = v.parse().unwrap_or(s.gamma).min(2),
+				"brightness" => s.brightness = f.unwrap_or(s.brightness).clamp(0.5, 1.8),
+				"foveal" => s.foveal = b,
+				"auto_hop" => s.auto_hop = b,
+				"parallax" => s.parallax = v.parse().unwrap_or(s.parallax).min(3),
 				"graphics" => s.graphics = v.parse().unwrap_or(s.graphics).min(3),
 				_ => {}
 			}
@@ -83,8 +111,8 @@ impl Settings {
 			let _ = std::fs::create_dir_all(dir);
 		}
 		let text = format!(
-            "fullscreen={}\nvsync={}\nmotion_blur={}\ndepth_of_field={}\nfov={}\nsensitivity={}\nmaster={}\nmusic={}\neffects={}\nfootage={}\nvoice={}\ngraphics={}\ncs_camera={}\n",
-            self.fullscreen, self.vsync, self.motion_blur, self.depth_of_field, self.fov, self.sensitivity, self.master, self.music, self.effects, self.footage, self.voice, self.graphics, self.cs_camera
+            "fullscreen={}\nvsync={}\nmotion_blur={}\ndepth_of_field={}\nfov={}\nsensitivity={}\nmaster={}\nmusic={}\neffects={}\nfootage={}\nvoice={}\ngraphics={}\ncs_camera={}\ngrain={}\nchromatic={}\ngamma={}\nbrightness={}\nfoveal={}\nparallax={}\nauto_hop={}\n",
+            self.fullscreen, self.vsync, self.motion_blur, self.depth_of_field, self.fov, self.sensitivity, self.master, self.music, self.effects, self.footage, self.voice, self.graphics, self.cs_camera, self.grain, self.chromatic, self.gamma, self.brightness, self.foveal, self.parallax, self.auto_hop
         );
 		let _ = std::fs::write(p, text);
 	}

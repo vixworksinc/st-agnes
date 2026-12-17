@@ -1,0 +1,27 @@
+// The movement course: stairs up to a platform, jump platforms, the ramp, pillars and shiny balls.
+(
+	items: [
+		// Eight steps of 0.5 m by 0.25 m, rising along +x.
+		Stairs(min: (3, 0, -6), max: (7, 2, -3), dir: X, count: 8, mat: "concrete"),
+		// Then a jump to higher platforms.
+		Solid(min: (7, 0, -7), max: (11, 2, -2), mat: "concrete"),
+		Solid(min: (12.5, 0, -7), max: (15.5, 2.6, -4), mat: "orange"),
+		Solid(min: (16.5, 0, -7), max: (18.5, 3.4, -5), mat: "blue"),
+
+		// The ramp: a visible sloped plank (2 m rise over 8 m: 14.036 degrees), thin invisible
+		// steps to walk up it, and a solid block under its high end.
+		Deco(shape: Cuboid((3, 0.2, 8.246211)), at: (-10.5, 0.9, -6), rot: (14.036243, 0, 0), mat: "orange"),
+		Slope(x: (-12, -9), z_low: -2, z_high: -10, y_low: 0, y_high: 2),
+		Solid(min: (-12, 0, -13), max: (-9, 2, -10), mat: "concrete"),
+
+		// Six pillars 4 m apart, from x = -10.
+		Group(at: (-10, 0, 0), repeat: (count: 6, step: (4, 0, 0)), items: [
+			Solid(min: (-0.4, 0, -16.4), max: (0.4, 5, -15.6), mat: "concrete"),
+		]),
+		// Two shiny balls with a box collider around each.
+		Invisible(min: (1.52, 0.12, -10.48), max: (2.48, 1.08, -9.52)),
+		Deco(shape: UvSphere(0.6, 32, 18), at: (2, 0.6, -10), mat: "metal"),
+		Invisible(min: (-2.82, 0.08, -11.32), max: (-2.18, 0.72, -10.68)),
+		Deco(shape: UvSphere(0.4, 32, 18), at: (-2.5, 0.4, -11), mat: "metal"),
+	],
+)

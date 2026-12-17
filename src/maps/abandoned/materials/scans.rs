@@ -194,7 +194,8 @@ pub(super) fn pick_surface(
 	match set {
 		Some(set) => {
 			// Sets made from the player's own photos carry a height map: real
-			// depth in the pits and cracks (parallax occlusion).
+			// depth in the pits and cracks (parallax occlusion); sets without one get a
+			// height map derived from colour and AO in `photo::load_set`.
 			let depth = set.depth.map(|d| images.add(d));
 			let albedo = images.add(set.albedo);
 			let arm = images.add(set.arm);
@@ -207,7 +208,8 @@ pub(super) fn pick_surface(
 					occlusion_texture: Some(arm.clone()),
 					perceptual_roughness: 1.0,
 					metallic: 1.0,
-					parallax_depth_scale: 0.018,
+					// Tuned per quality by `parallax::ParallaxPlugin`.
+					parallax_depth_scale: crate::parallax::scan_depth_scale(parallax),
 					max_parallax_layer_count: 24.0,
 					parallax_mapping_method: ParallaxMappingMethod::Relief { max_steps: 4 },
 					depth_map: depth,
@@ -230,9 +232,10 @@ pub(super) fn pick_surface(
 					metallic_roughness_texture: Some(mr.clone()),
 					perceptual_roughness: 1.0,
 					metallic: 1.0,
-					depth_map: (parallax > 0.0).then_some(depth),
-					parallax_depth_scale: parallax,
-					max_parallax_layer_count: 12.0,
+					depth_map: Some(depth),
+					parallax_depth_scale: crate::parallax::fallback_depth_scale(parallax),
+					max_parallax_layer_count: 24.0,
+					parallax_mapping_method: ParallaxMappingMethod::Relief { max_steps: 4 },
 					..default()
 				}),
 				albedo,

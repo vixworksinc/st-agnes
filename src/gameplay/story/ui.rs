@@ -271,6 +271,7 @@ pub(super) fn objective_ui(
 	archives: Res<crate::archives::Archives>,
 	detection: Res<Detection>,
 	controls: Res<Controls>,
+	power: Res<crate::power::PowerState>,
 	mut text: Query<&mut Text, (With<ObjectiveText>, Without<ObjectiveDetail>)>,
 	mut detail: Query<&mut Text, (With<ObjectiveDetail>, Without<ObjectiveText>)>,
 	mut panel: Query<&mut Visibility, (With<ObjectivePanel>, Without<DetectBar>)>,
@@ -302,7 +303,7 @@ pub(super) fn objective_ui(
 		};
 	}
 	let (done, total) = (archives.photographed(), archives.total());
-	let (goal, more) = if archives.all_done() {
+	let (goal, mut more) = if archives.all_done() {
 		if story.ambush.is_some() {
 			(
 				"RUN. Get out and into the trees.".to_string(),
@@ -343,6 +344,10 @@ pub(super) fn objective_ui(
 			"Look around the back of the building.".to_string()
 		)
 	};
+	// The building's dead: how many of the power boxes you've brought back.
+	if story.been_inside && !archives.all_done() && power.total() > 0 {
+		more = format!("{more}\nPower restored: {} / {}", power.count(), power.total());
+	}
 	if let Ok(mut tt) = text.single_mut() {
 		if tt.0 != goal {
 			tt.0 = goal;

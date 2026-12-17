@@ -95,7 +95,10 @@ impl Clearing {
 		&self,
 		p: Vec2
 	) -> bool {
-		self.near_wall(p) < 0.4 || p.distance(self.shed) < 5.0 || p.distance(Vec2::new(1.5, -24.0)) < 2.5
+		self.near_wall(p) < 0.4
+			|| p.distance(self.shed) < 5.0
+			|| p.distance(Vec2::new(1.5, -24.0)) < 2.5
+			|| crate::outside::near_road(p, 1.5)
 	}
 	/// A random point between `lo` and `hi` metres from the walls, clear of the keep-out spots.
 	pub(super) fn pick(

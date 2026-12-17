@@ -17,9 +17,11 @@ mod graffiti;
 mod image;
 mod noise;
 mod pbr;
+mod road;
 
 pub use decals::*;
 pub use graffiti::*;
 pub use image::*;
 pub use noise::*;
 pub use pbr::*;
+pub use road::*;

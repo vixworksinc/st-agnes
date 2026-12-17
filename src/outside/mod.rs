@@ -10,13 +10,15 @@ mod forest;
 mod ground;
 mod logic;
 mod meshes;
+mod road;
 mod shed;
 mod trees;
 
 use bevy::prelude::*;
 pub use logic::{from_building, SHED};
 #[allow(unused_imports)]
-pub use meshes::axe_parts;
+pub use meshes::{axe_parts, gable};
+pub use road::{near_road, road};
 
 use crate::{
 	textures::Rng,
@@ -40,6 +42,7 @@ pub fn build(
 	mats: &mut Assets<StandardMaterial>,
 	images: &mut Assets<Image>,
 	rng: &mut Rng,
+	assets: &AssetServer,
 	dirt: &Mat,
 	wood: &Mat,
 	rust: &Mat,
@@ -61,5 +64,5 @@ pub fn build(
 
 	// ---- the shed ---------------------------------------------------------------------
 	let _ = (wood, rust);
-	shed::shed(b, mats, &more.planks, &more.roof, &more.door, metal);
+	shed::shed(b, mats, images, assets, &more.planks, &more.roof, &more.door, metal);
 }

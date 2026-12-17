@@ -22,7 +22,7 @@ pub(super) struct Dust {
 
 /// Interior volumes dust is allowed in.
 #[derive(Resource)]
-pub(super) struct DustBounds(pub(super) Vec<Aabb>);
+pub struct DustBounds(pub Vec<Aabb>);
 
 #[derive(Component)]
 pub(super) struct Drip {

@@ -4,5 +4,6 @@ pub mod loading;
 pub mod lore;
 pub mod minimap;
 pub mod settings;
+pub mod slider;
 pub mod title;
 pub mod tv;

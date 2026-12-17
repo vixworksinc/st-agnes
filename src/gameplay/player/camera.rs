@@ -33,6 +33,7 @@ pub fn spawn_camera(mut commands: Commands) {
 				max_circle_of_confusion_diameter: 48.0,
 				..default()
 			},
+			crate::film::film_bundle(),
 			ShadowFilteringMethod::Temporal,
 			ScreenSpaceAmbientOcclusion {
 				quality_level:             ScreenSpaceAmbientOcclusionQualityLevel::High,
@@ -57,14 +58,15 @@ pub fn spawn_camera(mut commands: Commands) {
 }
 
 /// Focus on what the crosshair is on, like a camera's autofocus: quick to
-/// settle, a little lag when it has to travel far.
+/// settle, a little lag when it has to travel far. (The film camera holds the
+/// focus distance; the depth of field follows it.)
 pub(super) fn autofocus(
 	time: Res<Time>,
 	cols: Res<Colliders>,
 	guards: Query<&crate::guard::Guard>,
-	mut cam: Query<(&GlobalTransform, &mut DepthOfField), With<WorldCamera>>
+	mut cam: Query<(&GlobalTransform, &mut crate::film::FilmCamera), With<WorldCamera>>
 ) {
-	let Ok((gt, mut dof)) = cam.single_mut() else { return };
+	let Ok((gt, mut film)) = cam.single_mut() else { return };
 	let origin = gt.translation();
 	let dir = gt.forward().as_vec3();
 	let mut hit = 120.0f32;
@@ -85,13 +87,11 @@ pub(super) fn autofocus(
 	}
 	// (A cutscene says where to focus, and the camera's moving: no lag.)
 	if let Some(d) = crate::tv::focus() {
-		dof.focal_distance = d;
+		film.focus_distance_m = d;
 		return;
 	}
-	let target = hit.clamp(0.1, 120.0).ln();
-	let now = dof.focal_distance.max(0.1).ln();
-	let k = 1.0 - (-time.delta_secs() * 4.0).exp();
-	dof.focal_distance = (now + (target - now) * k).exp();
+	film.focus_distance_m =
+		crate::film::params::focus_step(film.focus_distance_m, hit.clamp(0.1, 120.0), time.delta_secs());
 }
 
 /// --tp-shot: over the shoulder, then the pause menu over it (shots/tp.png, shots/tp_pause.png).

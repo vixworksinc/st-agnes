@@ -28,7 +28,8 @@ pub(super) fn actions(
 			| StoryAction::CamerasOff
 			| StoryAction::Vent(_)
 			| StoryAction::Valve(_)
-			| StoryAction::Note(_) => {}
+			| StoryAction::Note(_)
+			| StoryAction::Power(_) => {}
 			StoryAction::TryDoor => try_door(&mut story, &mut subs),
 			StoryAction::OpenShed => open_shed(&mut commands, &mut story, &props, &mut cols, &mut transforms),
 			StoryAction::TakeAxe => take_axe(&mut commands, &mut story, &props, &mut subs, &mut vis),

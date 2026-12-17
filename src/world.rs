@@ -20,18 +20,54 @@ impl Plugin for WorldPlugin {
 			Startup,
 			(
 				maps::test::build.run_if(|m: Res<MapChoice>| *m == MapChoice::Test),
+				custom_map.run_if(|m: Res<MapChoice>| *m == MapChoice::Custom),
 				maps::abandoned::build.run_if(|m: Res<MapChoice>| *m == MapChoice::Abandoned)
 			)
 				.after(spawn_camera)
 		);
 		maps::abandoned::plugin(app);
+		if maps::data::WatchPlugin::wanted() {
+			let dir = match (*app.world().resource::<MapChoice>(), maps::data::map_arg()) {
+				(MapChoice::Custom, Some(file)) => file.parent().map(|p| p.to_path_buf()).unwrap_or_default(),
+				_ => maps::data::maps_dir()
+			};
+			app.add_plugins(maps::data::WatchPlugin { dir });
+		}
 	}
 }
 
-/// Which map to load. `cargo run --release -- --test` for the grey test level.
+/// `--map <file>`: any map file, built like the test level.
+#[allow(clippy::too_many_arguments)]
+fn custom_map(
+	mut commands: Commands,
+	mut meshes: ResMut<Assets<Mesh>>,
+	mut mats: ResMut<Assets<StandardMaterial>>,
+	mut images: ResMut<Assets<Image>>,
+	mut colliders: ResMut<Colliders>,
+	mut player: ResMut<crate::player::Player>,
+	cam: Query<Entity, With<crate::player::WorldCamera>>,
+	assets: Res<AssetServer>
+) {
+	let Some(path) = maps::data::map_arg() else { return };
+	maps::data::build_level(
+		&mut commands,
+		&mut meshes,
+		&mut mats,
+		&mut images,
+		&mut colliders,
+		&mut player,
+		&cam,
+		&assets,
+		&path
+	);
+}
+
+/// Which map to load. `cargo run --release -- --test` for the grey test level,
+/// `--map <file.ron>` for any map file.
 #[derive(Resource, Clone, Copy, PartialEq, Eq, Debug)]
 pub enum MapChoice {
 	Test,
+	Custom,
 	Abandoned
 }
 

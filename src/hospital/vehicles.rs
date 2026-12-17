@@ -266,7 +266,7 @@ pub(super) fn ambulance(
 
 /// A real car (a Poly Haven scan) under a dusty tarp, left where it was parked. Without
 /// wheels it sits down on its hubs, the tarp nearly touching the ground.
-pub(super) fn covered_car(
+pub(crate) fn covered_car(
 	b: &mut Builder,
 	assets: &AssetServer,
 	rng: &mut Rng,
@@ -330,7 +330,7 @@ pub(super) fn covered_car(
 }
 
 /// Loose tyres and rusted rims lying about.
-pub(super) fn junk(
+pub(crate) fn junk(
 	b: &mut Builder,
 	assets: &AssetServer,
 	rng: &mut Rng,

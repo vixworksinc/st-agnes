@@ -215,6 +215,7 @@ pub(super) fn surroundings(
 		&mut mats,
 		&mut images,
 		&mut rng,
+		assets,
 		&dirt,
 		&wood,
 		&rust,
@@ -222,6 +223,7 @@ pub(super) fn surroundings(
 		&galv_m,
 		&outside
 	);
+	crate::outside::road(&mut b, &mut mats, &mut images, &mut rng, &assets, &raw, &galv_m);
 	crate::scenery::build(&mut b, &mut mats, &mut rng);
 	crate::hospital::build(
 		&mut b,

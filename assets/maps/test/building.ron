@@ -1,0 +1,35 @@
+// The dark building: a door in the south wall, a light switch and a note, for the flashlight.
+// Interior x -7..7, z -36..-24, walls 0.3 m thick and 4 m high; the door is 2 m wide and 2.6 m high.
+(
+	items: [
+		// South wall (z = -24), with the doorway.
+		Solid(min: (-7.3, 0, -24), max: (-1, 4, -23.7), mat: "concrete"),
+		Solid(min: (1, 0, -24), max: (7.3, 4, -23.7), mat: "concrete"),
+		Solid(min: (-1, 2.6, -24), max: (1, 4, -23.7), mat: "concrete"),
+		// North, west and east walls.
+		Solid(min: (-7.3, 0, -36.3), max: (7.3, 4, -36), mat: "concrete"),
+		Solid(min: (-7.3, 0, -36), max: (-7, 4, -24), mat: "concrete"),
+		Solid(min: (7, 0, -36), max: (7.3, 4, -24), mat: "concrete"),
+		// Roof, and an inner partition.
+		Solid(min: (-7.3, 4, -36.3), max: (7.3, 4.3, -23.7), mat: "dark_concrete"),
+		Solid(min: (-7, 0, -30.15), max: (2, 4, -29.85), mat: "concrete"),
+
+		// Crates and a table.
+		Solid(min: (-6, 0, -26.5), max: (-5, 1, -25.5), mat: "crate_dark"),
+		Solid(min: (-6.2, 0, -27.6), max: (-5.4, 0.8, -26.8), mat: "crate_dark"),
+		Solid(min: (4.9, 0, -35.1), max: (6.1, 1.2, -33.9), mat: "crate_dark"),
+		Solid(min: (-5.7, 0, -35.2), max: (-4.3, 1.4, -33.8), mat: "crate_dark"),
+		Solid(min: (3, 0, -33), max: (5, 0.8, -32), mat: "wood"),
+
+		// The ceiling lamp (off until the switch is flipped).
+		Deco(shape: Cuboid((0.6, 0.06, 0.6)), at: (0, 3.97, -27), mat: "dark_concrete"),
+		Point(name: "room_light", at: (0, 3.7, -27), color: (1.0, 0.9, 0.75), intensity: 400000, range: 14, shadows: true, hidden: true),
+
+		// The switch by the door, and a note on the table.
+		Deco(shape: Cuboid((0.12, 0.18, 0.04)), at: (1.6, 1.3, -24.02), mat: "paper",
+			interact: (prompt: "Flip switch", size: (0.2, 0.26, 0.12), action: ToggleLight("room_light"))),
+		Deco(shape: Cuboid((0.22, 0.01, 0.3)), at: (4, 0.805, -32.5), rot: (0, 17.188733, 0), mat: "paper",
+			interact: (prompt: "Read note", size: (0.32, 0.06, 0.36),
+				action: Message("\"If you're reading this, the sandbox works.\nThe story starts here.\""))),
+	],
+)

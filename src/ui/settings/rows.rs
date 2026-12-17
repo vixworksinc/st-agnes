@@ -14,13 +14,27 @@ pub(super) enum Row {
 	Footage,
 	Voice,
 	Graphics,
-	Camera
+	Camera,
+	Grain,
+	Chromatic,
+	Gamma,
+	Brightness,
+	Foveal,
+	Parallax,
+	AutoHop
 }
 
-pub(super) const ROWS: [(Row, &str); 13] = [
+pub(super) const ROWS: [(Row, &str); 20] = [
 	(Row::Footage, "Camcorder effects"),
+	(Row::Grain, "Film grain"),
+	(Row::Chromatic, "Lens colour fringing"),
+	(Row::Gamma, "Display gamma"),
+	(Row::Brightness, "Brightness calibration"),
+	(Row::Foveal, "Night-vision blind spot"),
 	(Row::Camera, "Camera style"),
 	(Row::Graphics, "Graphics quality"),
+	(Row::Parallax, "Surface depth"),
+	(Row::AutoHop, "Auto hop"),
 	(Row::Display, "Display"),
 	(Row::Vsync, "VSync"),
 	(Row::MotionBlur, "Motion blur"),
@@ -51,7 +65,14 @@ pub(super) fn value_of(
 		Row::Footage => if s.footage { "On" } else { "Off" }.into(),
 		Row::Voice => pct(s.voice),
 		Row::Graphics => QUALITY[s.graphics as usize].into(),
-		Row::Camera => if s.cs_camera { "CS" } else { "Camcorder" }.into()
+		Row::AutoHop => if s.auto_hop { "On" } else { "Off" }.into(),
+		Row::Parallax => crate::parallax::ParallaxQuality::NAMES[s.parallax.min(3) as usize].into(),
+		Row::Camera => if s.cs_camera { "CS" } else { "Camcorder" }.into(),
+		Row::Grain => pct(s.grain),
+		Row::Chromatic => pct(s.chromatic),
+		Row::Gamma => crate::film::GammaMode::from_index(s.gamma).label().into(),
+		Row::Brightness => pct(s.brightness),
+		Row::Foveal => if s.foveal { "On" } else { "Off" }.into()
 	}
 }
 
@@ -75,6 +96,82 @@ pub(super) fn adjust(
 		Row::Footage => s.footage = !s.footage,
 		Row::Voice => s.voice = step(s.voice, 0.1).clamp(0.0, 1.0),
 		Row::Camera => s.cs_camera = !s.cs_camera,
+		Row::Grain => s.grain = step(s.grain, 0.1).clamp(0.0, 2.0),
+		Row::Chromatic => s.chromatic = step(s.chromatic, 0.25).clamp(0.0, 3.0),
+		Row::Gamma => s.gamma = (s.gamma as i32 + d).rem_euclid(3) as u8,
+		Row::Brightness => s.brightness = step(s.brightness, 0.05).clamp(0.5, 1.8),
+		Row::Foveal => s.foveal = !s.foveal,
+		Row::AutoHop => s.auto_hop = !s.auto_hop,
+		Row::Parallax => s.parallax = (s.parallax as i32 + d).clamp(0, 3) as u8,
 		Row::Graphics => s.graphics = (s.graphics as i32 + d).clamp(0, 3) as u8
 	}
+}
+
+/// How a numeric row becomes a slider. To add one: give the `Row` an entry here
+/// (range, step, ticks and how it reads/writes `Settings`).
+pub(super) struct SliderDef {
+	pub min:   f32,
+	pub max:   f32,
+	/// 0 = continuous.
+	pub step:  f32,
+	pub log:   bool,
+	/// One label per step, shown under the track (empty: none).
+	pub ticks: &'static [&'static str],
+	pub get:   fn(&Settings) -> f32,
+	pub set:   fn(&mut Settings, f32)
+}
+
+pub(super) fn slider_def(r: Row) -> Option<SliderDef> {
+	let pct = |get: fn(&Settings) -> f32, set: fn(&mut Settings, f32)| SliderDef {
+		min: 0.0,
+		max: 1.0,
+		step: 0.01,
+		log: false,
+		ticks: &[],
+		get,
+		set
+	};
+	Some(match r {
+		Row::Fov => SliderDef {
+			min:   60.0,
+			max:   100.0,
+			step:  1.0,
+			log:   false,
+			ticks: &[],
+			get:   |s| s.fov,
+			set:   |s, v| s.fov = v
+		},
+		Row::Sensitivity => SliderDef {
+			min:   0.0003,
+			max:   0.01,
+			step:  0.0,
+			log:   true,
+			ticks: &[],
+			get:   |s| s.sensitivity,
+			set:   |s, v| s.sensitivity = v
+		},
+		Row::Master => pct(|s| s.master, |s, v| s.master = v),
+		Row::Music => pct(|s| s.music, |s, v| s.music = v),
+		Row::Effects => pct(|s| s.effects, |s, v| s.effects = v),
+		Row::Voice => pct(|s| s.voice, |s, v| s.voice = v),
+		Row::MotionBlur => SliderDef {
+			min:   0.0,
+			max:   3.0,
+			step:  1.0,
+			log:   false,
+			ticks: &BLUR,
+			get:   |s| s.motion_blur as f32,
+			set:   |s, v| s.motion_blur = v as u8
+		},
+		Row::Graphics => SliderDef {
+			min:   0.0,
+			max:   3.0,
+			step:  1.0,
+			log:   false,
+			ticks: &QUALITY,
+			get:   |s| s.graphics as f32,
+			set:   |s, v| s.graphics = v as u8
+		},
+		_ => return None
+	})
 }

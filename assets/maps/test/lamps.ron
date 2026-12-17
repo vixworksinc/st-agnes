@@ -1,0 +1,16 @@
+// Lamp posts: one prefab, used three times.
+(
+	prefabs: {
+		// Origin at the foot of the post.
+		"lamp_post": [
+			Solid(min: (-0.08, 0, -0.08), max: (0.08, 4, 0.08), mat: "dark_concrete"),
+			Deco(shape: Cuboid((0.35, 0.15, 0.35)), at: (0, 4.05, 0), mat: "lamp_glow"),
+			Point(at: (0, 3.8, 0), color: (1.0, 0.75, 0.45), intensity: 250000, range: 14),
+		],
+	},
+	items: [
+		Use(prefab: "lamp_post", at: (-3, 0, 5)),
+		Use(prefab: "lamp_post", at: (6, 0, -12)),
+		Use(prefab: "lamp_post", at: (-14, 0, -20)),
+	],
+)

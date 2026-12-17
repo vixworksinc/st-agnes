@@ -118,6 +118,7 @@ pub(super) fn sync_world(
 	windows: Option<Res<crate::story::Windows>>,
 	lift: Option<Res<crate::story::Elevator>>,
 	sec: Option<Res<crate::security::Security>>,
+	power: Res<crate::power::PowerState>,
 	mut actions: EventWriter<crate::story::StoryAction>,
 	mut known: Local<Vec<crate::story::Shared>>,
 	time: Res<Time>,
@@ -148,6 +149,14 @@ pub(super) fn sync_world(
 	if story.shed_open {
 		done.push(Shared::Shed);
 	}
+	done.extend(
+		power
+			.on
+			.iter()
+			.enumerate()
+			.filter(|(_, o)| **o)
+			.map(|(i, _)| Shared::Power(i))
+	);
 	// A restart puts it all back: forget what was shared.
 	known.retain(|k| done.contains(k));
 	if !net.active() || !net.ready {
@@ -162,6 +171,7 @@ pub(super) fn sync_world(
 			2 => Shared::Hatch,
 			3 => Shared::CamerasOff,
 			4 => Shared::Shed,
+			5 => Shared::Power(which as usize),
 			_ => continue
 		};
 		if !done.contains(&s) && !known.contains(&s) {
@@ -188,7 +198,8 @@ pub(super) fn sync_world(
 			Shared::LiftDoors => (1, 0),
 			Shared::Hatch => (2, 0),
 			Shared::CamerasOff => (3, 0),
-			Shared::Shed => (4, 0)
+			Shared::Shed => (4, 0),
+			Shared::Power(i) => (5, i as u8)
 		};
 		emit(vec![WORLD, net.my_id, what, which]);
 	}

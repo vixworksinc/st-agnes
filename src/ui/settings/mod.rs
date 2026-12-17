@@ -17,6 +17,7 @@ use bevy::{
 use crate::{
 	hud::{Face, DIM, TEXT},
 	player::WorldCamera,
+	ui::slider::{self, Slider},
 	Controls
 };
 
@@ -32,7 +33,16 @@ impl Plugin for SettingsPlugin {
 			.add_systems(Startup, build_ui)
 			.add_systems(
 				Update,
-				(buttons, keys, apply, graphics, show)
+				(
+					buttons,
+					keys,
+					slider::drag,
+					slider_sync,
+					apply,
+					graphics,
+					show,
+					slider::visuals
+				)
 					.chain()
 					.before(crate::cursor_lock)
 			)
@@ -80,6 +90,10 @@ enum Click {
 
 #[derive(Component)]
 struct ValueText(Row);
+
+/// Marks a slider track as the control for this setting row.
+#[derive(Component)]
+struct SliderRow(Row);
 
 #[derive(Component)]
 struct SettingsPanel;
@@ -186,9 +200,11 @@ fn build_ui(
 				BackgroundColor(ACCENT)
 			));
 			for (row, label) in ROWS {
+				let labelled = slider_def(row).is_some_and(|d| !d.ticks.is_empty());
 				p.spawn(Node {
 					align_items: AlignItems::Center,
 					column_gap: Val::Px(10.0),
+					margin: UiRect::bottom(Val::Px(if labelled { 16.0 } else { 0.0 })),
 					..default()
 				})
 				.with_children(|r| {
@@ -204,7 +220,14 @@ fn build_ui(
 							..default()
 						}
 					));
-					button(r, "<", Click::Adjust(row, -1), 15.0, 34.0);
+					let def = slider_def(row);
+					if let Some(d) = &def {
+						let mut sl = Slider::new(d.min, d.max, d.step, d.log);
+						sl.value = (d.get)(&Settings::default());
+						slider::spawn_slider(r, sl, 190.0, d.ticks).insert(SliderRow(row));
+					} else {
+						button(r, "<", Click::Adjust(row, -1), 15.0, 34.0);
+					}
 					r.spawn((
 						ValueText(row),
 						Text::new(""),
@@ -216,12 +239,14 @@ fn build_ui(
 						TextColor(TEXT),
 						TextLayout::new_with_justify(JustifyText::Center),
 						Node {
-							width: Val::Px(130.0),
+							width: Val::Px(if def.is_some() { 70.0 } else { 130.0 }),
 							justify_content: JustifyContent::Center,
 							..default()
 						}
 					));
-					button(r, ">", Click::Adjust(row, 1), 15.0, 34.0);
+					if def.is_none() {
+						button(r, ">", Click::Adjust(row, 1), 15.0, 34.0);
+					}
 				});
 			}
 			p.spawn(Node {
@@ -286,6 +311,29 @@ fn keys(
 	}
 	if keys.just_pressed(KeyCode::BracketRight) {
 		adjust(&mut settings, Row::Sensitivity, 1);
+	}
+}
+
+/// Slider <-> settings: a slider the user moved writes its setting; otherwise it
+/// follows the setting (loaded values, arrow-less [ ] keys, restarts).
+fn slider_sync(
+	mut sliders: Query<(&mut Slider, &SliderRow)>,
+	mut settings: ResMut<Settings>
+) {
+	for (mut s, SliderRow(row)) in &mut sliders {
+		let Some(def) = slider_def(*row) else { continue };
+		if s.moved {
+			s.moved = false;
+			let v = s.value;
+			if ((def.get)(&settings) - v).abs() > f32::EPSILON {
+				(def.set)(&mut settings, v);
+			}
+		} else if !s.dragging {
+			let v = (def.get)(&settings);
+			if (s.value - v).abs() > f32::EPSILON {
+				s.value = v;
+			}
+		}
 	}
 }
 

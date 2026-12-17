@@ -1,0 +1,19 @@
+// The grey night-time test level (`cargo run --release -- --test`).
+// Grid floor, crates, stairs, ramp, jump platforms, pillars, lamp posts and a
+// dark building for the flashlight. Format: docs/maps.md.
+(
+	spawn: (pos: (0, 0, 8), yaw: 0),
+	environment: (
+		clear_color: (0.02, 0.025, 0.04),
+		ambient: (color: (0.55, 0.65, 1.0), brightness: 60),
+		fog: (color: (0.02, 0.025, 0.04), start: 25, end: 80),
+		sun: (color: (0.6, 0.7, 1.0), illuminance: 350, at: (-30, 50, 20), look_at: (0, 0, 0), max_distance: 80),
+	),
+	items: [
+		Include(file: "test/materials.ron"),
+		Include(file: "test/ground.ron"),
+		Include(file: "test/course.ron"),
+		Include(file: "test/lamps.ron"),
+		Include(file: "test/building.ron"),
+	],
+)

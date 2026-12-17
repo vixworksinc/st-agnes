@@ -13,6 +13,8 @@ use bevy::{
 	render::render_resource::{AsBindGroup, ShaderRef}
 };
 
+use super::parallax::{self, ParallaxQuality};
+
 const SHADER: Handle<Shader> = weak_handle!("6c1f0e7a-2d4b-4a9e-8f3c-5b7d9e1a2c40");
 
 pub type WallMaterial = ExtendedMaterial<StandardMaterial, AntiTile>;
@@ -21,13 +23,21 @@ pub type WallMaterial = ExtendedMaterial<StandardMaterial, AntiTile>;
 pub struct AntiTile {
 	/// x: seed, y: blob scale (1/m), z: storey height (m), w: grime strength.
 	#[uniform(100)]
-	pub params:  Vec4,
+	pub params:     Vec4,
 	/// Bare brick, shown where the plaster has come off (colour, then normal map).
 	#[texture(101)]
 	#[sampler(102)]
-	pub brick:   Handle<Image>,
+	pub brick:      Handle<Image>,
 	#[texture(103)]
-	pub brick_n: Handle<Image>
+	pub brick_n:    Handle<Image>,
+	/// Parallax (see `parallax.wgsl`): depth scale, layers, relief steps, fade distance.
+	#[uniform(104)]
+	pub par:        Vec4,
+	#[texture(105)]
+	#[sampler(106)]
+	pub depth:      Option<Handle<Image>>,
+	/// The material's own depth scale, before the quality setting.
+	pub base_scale: f32
 }
 
 impl MaterialExtension for AntiTile {
@@ -79,6 +89,7 @@ fn swap(
 	mut commands: Commands,
 	swap: Option<ResMut<WallSwap>>,
 	std_mats: Res<Assets<StandardMaterial>>,
+	quality: Res<ParallaxQuality>,
 	mut wall_mats: ResMut<Assets<WallMaterial>>,
 	q: Query<(Entity, &MeshMaterial3d<StandardMaterial>), Added<MeshMaterial3d<StandardMaterial>>>
 ) {
@@ -86,13 +97,19 @@ fn swap(
 	if swap.to.len() != swap.from.len() {
 		let mut to = Vec::new();
 		for (i, (h, grime)) in swap.from.iter().enumerate() {
-			let Some(base) = std_mats.get(h).cloned() else { return };
+			let Some(mut base) = std_mats.get(h).cloned() else {
+				return;
+			};
+			let (depth, base_scale) = parallax::take_depth(&mut base);
 			to.push(wall_mats.add(WallMaterial {
 				base,
 				extension: AntiTile {
-					params:  Vec4::new(i as f32 * 13.7, 0.42, crate::maps::extension::LEVEL, *grime),
-					brick:   swap.brick.0.clone(),
-					brick_n: swap.brick.1.clone()
+					params: Vec4::new(i as f32 * 13.7, 0.42, crate::maps::extension::LEVEL, *grime),
+					brick: swap.brick.0.clone(),
+					brick_n: swap.brick.1.clone(),
+					par: quality.uniform(base_scale),
+					depth,
+					base_scale
 				}
 			}));
 		}

@@ -52,6 +52,7 @@ pub(super) fn forest(
 		let (lx0, lz0, lx1, lz1) = crate::hospital::LOT;
 		let in_lot = p.x > lx0 - 3.0 && p.x < lx1 + 3.0 && p.y > lz0 - 3.0 && p.y < lz1;
 		if in_lot
+			|| super::near_road(p, 5.5)
 			|| !rng.chance(keep)
 			|| p.distance(Vec2::new(SHED.x, SHED.z)) < 7.0
 			|| p.distance(Vec2::new(-6.0, -40.0)) < 9.0
@@ -94,6 +95,9 @@ pub(super) fn fallen_logs(
 			|| p.distance(Vec2::new(SHED.x, SHED.z)) < 6.0
 			|| (p.x > lx0 - 8.0 && p.x < lx1 + 8.0 && p.y > lz0 - 8.0 && p.y < lz1)
 		{
+			continue;
+		}
+		if super::near_road(p, 6.0) {
 			continue;
 		}
 		let len = rng.range(3.0, 8.0);

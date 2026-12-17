@@ -9,6 +9,7 @@
     pbr_fragment::pbr_input_from_standard_material,
     pbr_functions::alpha_discard,
 }
+#import st_agnes::parallax::parallax_uv
 #ifdef PREPASS_PIPELINE
 #import bevy_pbr::{
     prepass_io::{VertexOutput, FragmentOutput},
@@ -26,6 +27,19 @@
 @group(2) @binding(101) var brick_tex: texture_2d<f32>;
 @group(2) @binding(102) var brick_smp: sampler;
 @group(2) @binding(103) var brick_nrm: texture_2d<f32>;
+// parallax: x depth scale, y layers (0 = off), z relief steps, w fade distance (m)
+@group(2) @binding(104) var<uniform> par: vec4<f32>;
+@group(2) @binding(105) var depth_tex: texture_2d<f32>;
+@group(2) @binding(106) var depth_smp: sampler;
+
+// This fragment's UV with parallax applied (for a UV already shifted by the anti-tiling).
+fn pom(in: VertexOutput, uv: vec2<f32>) -> vec2<f32> {
+#ifdef VERTEX_TANGENTS
+    return parallax_uv(depth_tex, depth_smp, par, uv, in.world_position.xyz, in.world_normal, in.world_tangent);
+#else
+    return uv;
+#endif
+}
 
 fn hash2(p: vec2<f32>) -> f32 {
     let q = fract(p * vec2<f32>(0.1031, 0.1030));
@@ -70,19 +84,21 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     if (flat) {
         // Floors and ceilings are tiles and panels laid on a grid: shifting the read
         // would break the grout lines, so they keep their own UVs.
-        pbr_input = pbr_input_from_standard_material(in, is_front);
+        var f = in;
+        f.uv = pom(in, in.uv);
+        pbr_input = pbr_input_from_standard_material(f, is_front);
     } else {
     // Which two offsets, and how far between them.
     let k = (vnoise(p * anti.y + anti.x) * 0.65 + vnoise(p * anti.y * 2.3 + 17.0) * 0.35) * 7.0;
     let i = floor(k);
     let w = smoothstep(0.32, 0.68, fract(k));
     var a = in;
-    a.uv = in.uv + offset(i);
+    a.uv = pom(in, in.uv + offset(i));
     if (w < 0.999) {
         pbr_input = pbr_input_from_standard_material(a, is_front);
         if (w > 0.001) {
             var b = in;
-            b.uv = in.uv + offset(i + 1.0);
+            b.uv = pom(in, in.uv + offset(i + 1.0));
             let pb = pbr_input_from_standard_material(b, is_front);
             pbr_input.material.base_color = mix(pbr_input.material.base_color, pb.material.base_color, w);
             pbr_input.material.perceptual_roughness = mix(pbr_input.material.perceptual_roughness, pb.material.perceptual_roughness, w);
@@ -91,12 +107,14 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
         }
     } else {
         var b = in;
-        b.uv = in.uv + offset(i + 1.0);
+        b.uv = pom(in, in.uv + offset(i + 1.0));
         pbr_input = pbr_input_from_standard_material(b, is_front);
     }
     }
 #else
-    pbr_input = pbr_input_from_standard_material(in, is_front);
+    var f = in;
+    f.uv = pom(in, in.uv);
+    pbr_input = pbr_input_from_standard_material(f, is_front);
 #endif
     pbr_input.material.base_color = alpha_discard(pbr_input.material, pbr_input.material.base_color);
 

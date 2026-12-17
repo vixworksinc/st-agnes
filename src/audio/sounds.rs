@@ -118,6 +118,13 @@ pub(super) fn noise_sound(
 		// Forcing the rusted hatch in the lift car roof open, just overhead.
 		let h = bank.files.lift_hatch.clone();
 		play_handle(commands, bank, h, LIFT_HATCH, here(*at));
+	} else if (19.0..19.5).contains(&r) {
+		// A power box minigame slipping up (power/): a clank and a spark.
+		play(commands, bank, Sfx::Clank, 0.7, here(*at));
+		play(commands, bank, Sfx::Zap, 0.6, here(*at));
+	} else if (r - 6.5).abs() < 0.01 {
+		// A breaker slamming home (power/).
+		play(commands, bank, Sfx::Clank, 0.8, here(*at));
 	} else if (r - 48.0).abs() < 0.3 {
 		play(commands, bank, Sfx::Bang, 1.0, Some((*at, ear, 18.0)));
 	}

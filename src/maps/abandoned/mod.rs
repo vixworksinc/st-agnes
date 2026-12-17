@@ -34,7 +34,7 @@ mod wing;
 use std::f32::consts::PI;
 
 use bevy::prelude::*;
-pub use effects::plugin;
+pub use effects::{plugin, DustBounds};
 #[allow(unused_imports)]
 pub use logic::{in_water, PUDDLES};
 

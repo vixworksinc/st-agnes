@@ -3942,6 +3942,8 @@ dependencies = [
  "cpal",
  "image",
  "rodio",
+ "ron",
+ "serde",
  "winit",
 ]
 

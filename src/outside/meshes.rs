@@ -191,7 +191,7 @@ impl MeshBuild {
 
 /// A wedge filling the top of a side wall up to a sloping roof: `w` thick (x),
 /// `d` deep (z), rising by `rise` from front (z = 0) to back (z = d).
-pub(super) fn gable(
+pub fn gable(
 	w: f32,
 	d: f32,
 	rise: f32,

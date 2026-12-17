@@ -1,0 +1,16 @@
+// Two wards from one file: the second turned round and mirrored.
+// Run it: cargo run --release -- --map assets/maps/examples/wards.ron
+(
+	spawn: (pos: (13, 0, -3), yaw: 180),
+	environment: (
+		clear_color: (0.02, 0.025, 0.04),
+		ambient: (color: (0.55, 0.65, 1.0), brightness: 300),
+		sun: (color: (0.6, 0.7, 1.0), illuminance: 800, at: (-30, 50, 20), look_at: (13, 0, 3)),
+	),
+	items: [
+		Solid(min: (-20, -1, -20), max: (60, 0, 40), mat: "ground"),
+		Include(file: "ward.ron", at: (10, 0, 0), name: "ward_a"),
+		Include(file: "ward.ron", at: (30, 0, 6), yaw: 180, mirror: X, name: "ward_b"),
+	],
+	materials: { "ground": (color: (0.2, 0.22, 0.2), rough: 1) },
+)
