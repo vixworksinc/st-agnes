@@ -1051,7 +1051,7 @@ pub fn net_test(
     mut commands: Commands,
     mut done: Local<(bool, bool)>,
     mut exit: EventWriter<AppExit>,
-    guards: Query<&Guard>,
+    mut guards: Query<&mut Guard>,
     mut sent: Local<bool>,
     (mut steps, mut heard, mut since, mut noise_ev, mut cursor, burst, ids): (Local<u32>, Local<u32>, Local<Option<f32>>, ResMut<Events<Noise>>, Local<bevy::ecs::event::EventCursor<Noise>>, Option<Res<crate::hazards::Burst>>, Query<&crate::pushable::PushId>),
 ) {
@@ -1074,7 +1074,9 @@ pub fn net_test(
     }
     // The joiner works the mod menu: the host should carry it out.
     // From here on, timed from when the two of us found each other (the clocks differ).
-    if since.is_none() && net.ready && !net.remotes.is_empty() {
+    // (Once the other one is loaded and standing at their test spot.)
+    let other_z = if host { 15.0 } else { 19.0 };
+    if since.is_none() && net.ready && net.remotes.iter().any(|r| (r.st.pos.z - other_z).abs() < 0.5 && r.st.pos.y.abs() < 0.5) {
         *since = Some(t);
     }
     let Some(t0) = *since else { return };
@@ -1095,7 +1097,8 @@ pub fn net_test(
         crate::struggle::tackled(&mut story, "net test");
         info!("net-test: client pinned, struggling {}", story.struggle.is_some());
     }
-    if host && step(0, 13.0, &mut steps) {
+    let pinned = net.remotes.iter().any(|r| r.st.struggling);
+    if host && (pinned || t > 16.0) && step(0, 12.0, &mut steps) {
         let g = guards.single().map(|g| g.pos).unwrap_or_default();
         send_order(crate::guard::Order::Firecracker(g + Vec3::X));
         info!("net-test: host's firecracker goes off by the guard");
@@ -1121,7 +1124,18 @@ pub fn net_test(
         info!("net-test: host sees the guest caught {}; {} chairs numbered", net.remotes.first().is_some_and(|r| r.st.caught), ids.iter().count());
         commands.spawn(bevy::render::view::screenshot::Screenshot::primary_window()).observe(bevy::render::view::screenshot::save_to_disk("shots/net.png"));
     }
-    if host && step(3, 23.0, &mut steps) {
+    if host && step(3, 17.0, &mut steps) {
+        // As if he'd just finished the guest off: he should get up and come for the host.
+        send_order(crate::guard::Order::Hold(false));
+        if let Ok(mut g) = guards.single_mut() {
+            g.stun = 0.0;
+            g.mode = crate::guard::Mode::Tackle(0.0);
+        }
+    }
+    if host && step(4, 20.5, &mut steps) {
+        info!("net-test: guard after the guest died: chasing {}", guards.single().is_ok_and(|g| matches!(g.mode, crate::guard::Mode::Chase)));
+    }
+    if host && step(5, 23.0, &mut steps) {
         story.fall = Some(0.0);
         info!("net-test: host goes down the shaft");
     }

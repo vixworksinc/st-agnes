@@ -68,18 +68,18 @@ fn pick(story: Res<Story>, net: Res<Net>, mouse: Res<ButtonInput<MouseButton>>, 
 pub struct Watching(pub Option<u8>);
 
 #[allow(clippy::type_complexity)]
-fn follow(watching: Res<Watching>, net: Res<Net>, cols: Res<Colliders>, time: Res<Time>, mut cam: Query<&mut Transform, With<WorldCamera>>, mut vm: Query<&mut Camera, With<crate::viewmodel::VmCamera>>, mut eased: Local<Option<Transform>>) {
+fn follow(watching: Res<Watching>, net: Res<Net>, cols: Res<Colliders>, time: Res<Time>, mut cam: Query<&mut Transform, With<WorldCamera>>, mut vm: Query<&mut bevy::render::view::RenderLayers, With<crate::viewmodel::VmCamera>>, mut eased: Local<Option<Transform>>) {
     let Some(id) = watching.0.filter(|_| active()) else {
         if eased.take().is_some() {
-            for mut c in &mut vm {
-                c.is_active = true;
+            for mut l in &mut vm {
+                *l = bevy::render::view::RenderLayers::layer(crate::viewmodel::VM_LAYER);
             }
         }
         return;
     };
-    // Your own hands are gone from the picture.
-    for mut c in &mut vm {
-        c.is_active = false;
+    // Your own hands are gone from the picture (that camera keeps drawing the HUD and overlay).
+    for mut l in &mut vm {
+        *l = bevy::render::view::RenderLayers::layer(7);
     }
     let Some(x) = net.remotes.iter().find(|x| x.id == id) else { return };
     let Ok(mut t) = cam.single_mut() else { return };

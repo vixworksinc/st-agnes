@@ -67,7 +67,7 @@ impl Default for Controls {
 
 fn main() {
     let boot = settings::Settings::load();
-    let shots = std::env::args().any(|a| a == "--shots" || a == "--restart-test" || a == "--tackle-test" || a == "--ambush-test" || a == "--struggle-test" || a == "--burst-test" || a == "--title-shot" || a == "--climb-test" || a == "--fall-test" || a == "--falldeath-test" || a == "--mods-test" || a == "--settings-shot" || a == "--net-host" || a == "--net-join");
+    let shots = std::env::args().any(|a| a == "--shots" || a == "--restart-test" || a == "--tackle-test" || a == "--ambush-test" || a == "--struggle-test" || a == "--burst-test" || a == "--title-shot" || a == "--climb-test" || a == "--fall-test" || a == "--falldeath-test" || a == "--mods-test" || a == "--settings-shot" || a == "--tp-shot" || a == "--net-host" || a == "--net-join");
     App::new()
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
@@ -124,7 +124,7 @@ pub fn cursor_lock(
     mods: Res<mods::Mods>,
 ) {
     let Ok(mut window) = windows.single_mut() else { return };
-    if std::env::args().any(|a| a == "--shots" || a == "--burst-test" || a == "--climb-test" || a == "--fall-test" || a == "--falldeath-test" || a == "--title-shot" || a == "--net-host" || a == "--net-join") {
+    if std::env::args().any(|a| a == "--shots" || a == "--burst-test" || a == "--climb-test" || a == "--fall-test" || a == "--falldeath-test" || a == "--title-shot" || a == "--tp-shot" || a == "--net-host" || a == "--net-join") {
         return;
     }
 

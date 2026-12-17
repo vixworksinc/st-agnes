@@ -650,9 +650,21 @@ fn vision(
         l.intensity = 650_000.0 * if g.battery < 10.0 { (0.4 + g.battery / 16.0).max(0.25) } else { 1.0 };
         tt.rotation = Quat::from_rotation_y(wrap(g.look_yaw - g.yaw)) * Quat::from_rotation_x(-0.2);
     }
-    if story.outcome != Outcome::Playing {
+    // Done for us here. In co-op he keeps going for whoever's still in the building.
+    if story.outcome != Outcome::Playing && player.remote.is_none() {
         g.sees = false;
         return;
+    }
+    // The one he had is gone (dead, or thrown him off): up, and after the next one.
+    if let Mode::Tackle(tt) = g.mode {
+        if tt > 1.5 && player.free(&story) && g.stun <= 0.0 {
+            g.mode = Mode::Chase;
+            g.hunt = 120.0;
+            g.last_seen = Some(player.pos);
+            g.path.clear();
+            g.pinning = false;
+            info!("guard: done with that one - after the next");
+        }
     }
 
     let eye = g.pos + Vec3::Y * EYE;
@@ -919,7 +931,7 @@ pub enum Order {
 
 pub static ORDERS: std::sync::Mutex<Vec<Order>> = std::sync::Mutex::new(Vec::new());
 
-fn orders(nav: Option<Res<NavGraph>>, target: Res<crate::net::Target>, mut guards: Query<(&mut Guard, &mut Transform)>) {
+fn orders(nav: Option<Res<NavGraph>>, target: Res<crate::net::Target>, net: Res<crate::net::Net>, mut guards: Query<(&mut Guard, &mut Transform)>) {
     let Some(nav) = nav else { return };
     let Ok((mut g, mut t)) = guards.single_mut() else { return };
     for o in ORDERS.lock().unwrap().drain(..) {
@@ -947,7 +959,8 @@ fn orders(nav: Option<Res<NavGraph>>, target: Res<crate::net::Target>, mut guard
             Order::Stun => g.stun = 10.0,
             Order::Firecracker(at) => {
                 // Only while he's got someone pinned, and only if it went off right by him.
-                let attacking = g.pinning || target.struggling;
+                // (Only he puts people on the floor: anyone struggling is someone he has.)
+                let attacking = g.pinning || target.struggling || net.remotes.iter().any(|r| r.st.struggling);
                 if attacking && g.pos.distance(at) < 4.0 {
                     g.pinning = false;
                     g.stun = 60.0;

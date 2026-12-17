@@ -59,6 +59,7 @@ impl Plugin for PlayerPlugin {
         app.init_resource::<Player>()
             .add_systems(Startup, spawn_camera)
             .add_systems(Update, (look, movement, (handheld.run_if(cs_camera), handheld_classic.run_if(not(cs_camera))), third_person).chain())
+            .add_systems(Update, tp_shot.run_if(|| std::env::args().any(|a| a == "--tp-shot")))
             .add_systems(PostUpdate, autofocus.after(bevy::transform::TransformSystem::TransformPropagate));
     }
 }
@@ -834,6 +835,26 @@ fn handheld(
     t.rotation = Quat::from_euler(EulerRot::YXZ, p.yaw + yaw, (p.pitch + pitch).clamp(-1.55, 1.55), roll);
 }
 
+/// --tp-shot: over the shoulder, then the pause menu over it (shots/tp.png, shots/tp_pause.png).
+fn tp_shot(mut commands: Commands, time: Res<Time>, mut p: ResMut<Player>, mut controls: ResMut<Controls>, mut story: ResMut<crate::story::Story>, mut n: Local<u32>, mut exit: EventWriter<AppExit>) {
+    let t = time.elapsed_secs();
+    story.intro_done = true;
+    story.intro_t = 10.0;
+    if t > 5.0 {
+        p.third_person = true;
+        controls.locked = *n < 1;
+    }
+    for (k, at, name) in [(0, 8.0, "tp"), (1, 9.5, "tp_pause")] {
+        if *n == k && t > at {
+            *n += 1;
+            commands.spawn(bevy::render::view::screenshot::Screenshot::primary_window()).observe(bevy::render::view::screenshot::save_to_disk(format!("shots/{name}.png")));
+        }
+    }
+    if t > 11.0 {
+        exit.write(AppExit::Success);
+    }
+}
+
 /// F5: over the shoulder (your own body drawn), and back. Either way the camera
 /// ends up where the player can see from: never inside or through a wall.
 fn third_person(
@@ -842,11 +863,15 @@ fn third_person(
     cols: Res<Colliders>,
     mut p: ResMut<Player>,
     mut cam: Query<(Entity, &mut Transform), With<WorldCamera>>,
-    mut vm: Query<&mut Camera, (With<crate::viewmodel::VmCamera>, Without<WorldCamera>)>,
+    mut vm: Query<&mut bevy::render::view::RenderLayers, (With<crate::viewmodel::VmCamera>, Without<WorldCamera>)>,
     mut commands: Commands,
+    mut shown: Local<bool>,
 ) {
     if controls.locked && keys.just_pressed(KeyCode::F5) {
         p.third_person = !p.third_person;
+    }
+    if *shown != p.third_person {
+        *shown = p.third_person;
         let tp = p.third_person;
         if let Ok((e, _)) = cam.single() {
             if tp {
@@ -855,8 +880,10 @@ fn third_person(
                 commands.entity(e).insert(bevy::render::view::RenderLayers::layer(0));
             }
         }
-        for mut c in &mut vm {
-            c.is_active = !tp;
+        // (That camera also draws the HUD, the camcorder overlay and the menus: it stays
+        // on, it just stops drawing your hands.)
+        for mut l in &mut vm {
+            *l = bevy::render::view::RenderLayers::layer(if tp { 7 } else { crate::viewmodel::VM_LAYER });
         }
     }
     let Ok((_, mut t)) = cam.single_mut() else { return };
