@@ -1,0 +1,423 @@
+//! Settings: display mode, vsync, motion blur, depth of field, field of view, mouse
+//! sensitivity and volumes. Changed from the pause menu, saved to
+//! %APPDATA%\StAgnes\settings.txt. Also the pause menu's buttons, and restarting a
+//! run in place (the world is rebuilt; the window and the music carry on).
+
+use bevy::{
+	audio::{AudioSink, GlobalVolume, Volume},
+	core_pipeline::{
+		dof::{DepthOfField, DepthOfFieldMode},
+		motion_blur::MotionBlur
+	},
+	prelude::*,
+	render::camera::Projection,
+	window::{CursorGrabMode, MonitorSelection, PresentMode, PrimaryWindow, WindowMode}
+};
+
+use crate::{
+	hud::{Face, DIM, TEXT},
+	player::WorldCamera,
+	Controls
+};
+
+pub struct SettingsPlugin;
+
+impl Plugin for SettingsPlugin {
+	fn build(
+		&self,
+		app: &mut App
+	) {
+		app.insert_resource(Settings::load())
+			.init_resource::<Menu>()
+			.add_systems(Startup, build_ui)
+			.add_systems(
+				Update,
+				(buttons, keys, apply, graphics, show)
+					.chain()
+					.before(crate::cursor_lock)
+			)
+			.add_systems(Update, restart_in_place.run_if(|m: Res<Menu>| m.restart))
+			.add_systems(
+				Update,
+				settings_shot.run_if(|| std::env::args().any(|a| a == "--settings-shot"))
+			)
+			.add_systems(
+				Update,
+				restart_test.run_if(|| std::env::args().any(|a| a == "--restart-test"))
+			);
+	}
+}
+
+mod graphics;
+mod restart;
+mod rows;
+mod store;
+use graphics::*;
+use restart::*;
+use rows::*;
+pub use store::Settings;
+
+const ACCENT: Color = Color::srgba(0.93, 0.78, 0.5, 0.9);
+const BLUR: [&str; 4] = ["Off", "Low", "Medium", "High"];
+const QUALITY: [&str; 4] = ["Low", "Medium", "High", "Ultra"];
+
+/// What the pause menu is showing, and whether a restart was asked for.
+#[derive(Resource, Default)]
+pub struct Menu {
+	pub settings_open: bool,
+	pub restart:       bool
+}
+
+#[derive(Component, Clone, Copy)]
+enum Click {
+	Adjust(Row, i32),
+	OpenSettings,
+	Back,
+	Resume,
+	Restart,
+	Quit
+}
+
+#[derive(Component)]
+struct ValueText(Row);
+
+#[derive(Component)]
+struct SettingsPanel;
+
+/// The buttons on the pause screen (Resume, Settings, Restart, Quit).
+#[derive(Component)]
+pub struct PauseButtons;
+
+fn button(
+	p: &mut ChildSpawnerCommands,
+	label: &str,
+	click: Click,
+	size: f32,
+	width: f32
+) {
+	p.spawn((
+		Button,
+		click,
+		Node {
+			width: Val::Px(width),
+			height: Val::Px(size * 2.1),
+			justify_content: JustifyContent::Center,
+			align_items: AlignItems::Center,
+			..default()
+		},
+		BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.06)),
+		BorderRadius::all(Val::Px(3.0))
+	))
+	.with_children(|b| {
+		b.spawn((
+			Text::new(label),
+			TextFont {
+				font_size: size,
+				..default()
+			},
+			Face::Semibold,
+			TextColor(TEXT)
+		));
+	});
+}
+
+fn build_ui(
+	mut commands: Commands,
+	existing: Query<(), With<SettingsPanel>>
+) {
+	if !existing.is_empty() {
+		return;
+	}
+	// Buttons on the pause screen, bottom left.
+	commands
+		.spawn((
+			PauseButtons,
+			Node {
+				position_type: PositionType::Absolute,
+				left: Val::Percent(9.0),
+				bottom: Val::Percent(9.0),
+				column_gap: Val::Px(10.0),
+				..default()
+			},
+			GlobalZIndex(20)
+		))
+		.with_children(|p| {
+			button(p, "Resume", Click::Resume, 16.0, 130.0);
+			button(p, "Settings", Click::OpenSettings, 16.0, 130.0);
+			button(p, "Restart", Click::Restart, 16.0, 130.0);
+			button(p, "Quit", Click::Quit, 16.0, 130.0);
+		});
+
+	// The settings panel.
+	commands
+		.spawn((
+			SettingsPanel,
+			Node {
+				position_type: PositionType::Absolute,
+				width: Val::Percent(100.0),
+				height: Val::Percent(100.0),
+				flex_direction: FlexDirection::Column,
+				justify_content: JustifyContent::Center,
+				padding: UiRect::left(Val::Percent(9.0)),
+				row_gap: Val::Px(8.0),
+				display: Display::None,
+				..default()
+			},
+			BackgroundColor(Color::srgba(0.02, 0.02, 0.02, 0.86)),
+			GlobalZIndex(21)
+		))
+		.with_children(|p| {
+			p.spawn((
+				Text::new("SETTINGS"),
+				TextFont {
+					font_size: 40.0,
+					..default()
+				},
+				Face::Display,
+				TextColor(TEXT)
+			));
+			p.spawn((
+				Node {
+					width: Val::Px(40.0),
+					height: Val::Px(2.0),
+					margin: UiRect::bottom(Val::Px(18.0)),
+					..default()
+				},
+				BackgroundColor(ACCENT)
+			));
+			for (row, label) in ROWS {
+				p.spawn(Node {
+					align_items: AlignItems::Center,
+					column_gap: Val::Px(10.0),
+					..default()
+				})
+				.with_children(|r| {
+					r.spawn((
+						Text::new(label),
+						TextFont {
+							font_size: 16.0,
+							..default()
+						},
+						TextColor(DIM),
+						Node {
+							width: Val::Px(190.0),
+							..default()
+						}
+					));
+					button(r, "<", Click::Adjust(row, -1), 15.0, 34.0);
+					r.spawn((
+						ValueText(row),
+						Text::new(""),
+						TextFont {
+							font_size: 16.0,
+							..default()
+						},
+						Face::Semibold,
+						TextColor(TEXT),
+						TextLayout::new_with_justify(JustifyText::Center),
+						Node {
+							width: Val::Px(130.0),
+							justify_content: JustifyContent::Center,
+							..default()
+						}
+					));
+					button(r, ">", Click::Adjust(row, 1), 15.0, 34.0);
+				});
+			}
+			p.spawn(Node {
+				margin: UiRect::top(Val::Px(22.0)),
+				..default()
+			})
+			.with_children(|r| {
+				button(r, "Back", Click::Back, 16.0, 130.0);
+			});
+		});
+}
+
+#[allow(clippy::type_complexity)]
+fn buttons(
+	mut q: Query<(&Interaction, &Click, &mut BackgroundColor), (Changed<Interaction>, With<Button>)>,
+	mut settings: ResMut<Settings>,
+	mut menu: ResMut<Menu>,
+	mut controls: ResMut<Controls>,
+	mut windows: Query<&mut Window, With<PrimaryWindow>>,
+	mut exit: EventWriter<AppExit>
+) {
+	for (i, click, mut bg) in &mut q {
+		bg.0 = match i {
+			Interaction::Pressed => Color::srgba(0.93, 0.78, 0.5, 0.35),
+			Interaction::Hovered => Color::srgba(1.0, 1.0, 1.0, 0.14),
+			Interaction::None => Color::srgba(1.0, 1.0, 1.0, 0.06)
+		};
+		if *i != Interaction::Pressed {
+			continue;
+		}
+		match *click {
+			Click::Adjust(row, d) => adjust(&mut settings, row, d),
+			Click::OpenSettings => menu.settings_open = true,
+			Click::Back => menu.settings_open = false,
+			Click::Quit => {
+				exit.write(AppExit::Success);
+			}
+			Click::Restart => menu.restart = true,
+			Click::Resume => {
+				if let Ok(mut w) = windows.single_mut() {
+					w.cursor_options.grab_mode = CursorGrabMode::Locked;
+					w.cursor_options.visible = false;
+					controls.locked = true;
+				}
+			}
+		}
+	}
+}
+
+/// Keyboard: Esc backs out of the settings panel; [ and ] still change sensitivity.
+fn keys(
+	keys: Res<ButtonInput<KeyCode>>,
+	mut settings: ResMut<Settings>,
+	mut menu: ResMut<Menu>,
+	controls: Res<Controls>
+) {
+	if menu.settings_open && !controls.locked && keys.just_pressed(KeyCode::Escape) {
+		menu.settings_open = false;
+	}
+	if keys.just_pressed(KeyCode::BracketLeft) {
+		adjust(&mut settings, Row::Sensitivity, -1);
+	}
+	if keys.just_pressed(KeyCode::BracketRight) {
+		adjust(&mut settings, Row::Sensitivity, 1);
+	}
+}
+
+/// Pushes the settings into the window, camera, controls and audio.
+#[allow(clippy::too_many_arguments)]
+fn apply(
+	mut commands: Commands,
+	settings: Res<Settings>,
+	mut controls: ResMut<Controls>,
+	mut windows: Query<&mut Window, With<PrimaryWindow>>,
+	mut cams: Query<(Entity, &mut Projection, Has<DepthOfField>, Has<MotionBlur>), With<WorldCamera>>,
+	mut global: ResMut<GlobalVolume>,
+	mut music: Query<&mut AudioSink, With<crate::audio::Ambience>>,
+	mut last: Local<Option<Settings>>,
+	new_cam: Query<(), Added<WorldCamera>>
+) {
+	if std::env::args().any(|a| a == "--shots" || a == "--restart-test" || a == "--tackle-test" || a == "--ambush-test")
+	{
+		return;
+	}
+	// (The music volume itself is set every frame in audio.rs, under the chase track.)
+	let _ = &mut music;
+	if last.as_ref() == Some(&*settings) && new_cam.is_empty() {
+		return;
+	}
+	if last.is_some() {
+		settings.save();
+	}
+	*last = Some(settings.clone());
+
+	controls.sensitivity = settings.sensitivity;
+	global.volume = Volume::Linear(settings.master);
+	if let Ok(mut w) = windows.single_mut() {
+		if w.mode != settings.window_mode() {
+			w.mode = settings.window_mode();
+		}
+		if w.present_mode != settings.present_mode() {
+			w.present_mode = settings.present_mode();
+		}
+	}
+	for (e, mut proj, has_dof, has_blur) in &mut cams {
+		if let Projection::Perspective(p) = &mut *proj {
+			p.fov = settings.fov.to_radians();
+		}
+		if settings.depth_of_field && !has_dof {
+			commands.entity(e).insert(DepthOfField {
+				mode: DepthOfFieldMode::Bokeh,
+				focal_distance: 10.0,
+				sensor_height: 0.07,
+				aperture_f_stops: 2.0,
+				max_circle_of_confusion_diameter: 48.0,
+				..default()
+			});
+		} else if !settings.depth_of_field && has_dof {
+			commands.entity(e).remove::<DepthOfField>();
+		}
+		// Per-pixel motion-vector blur, like RSMB: camera turns and moving things smear.
+		match settings.motion_blur {
+			0 if has_blur => {
+				commands.entity(e).remove::<MotionBlur>();
+			}
+			0 => {}
+			n => {
+				let (shutter_angle, samples) = [(0.0, 0), (0.25, 2), (0.5, 3), (1.0, 4)][n as usize];
+				commands.entity(e).insert(MotionBlur { shutter_angle, samples });
+			}
+		}
+	}
+}
+
+/// Shows the settings panel and the pause buttons when they belong on screen.
+fn show(
+	menu: Res<Menu>,
+	controls: Res<Controls>,
+	settings: Res<Settings>,
+	mut panel: Query<&mut Node, (With<SettingsPanel>, Without<PauseButtons>)>,
+	mut pause_buttons: Query<&mut Node, (With<PauseButtons>, Without<SettingsPanel>)>,
+	mut values: Query<(&ValueText, &mut Text)>,
+	title: Res<crate::title::Title>,
+	mods: Res<crate::mods::Mods>
+) {
+	let paused = !controls.locked && !controls.frozen && !title.on && !mods.open;
+	let shots = std::env::args().any(|a| a == "--shots");
+	for mut n in &mut panel {
+		n.display = if menu.settings_open && !controls.locked && !shots {
+			Display::Flex
+		} else {
+			Display::None
+		};
+	}
+	for mut n in &mut pause_buttons {
+		n.display = if paused && !menu.settings_open && !shots {
+			Display::Flex
+		} else {
+			Display::None
+		};
+	}
+	if settings.is_changed() || menu.is_changed() {
+		for (v, mut t) in &mut values {
+			t.0 = value_of(&settings, v.0);
+		}
+	}
+}
+
+/// True while the pointer is over any menu button: clicks there don't start the game.
+pub fn over_button(q: &Query<&Interaction, With<Button>>) -> bool {
+	q.iter().any(|i| *i != Interaction::None)
+}
+
+/// --settings-shot: the settings page, saved to shots/settings.png.
+fn settings_shot(
+	mut commands: Commands,
+	time: Res<Time>,
+	mut menu: ResMut<Menu>,
+	mut controls: ResMut<Controls>,
+	mut story: ResMut<crate::story::Story>,
+	mut n: Local<u32>,
+	mut exit: EventWriter<AppExit>
+) {
+	let t = time.elapsed_secs();
+	story.intro_done = true;
+	if t > 6.0 {
+		controls.locked = false;
+		menu.settings_open = true;
+	}
+	if t > 8.0 && *n == 0 {
+		*n = 1;
+		commands
+			.spawn(bevy::render::view::screenshot::Screenshot::primary_window())
+			.observe(bevy::render::view::screenshot::save_to_disk("shots/settings.png"));
+	}
+	if t > 9.5 {
+		exit.write(AppExit::Success);
+	}
+}

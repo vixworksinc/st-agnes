@@ -1,0 +1,108 @@
+//! The `--burst-test` and `--climb-test` scripts.
+
+use super::*;
+
+/// `--burst-test`: stand in the floor 1 corridor, let a pipe go, screenshot the
+/// steam, turn both valves, log and exit.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn test(
+	time: Res<Time>,
+	mut player: ResMut<Player>,
+	mut story: ResMut<Story>,
+	mut controls: ResMut<crate::Controls>,
+	b: Res<Burst>,
+	mut events: EventWriter<StoryAction>,
+	mut shot: Commands,
+	mut st: Local<(f32, u32, bool)>,
+	mut exit: EventWriter<AppExit>,
+	lights: Query<&Flicker>
+) {
+	let t = time.elapsed_secs();
+	story.intro_done = true;
+	story.intro_t = 10.0;
+	controls.locked = true;
+	if t < 5.0 {
+		return;
+	}
+	if st.0 == 0.0 {
+		player.pos = Vec3::new(-30.0, crate::maps::extension::LEVEL, 0.0);
+		player.yaw = std::f32::consts::FRAC_PI_2;
+		player.pitch = -0.05;
+		st.0 = t;
+		info!("burst-test: {} flickering lights", lights.iter().count());
+		return;
+	}
+	if let Some(l) = &b.active {
+		if l.t > 1.2 && !st.2 {
+			st.2 = true;
+			shot.spawn(bevy::render::view::screenshot::Screenshot::primary_window())
+				.observe(bevy::render::view::screenshot::save_to_disk("shots/burst.png"));
+			info!("burst-test: burst at {} ", l.at);
+		}
+		if l.t > 2.5 && t - st.0 > 0.4 {
+			st.0 = t;
+			events.write(StoryAction::Valve((st.1 / TURNS) as usize % 2));
+			st.1 += 1;
+		}
+	} else if st.2 {
+		info!("burst-test: shut after {} turns", st.1);
+		exit.write(AppExit::Success);
+	}
+	if t > 40.0 {
+		info!("burst-test: timed out");
+		exit.write(AppExit::Success);
+	}
+}
+
+/// `--climb-test`: walk up every flight from floor 1 to the top, logging where you get to.
+pub fn climb_test(
+	time: Res<Time>,
+	mut player: ResMut<Player>,
+	mut story: ResMut<Story>,
+	mut controls: ResMut<crate::Controls>,
+	mut keys: ResMut<ButtonInput<KeyCode>>,
+	mut st: Local<(u32, f32)>,
+	mut exit: EventWriter<AppExit>
+) {
+	let t = time.elapsed_secs();
+	story.intro_done = true;
+	story.intro_t = 10.0;
+	controls.locked = true;
+	if t < 5.0 {
+		return;
+	}
+	if st.0 == 0 {
+		player.pos = Vec3::new(-15.75, crate::maps::extension::LEVEL * 2.0, 0.6);
+		st.0 = 1;
+		st.1 = t;
+	}
+	// Each flight: up the west half facing north, across, up the east half facing south.
+	let phase = ((t - st.1) / 3.0) as u32;
+	let flight = phase / 3;
+	if flight >= (crate::maps::extension::FLOORS - 3) as u32 {
+		info!(
+			"climb-test: ended at {:?} (top floor is y {})",
+			player.pos,
+			(crate::maps::extension::FLOORS - 1) as f32 * crate::maps::extension::LEVEL
+		);
+		exit.write(AppExit::Success);
+		return;
+	}
+	player.yaw = match phase % 3 {
+		0 => 0.0,
+		1 => -std::f32::consts::FRAC_PI_2,
+		_ => std::f32::consts::PI
+	};
+	if phase % 3 == 1 && (t - st.1) % 3.0 > 1.2 {
+		keys.release(KeyCode::KeyW);
+	} else {
+		keys.press(KeyCode::KeyW);
+	}
+	if ((t - st.1) % 3.0) < 0.02 {
+		info!("climb-test: phase {phase} at {:?}", player.pos);
+	}
+	if phase % 3 == 2 && (t - st.1) % 3.0 > 2.5 {
+		// Off the top landing and back to the west half of the next flight.
+		player.pos.x = -16.7;
+	}
+}

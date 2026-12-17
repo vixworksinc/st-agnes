@@ -1,249 +1,380 @@
 // No console window behind the game in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod archives;
-mod antitile;
 mod audio;
-mod body;
-mod characters;
-mod envmap;
-mod facade;
-mod credits;
-mod footage;
-mod spectate;
-mod hud;
-mod interact;
-mod items;
+mod gameplay;
+mod hospital;
 mod maps;
-mod minimap;
+mod mods;
+mod multiplayer;
 mod outside;
 mod photo;
-mod player;
-mod hazards;
-mod title;
-mod tv;
-mod lore;
-mod loading;
-mod net;
-mod lobby;
-mod hospital;
-mod overgrowth;
-mod ending;
-mod mods;
+mod render;
 mod scenery;
-mod voice;
-mod pushable;
-mod struggle;
-mod guard;
 mod shots;
-mod sky;
-mod security;
-mod settings;
-mod story;
-mod textures;
-mod viewmodel;
+mod ui;
 mod world;
 
-use bevy::diagnostic::FrameTimeDiagnosticsPlugin;
-use bevy::prelude::*;
-use bevy::window::{CursorGrabMode, PrimaryWindow};
+// Re-export grouped modules at the crate root so `crate::guard::..` paths keep working.
+use bevy::{
+	diagnostic::FrameTimeDiagnosticsPlugin,
+	prelude::*,
+	window::{CursorGrabMode, PrimaryWindow}
+};
+use gameplay::{
+	archives, body, characters, ending, guard, hazards, interact, items, player, pushable, security, story, struggle,
+	viewmodel
+};
+use multiplayer::{lobby, net, spectate, voice};
+use render::{antitile, envmap, facade, footage, overgrowth, sky, textures};
+use ui::{credits, hud, loading, lore, minimap, settings, title, tv};
 
 /// Mouse-lock state and look settings, shared by every system that reads input.
 #[derive(Resource)]
 pub struct Controls {
-    pub locked: bool,
-    pub sensitivity: f32,
-    /// Set when the run is over (caught or escaped): no moving, looking or interacting.
-    pub frozen: bool,
-    /// The opening scene: walking only, no sprint.
-    pub walk_only: bool,
+	pub locked:      bool,
+	pub sensitivity: f32,
+	/// Set when the run is over (caught or escaped): no moving, looking or interacting.
+	pub frozen:      bool,
+	/// The opening scene: walking only, no sprint.
+	pub walk_only:   bool
 }
 
 impl Default for Controls {
-    fn default() -> Self {
-        Self { locked: false, sensitivity: 0.0022, frozen: false, walk_only: false }
-    }
+	fn default() -> Self {
+		Self {
+			locked:      false,
+			sensitivity: 0.0022,
+			frozen:      false,
+			walk_only:   false
+		}
+	}
 }
 
 fn main() {
-    let boot = settings::Settings::load();
-    let shots = std::env::args().any(|a| a == "--shots" || a == "--restart-test" || a == "--tackle-test" || a == "--ambush-test" || a == "--struggle-test" || a == "--burst-test" || a == "--title-shot" || a == "--climb-test" || a == "--fall-test" || a == "--falldeath-test" || a == "--mods-test" || a == "--settings-shot" || a == "--tp-shot" || a == "--net-host" || a == "--net-join");
-    App::new()
-        .add_plugins(DefaultPlugins.set(WindowPlugin {
-            primary_window: Some(Window {
-                title: "St. Agnes".into(),
-                present_mode: boot.present_mode(),
-                mode: if shots { bevy::window::WindowMode::Windowed } else { boot.window_mode() },
-                ..default()
-            }),
-            ..default()
-        }).set(AssetPlugin { file_path: std::fs::canonicalize(photo::assets_dir()).unwrap_or_else(|_| photo::assets_dir()).to_string_lossy().trim_start_matches(r"\\?\").to_string(), ..default() }))
-        .add_plugins(mods::ModsPlugin)
-        .add_plugins(credits::CreditsPlugin)
-        .add_plugins(tv::TvPlugin)
-        .add_plugins((FrameTimeDiagnosticsPlugin::default(), bevy::core_pipeline::experimental::taa::TemporalAntiAliasPlugin))
-        .add_systems(Update, fps_probe.run_if(|| std::env::args().any(|a| a == "--fps")))
-        .add_systems(Update, fps_strip.run_if(|| std::env::args().any(|a| a == "--fps")))
-        .add_systems(Update, window_icon)
-        .insert_resource(bevy::pbr::DefaultOpaqueRendererMethod::deferred())
-        .init_resource::<Controls>()
-        .insert_resource(if std::env::args().any(|a| a == "--test") {
-            world::MapChoice::Test
-        } else {
-            world::MapChoice::Abandoned
-        })
-        .add_plugins((
-            world::WorldPlugin,
-            player::PlayerPlugin,
-            viewmodel::ViewmodelPlugin,
-            body::BodyPlugin,
-            story::StoryPlugin,
-            guard::GuardPlugin,
-            sky::SkyPlugin, facade::FacadePlugin, archives::ArchivesPlugin, items::ItemsPlugin,
-            interact::InteractPlugin,
-            hud::HudPlugin,
-            shots::ShotsPlugin,
-            audio::AudioPlugin,
-            (settings::SettingsPlugin, footage::FootagePlugin, antitile::AntiTilePlugin, security::SecurityPlugin, minimap::MinimapPlugin, pushable::PushablePlugin, struggle::StrugglePlugin, hazards::HazardsPlugin, title::TitlePlugin, lore::LorePlugin, loading::LoadingPlugin, net::NetPlugin, voice::VoicePlugin, overgrowth::OvergrowthPlugin, ending::EndingPlugin),
-        ))
-        .init_resource::<spectate::Watching>()
-        .add_plugins(spectate::SpectatePlugin)
-        .add_systems(Update, cursor_lock)
-        .run();
+	let boot = settings::Settings::load();
+	let shots = std::env::args().any(|a| {
+		a == "--shots"
+			|| a == "--restart-test"
+			|| a == "--tackle-test"
+			|| a == "--ambush-test"
+			|| a == "--struggle-test"
+			|| a == "--burst-test"
+			|| a == "--title-shot"
+			|| a == "--climb-test"
+			|| a == "--fall-test"
+			|| a == "--falldeath-test"
+			|| a == "--mods-test"
+			|| a == "--settings-shot"
+			|| a == "--tp-shot"
+			|| a == "--net-host"
+			|| a == "--net-join"
+	});
+	App::new()
+		.add_plugins(
+			DefaultPlugins
+				.set(WindowPlugin {
+					primary_window: Some(Window {
+						title: "St. Agnes".into(),
+						present_mode: boot.present_mode(),
+						mode: if shots {
+							bevy::window::WindowMode::Windowed
+						} else {
+							boot.window_mode()
+						},
+						..default()
+					}),
+					..default()
+				})
+				.set(AssetPlugin {
+					file_path: std::fs::canonicalize(photo::assets_dir())
+						.unwrap_or_else(|_| photo::assets_dir())
+						.to_string_lossy()
+						.trim_start_matches(r"\\?\")
+						.to_string(),
+					..default()
+				})
+		)
+		.add_plugins(mods::ModsPlugin)
+		.add_plugins(credits::CreditsPlugin)
+		.add_plugins(tv::TvPlugin)
+		.add_plugins((
+			FrameTimeDiagnosticsPlugin::default(),
+			bevy::core_pipeline::experimental::taa::TemporalAntiAliasPlugin
+		))
+		.add_systems(Update, fps_probe.run_if(|| std::env::args().any(|a| a == "--fps")))
+		.add_systems(Update, fps_strip.run_if(|| std::env::args().any(|a| a == "--fps")))
+		.add_systems(Update, window_icon)
+		.insert_resource(bevy::pbr::DefaultOpaqueRendererMethod::deferred())
+		.init_resource::<Controls>()
+		.insert_resource(if std::env::args().any(|a| a == "--test") {
+			world::MapChoice::Test
+		} else {
+			world::MapChoice::Abandoned
+		})
+		.add_plugins((
+			world::WorldPlugin,
+			player::PlayerPlugin,
+			viewmodel::ViewmodelPlugin,
+			body::BodyPlugin,
+			story::StoryPlugin,
+			guard::GuardPlugin,
+			sky::SkyPlugin,
+			facade::FacadePlugin,
+			archives::ArchivesPlugin,
+			items::ItemsPlugin,
+			interact::InteractPlugin,
+			hud::HudPlugin,
+			shots::ShotsPlugin,
+			audio::AudioPlugin,
+			(
+				settings::SettingsPlugin,
+				footage::FootagePlugin,
+				antitile::AntiTilePlugin,
+				security::SecurityPlugin,
+				minimap::MinimapPlugin,
+				pushable::PushablePlugin,
+				struggle::StrugglePlugin,
+				hazards::HazardsPlugin,
+				title::TitlePlugin,
+				lore::LorePlugin,
+				loading::LoadingPlugin,
+				net::NetPlugin,
+				voice::VoicePlugin,
+				overgrowth::OvergrowthPlugin,
+				ending::EndingPlugin
+			)
+		))
+		.init_resource::<spectate::Watching>()
+		.add_plugins(spectate::SpectatePlugin)
+		.add_systems(Update, cursor_lock)
+		.run();
 }
 
 /// Click to lock the mouse, Esc (or alt-tab) to release it. [ and ] change sensitivity.
 pub fn cursor_lock(
-    mut windows: Query<&mut Window, With<PrimaryWindow>>,
-    mouse: Res<ButtonInput<MouseButton>>,
-    keys: Res<ButtonInput<KeyCode>>,
-    mut controls: ResMut<Controls>,
-    menu: Res<settings::Menu>,
-    buttons: Query<&Interaction, With<Button>>,
-    title: Res<title::Title>,
-    mods: Res<mods::Mods>,
+	mut windows: Query<&mut Window, With<PrimaryWindow>>,
+	mouse: Res<ButtonInput<MouseButton>>,
+	keys: Res<ButtonInput<KeyCode>>,
+	mut controls: ResMut<Controls>,
+	menu: Res<settings::Menu>,
+	buttons: Query<&Interaction, With<Button>>,
+	title: Res<title::Title>,
+	mods: Res<mods::Mods>
 ) {
-    let Ok(mut window) = windows.single_mut() else { return };
-    if std::env::args().any(|a| a == "--shots" || a == "--burst-test" || a == "--climb-test" || a == "--fall-test" || a == "--falldeath-test" || a == "--title-shot" || a == "--tp-shot" || a == "--net-host" || a == "--net-join") {
-        return;
-    }
+	let Ok(mut window) = windows.single_mut() else { return };
+	if std::env::args().any(|a| {
+		a == "--shots"
+			|| a == "--burst-test"
+			|| a == "--climb-test"
+			|| a == "--fall-test"
+			|| a == "--falldeath-test"
+			|| a == "--title-shot"
+			|| a == "--tp-shot"
+			|| a == "--net-host"
+			|| a == "--net-join"
+	}) {
+		return;
+	}
 
-    let in_menu = menu.settings_open || mods.open || settings::over_button(&buttons);
-    let lock = if !controls.locked && !in_menu && !title.on && mouse.just_pressed(MouseButton::Left) && window.focused {
-        Some(true)
-    } else if controls.locked && (keys.just_pressed(KeyCode::Escape) || !window.focused) {
-        Some(false)
-    } else {
-        None
-    };
-    if let Some(lock) = lock {
-        window.cursor_options.grab_mode = if lock { CursorGrabMode::Locked } else { CursorGrabMode::None };
-        window.cursor_options.visible = !lock;
-        controls.locked = lock;
-    }
+	let in_menu = menu.settings_open || mods.open || settings::over_button(&buttons);
+	let lock = if !controls.locked && !in_menu && !title.on && mouse.just_pressed(MouseButton::Left) && window.focused {
+		Some(true)
+	} else if controls.locked && (keys.just_pressed(KeyCode::Escape) || !window.focused) {
+		Some(false)
+	} else {
+		None
+	};
+	if let Some(lock) = lock {
+		window.cursor_options.grab_mode = if lock {
+			CursorGrabMode::Locked
+		} else {
+			CursorGrabMode::None
+		};
+		window.cursor_options.visible = !lock;
+		controls.locked = lock;
+	}
 }
 
 /// `--fps`: average frame rate outside at the start (4-9 s), then in the floor-2
 /// hall (12-17 s), logged; then quits.
 fn fps_probe(
-    time: Res<Time>,
-    diag: Res<bevy::diagnostic::DiagnosticsStore>,
-    mut player: ResMut<player::Player>,
-    mut story: ResMut<story::Story>,
-    mut acc: Local<(f32, u32, f32, u32)>,
-    mut exit: EventWriter<AppExit>,
+	time: Res<Time>,
+	diag: Res<bevy::diagnostic::DiagnosticsStore>,
+	mut player: ResMut<player::Player>,
+	mut story: ResMut<story::Story>,
+	mut acc: Local<(f32, u32, f32, u32)>,
+	mut exit: EventWriter<AppExit>
 ) {
-    let t = time.elapsed_secs();
-    story.intro_done = true;
-    story.intro_t = 10.0;
-    let fps = diag.get(&FrameTimeDiagnosticsPlugin::FPS).and_then(|d| d.value()).unwrap_or(0.0) as f32;
-    if t > 10.0 {
-        player.pos = Vec3::new(-8.0, maps::extension::LEVEL * 2.0, -6.0);
-        player.yaw = -2.5;
-    }
-    if (4.0..9.0).contains(&t) {
-        acc.0 += fps;
-        acc.1 += 1;
-    }
-    if (12.0..17.0).contains(&t) {
-        acc.2 += fps;
-        acc.3 += 1;
-    }
-    if t > 17.0 {
-        info!("fps-probe outside {:.0} inside {:.0}", acc.0 / acc.1.max(1) as f32, acc.2 / acc.3.max(1) as f32);
-        exit.write(AppExit::Success);
-    }
+	let t = time.elapsed_secs();
+	story.intro_done = true;
+	story.intro_t = 10.0;
+	let fps = diag
+		.get(&FrameTimeDiagnosticsPlugin::FPS)
+		.and_then(|d| d.value())
+		.unwrap_or(0.0) as f32;
+	if t > 10.0 {
+		player.pos = Vec3::new(-8.0, maps::extension::LEVEL * 2.0, -6.0);
+		player.yaw = -2.5;
+	}
+	if (4.0..9.0).contains(&t) {
+		acc.0 += fps;
+		acc.1 += 1;
+	}
+	if (12.0..17.0).contains(&t) {
+		acc.2 += fps;
+		acc.3 += 1;
+	}
+	if t > 17.0 {
+		info!(
+			"fps-probe outside {:.0} inside {:.0}",
+			acc.0 / acc.1.max(1) as f32,
+			acc.2 / acc.3.max(1) as f32
+		);
+		exit.write(AppExit::Success);
+	}
 }
 
 /// The game's icon on the window and the taskbar (the exe's own icon is put in
 /// by build.rs).
-fn window_icon(windows: NonSend<bevy::winit::WinitWindows>, mut done: Local<bool>) {
-    if *done || windows.windows.is_empty() {
-        return;
-    }
-    *done = true;
-    let path = crate::photo::assets_dir().join("icon.png");
-    let Some(img) = crate::photo::load_image(&path, true) else { return };
-    let (w, h) = (img.width(), img.height());
-    let Some(data) = img.data.clone() else { return };
-    let Ok(icon) = winit::window::Icon::from_rgba(data[..(w * h * 4) as usize].to_vec(), w, h) else { return };
-    for win in windows.windows.values() {
-        win.set_window_icon(Some(icon.clone()));
-    }
+fn window_icon(
+	windows: NonSend<bevy::winit::WinitWindows>,
+	mut done: Local<bool>
+) {
+	if *done || windows.windows.is_empty() {
+		return;
+	}
+	*done = true;
+	let path = crate::photo::assets_dir().join("icon.png");
+	let Some(img) = crate::photo::load_image(&path, true) else {
+		return;
+	};
+	let (w, h) = (img.width(), img.height());
+	let Some(data) = img.data.clone() else { return };
+	let Ok(icon) = winit::window::Icon::from_rgba(data[..(w * h * 4) as usize].to_vec(), w, h) else {
+		return;
+	};
+	for win in windows.windows.values() {
+		win.set_window_icon(Some(icon.clone()));
+	}
 }
 
 /// `--fps` with FPS_OFF="a,b": switch effects off to see what each one costs.
 fn fps_strip(
-    mut commands: Commands,
-    cam: Query<Entity, With<player::WorldCamera>>,
-    mut dir: Query<&mut DirectionalLight>,
-    mut spots: Query<&mut SpotLight>,
-    mut points: Query<&mut PointLight>,
-    mut meshes: Query<(&mut Visibility, &GlobalTransform), With<Mesh3d>>,
-    mut done: Local<bool>,
-    time: Res<Time>,
-    mh: Query<(&Mesh3d, &GlobalTransform)>,
-    mut knobs: (Query<(Entity, &bevy::render::primitives::Aabb, &GlobalTransform), With<Mesh3d>>, Query<&mut bevy::pbr::CascadeShadowConfig>, ResMut<bevy::pbr::DirectionalLightShadowMap>, Query<&mut bevy::pbr::VolumetricFog>),
-    casters: Query<(), (With<Mesh3d>, With<bevy::pbr::NotShadowCaster>)>,
+	mut commands: Commands,
+	cam: Query<Entity, With<player::WorldCamera>>,
+	mut dir: Query<&mut DirectionalLight>,
+	mut spots: Query<&mut SpotLight>,
+	mut points: Query<&mut PointLight>,
+	mut meshes: Query<(&mut Visibility, &GlobalTransform), With<Mesh3d>>,
+	mut done: Local<bool>,
+	time: Res<Time>,
+	mh: Query<(&Mesh3d, &GlobalTransform)>,
+	mut knobs: (
+		Query<(Entity, &bevy::render::primitives::Aabb, &GlobalTransform), With<Mesh3d>>,
+		Query<&mut bevy::pbr::CascadeShadowConfig>,
+		ResMut<bevy::pbr::DirectionalLightShadowMap>,
+		Query<&mut bevy::pbr::VolumetricFog>
+	),
+	casters: Query<(), (With<Mesh3d>, With<bevy::pbr::NotShadowCaster>)>
 ) {
-    if *done || time.elapsed_secs() < 2.0 {
-        return;
-    }
-    *done = true;
-    let off = std::env::var("FPS_OFF").unwrap_or_default();
-    let has = |k: &str| off.split(',').any(|s| s == k);
-    for e in &cam {
-        let mut c = commands.entity(e);
-        if has("vfog") { c.remove::<bevy::pbr::VolumetricFog>(); }
-        if has("ssr") { c.remove::<bevy::pbr::ScreenSpaceReflections>(); }
-        if has("dof") { c.remove::<bevy::core_pipeline::dof::DepthOfField>(); }
-        if has("ssao") { c.remove::<bevy::pbr::ScreenSpaceAmbientOcclusion>(); }
-        if has("taa") { c.remove::<bevy::core_pipeline::experimental::taa::TemporalAntiAliasing>(); }
-        if has("bloom") { c.remove::<bevy::core_pipeline::bloom::Bloom>(); }
-    }
-    if has("c3") || has("c2") { for mut c in &mut knobs.1 { *c = bevy::pbr::CascadeShadowConfigBuilder { num_cascades: if has("c2") { 2 } else { 3 }, minimum_distance: 0.1, first_cascade_far_bound: 8.0, maximum_distance: 60.0, overlap_proportion: 0.25 }.build(); } }
-    if has("hard") { for mut d in &mut dir { d.soft_shadow_size = None; } }
-    for mut f in &mut knobs.3 { if has("vf32") { f.step_count = 32; } if has("vf16") { f.step_count = 16; } }
-    if has("m2k") { knobs.2.size = 2048; }
-    if has("tiny") { let mut k = 0; for (e, a, t) in &knobs.0 { if (Vec3::from(a.half_extents) * t.scale()).max_element() < 0.35 { commands.entity(e).insert(bevy::pbr::NotShadowCaster); k += 1; } } info!("fps-strip: {k} tiny"); }
-    if has("sun") {
-        for mut d in &mut dir { d.shadows_enabled = false; }
-    }
-    if has("lights") {
-        for mut s in &mut spots { s.shadows_enabled = false; }
-        for mut p in &mut points { p.shadows_enabled = false; }
-    }
-    if has("far") {
-        for (mut v, t) in &mut meshes {
-            if t.translation().xz().length() > 150.0 { *v = Visibility::Hidden; }
-        }
-    }
-    let n = meshes.iter().count();
-    info!("fps-strip: off [{off}], {n} meshes");
-    let mut by: std::collections::HashMap<AssetId<Mesh>, (u32, Vec3)> = default();
-    for (m, t) in &mh { let e = by.entry(m.id()).or_insert((0, t.translation())); e.0 += 1; }
-    let mut v: Vec<_> = by.into_iter().collect(); v.sort_by_key(|x| std::cmp::Reverse(x.1.0));
-    let sc = mh.iter().count() - casters.iter().count();
-    info!("fps-strip: {} distinct meshes, {} shadow casters", v.len(), sc);
-    for (id, (c, p)) in v.iter().take(25) { info!("fps-strip: {c} x {id:?} e.g. at {p:.1}"); }
+	if *done || time.elapsed_secs() < 2.0 {
+		return;
+	}
+	*done = true;
+	let off = std::env::var("FPS_OFF").unwrap_or_default();
+	let has = |k: &str| off.split(',').any(|s| s == k);
+	for e in &cam {
+		let mut c = commands.entity(e);
+		if has("vfog") {
+			c.remove::<bevy::pbr::VolumetricFog>();
+		}
+		if has("ssr") {
+			c.remove::<bevy::pbr::ScreenSpaceReflections>();
+		}
+		if has("dof") {
+			c.remove::<bevy::core_pipeline::dof::DepthOfField>();
+		}
+		if has("ssao") {
+			c.remove::<bevy::pbr::ScreenSpaceAmbientOcclusion>();
+		}
+		if has("taa") {
+			c.remove::<bevy::core_pipeline::experimental::taa::TemporalAntiAliasing>();
+		}
+		if has("bloom") {
+			c.remove::<bevy::core_pipeline::bloom::Bloom>();
+		}
+	}
+	if has("c3") || has("c2") {
+		for mut c in &mut knobs.1 {
+			*c = bevy::pbr::CascadeShadowConfigBuilder {
+				num_cascades:            if has("c2") { 2 } else { 3 },
+				minimum_distance:        0.1,
+				first_cascade_far_bound: 8.0,
+				maximum_distance:        60.0,
+				overlap_proportion:      0.25
+			}
+			.build();
+		}
+	}
+	if has("hard") {
+		for mut d in &mut dir {
+			d.soft_shadow_size = None;
+		}
+	}
+	for mut f in &mut knobs.3 {
+		if has("vf32") {
+			f.step_count = 32;
+		}
+		if has("vf16") {
+			f.step_count = 16;
+		}
+	}
+	if has("m2k") {
+		knobs.2.size = 2048;
+	}
+	if has("tiny") {
+		let mut k = 0;
+		for (e, a, t) in &knobs.0 {
+			if (Vec3::from(a.half_extents) * t.scale()).max_element() < 0.35 {
+				commands.entity(e).insert(bevy::pbr::NotShadowCaster);
+				k += 1;
+			}
+		}
+		info!("fps-strip: {k} tiny");
+	}
+	if has("sun") {
+		for mut d in &mut dir {
+			d.shadows_enabled = false;
+		}
+	}
+	if has("lights") {
+		for mut s in &mut spots {
+			s.shadows_enabled = false;
+		}
+		for mut p in &mut points {
+			p.shadows_enabled = false;
+		}
+	}
+	if has("far") {
+		for (mut v, t) in &mut meshes {
+			if t.translation().xz().length() > 150.0 {
+				*v = Visibility::Hidden;
+			}
+		}
+	}
+	let n = meshes.iter().count();
+	info!("fps-strip: off [{off}], {n} meshes");
+	let mut by: std::collections::HashMap<AssetId<Mesh>, (u32, Vec3)> = default();
+	for (m, t) in &mh {
+		let e = by.entry(m.id()).or_insert((0, t.translation()));
+		e.0 += 1;
+	}
+	let mut v: Vec<_> = by.into_iter().collect();
+	v.sort_by_key(|x| std::cmp::Reverse(x.1 .0));
+	let sc = mh.iter().count() - casters.iter().count();
+	info!("fps-strip: {} distinct meshes, {} shadow casters", v.len(), sc);
+	for (id, (c, p)) in v.iter().take(25) {
+		info!("fps-strip: {c} x {id:?} e.g. at {p:.1}");
+	}
 }
