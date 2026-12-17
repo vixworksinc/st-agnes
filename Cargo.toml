@@ -1,0 +1,24 @@
+[package]
+name = "sandbox"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+bevy = { version = "0.16", features = ["jpeg", "experimental_pbr_pcss", "mp3", "wav"] }
+# Same winit as Bevy's, only to give the window its icon.
+winit = { version = "0.30", default-features = false }
+cpal = "0.15"
+rodio = { version = "0.20", default-features = false }
+arboard = { version = "3", default-features = false }
+
+# Keep our own code quick to compile but run the engine optimized,
+# otherwise debug builds of Bevy crawl.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[dev-dependencies]
+# For the texture tool in examples/ (already in the build via Bevy).
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
