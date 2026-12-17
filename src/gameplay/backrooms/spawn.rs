@@ -419,9 +419,7 @@ pub(super) fn falling(
 			pres.cool = COOL;
 			pres.falls += 1;
 			arrive(&mut pres, &mut player, &mut subs, &world, &guards, &mut sirens, &eg);
-			if let Some(s) = &sounds {
-				super::audio::play_whoosh(&mut commands, s);
-			}
+			// No whoosh: the burst of noise was harsh and far too loud.
 		}
 		return;
 	};

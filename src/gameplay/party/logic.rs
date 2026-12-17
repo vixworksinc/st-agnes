@@ -1,21 +1,25 @@
 //! The trip as plain numbers: how it comes on, holds, and clears. Pure, tested.
 //!
 //! One curve serves the mushrooms and the party ending, so they look identical.
-//! It comes on over `ONSET` seconds (eased), then holds at the peak for as long
-//! as it lasts (no timer: a trip from mushrooms ends only when you die, are
-//! caught, respawn, go back to the menu or start a new run), then eases out over
-//! `CLEAR` seconds when it is told to end.
+//! It comes on over `ONSET` seconds (eased), then holds at the peak. A mushroom
+//! trip holds for `HOLD` seconds and then wears off over `WEAR_OFF` seconds (another
+//! patch tops the hold back up); the party holds until it is told to end. Dying, being
+//! caught, respawning, the menu or a new run end it early, easing out over `CLEAR`.
 
 /// Seconds the trip takes to come on.
-pub const ONSET: f32 = 8.0;
+pub const ONSET: f32 = 4.0;
 /// Seconds it takes to clear once it is ended.
 pub const CLEAR: f32 = 2.0;
+/// Seconds a mushroom trip holds at full strength before it starts to wear off.
+pub const HOLD: f32 = 20.0;
+/// Seconds a mushroom trip takes to wear off on its own.
+pub const WEAR_OFF: f32 = 5.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Phase {
 	Off,
 	Onset,
-	/// Holds at full strength, indefinitely.
+	/// Holds at full strength: for `HOLD` seconds from mushrooms, indefinitely at the party.
 	Peak,
 	Clearing
 }
@@ -27,7 +31,11 @@ pub struct Trip {
 	t:         f32,
 	/// Strength when the current phase started (so a restart or an early clear is smooth).
 	from:      f32,
-	level:     f32
+	level:     f32,
+	/// Seconds of full strength left (`None`: holds until told to end).
+	hold:      Option<f32>,
+	/// Seconds the current clear takes.
+	clear:     f32
 }
 
 impl Default for Trip {
@@ -36,7 +44,9 @@ impl Default for Trip {
 			phase: Phase::Off,
 			t:     0.0,
 			from:  0.0,
-			level: 0.0
+			level: 0.0,
+			hold:  None,
+			clear: CLEAR
 		}
 	}
 }
@@ -57,9 +67,24 @@ impl Trip {
 		self.phase != Phase::Off
 	}
 
-	/// Eat a mushroom (or the party starts): comes on, or does nothing if already on
-	/// (clusters do not stack beyond the peak). Starting again while clearing eases back up.
+	/// Eat a mushroom: comes on, holds for `HOLD` seconds, then wears off. Another
+	/// patch does not stack past the peak but tops the hold back up (unless the party
+	/// is holding it). Starting again while clearing eases back up.
 	pub fn begin(&mut self) {
+		let party = self.active() && self.phase != Phase::Clearing && self.hold.is_none();
+		if !party {
+			self.hold = Some(HOLD);
+		}
+		self.start();
+	}
+
+	/// The party: comes on and holds until it is told to end.
+	pub fn begin_held(&mut self) {
+		self.hold = None;
+		self.start();
+	}
+
+	fn start(&mut self) {
 		match self.phase {
 			Phase::Off | Phase::Clearing => {
 				self.from = self.level;
@@ -75,8 +100,16 @@ impl Trip {
 		if matches!(self.phase, Phase::Off | Phase::Clearing) {
 			return;
 		}
+		self.clear_over(CLEAR);
+	}
+
+	fn clear_over(
+		&mut self,
+		secs: f32
+	) {
 		self.from = self.level;
 		self.t = 0.0;
+		self.clear = secs;
 		self.phase = Phase::Clearing;
 	}
 
@@ -99,10 +132,18 @@ impl Trip {
 					self.level = 1.0;
 				}
 			}
-			Phase::Peak => self.level = 1.0,
+			Phase::Peak => {
+				self.level = 1.0;
+				if let Some(h) = self.hold.as_mut() {
+					*h -= dt.max(0.0);
+					if *h <= 0.0 {
+						self.clear_over(WEAR_OFF);
+					}
+				}
+			}
 			Phase::Clearing => {
-				self.level = self.from * (1.0 - smooth(self.t / CLEAR));
-				if self.t >= CLEAR {
+				self.level = self.from * (1.0 - smooth(self.t / self.clear));
+				if self.t >= self.clear {
 					*self = Self::default();
 				}
 			}
@@ -157,9 +198,9 @@ mod tests {
 	}
 
 	#[test]
-	fn comes_on_then_holds_forever() {
+	fn the_party_holds_until_ended() {
 		let mut t = Trip::default();
-		t.begin();
+		t.begin_held();
 		run(&mut t, ONSET * 0.5);
 		assert!(t.level() > 0.3 && t.level() < 0.7);
 		run(&mut t, ONSET);
@@ -170,6 +211,39 @@ mod tests {
 	}
 
 	#[test]
+	fn mushrooms_wear_off_on_their_own() {
+		let mut t = Trip::default();
+		t.begin();
+		run(&mut t, ONSET + HOLD - 1.0);
+		assert_eq!(t.level(), 1.0);
+		run(&mut t, 2.0 + WEAR_OFF * 0.5);
+		assert!(t.level() > 0.0 && t.level() < 1.0, "wearing off");
+		run(&mut t, WEAR_OFF);
+		assert_eq!(t.level(), 0.0);
+		assert!(!t.active());
+	}
+
+	#[test]
+	fn another_patch_tops_the_hold_up() {
+		let mut t = Trip::default();
+		t.begin();
+		run(&mut t, ONSET + HOLD - 5.0);
+		t.begin();
+		run(&mut t, HOLD - 1.0);
+		assert_eq!(t.level(), 1.0);
+	}
+
+	#[test]
+	fn a_mushroom_at_the_party_does_not_time_it() {
+		let mut t = Trip::default();
+		t.begin_held();
+		run(&mut t, ONSET + 1.0);
+		t.begin();
+		run(&mut t, HOLD + WEAR_OFF + 5.0);
+		assert_eq!(t.level(), 1.0);
+	}
+
+	#[test]
 	fn never_stacks_past_the_peak() {
 		let mut t = Trip::default();
 		t.begin();
@@ -177,7 +251,7 @@ mod tests {
 		let a = t.level();
 		t.begin();
 		assert_eq!(t.level(), a);
-		run(&mut t, 30.0);
+		run(&mut t, ONSET + 1.0);
 		t.begin();
 		run(&mut t, 1.0);
 		assert_eq!(t.level(), 1.0);

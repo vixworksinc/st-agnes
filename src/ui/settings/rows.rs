@@ -28,31 +28,40 @@ pub(super) enum Row {
 	ReduceFlashing
 }
 
-pub(super) const ROWS: [(Row, &str); 24] = [
-	(Row::Footage, "Camcorder effects"),
-	(Row::VhsIntensity, "VHS intensity"),
-	(Row::Grain, "Film grain"),
-	(Row::Chromatic, "Lens colour fringing"),
-	(Row::Gamma, "Display gamma"),
-	(Row::Brightness, "Brightness calibration"),
-	(Row::Foveal, "Night-vision blind spot"),
-	(Row::ReduceFlashing, "Reduce flashing"),
-	(Row::Camera, "Camera style"),
-	(Row::Graphics, "Graphics quality"),
-	(Row::Parallax, "Surface depth"),
-	(Row::AutoHop, "Auto hop"),
-	(Row::Display, "Display"),
-	(Row::Vsync, "VSync"),
-	(Row::MotionBlur, "Motion blur"),
-	(Row::DepthOfField, "Depth of field"),
-	(Row::Fov, "Field of view"),
-	(Row::Sensitivity, "Mouse sensitivity"),
-	(Row::Master, "Master volume"),
-	(Row::Music, "Music volume"),
-	(Row::Effects, "Effects volume"),
-	(Row::Voice, "Voice chat volume"),
-	(Row::Acoustics, "Acoustics"),
-	(Row::VoiceReverb, "Voice reverb")
+/// The settings page's tabs, in order.
+pub(super) const TABS: [&str; 5] = ["Display", "Graphics", "Camera", "Audio", "Controls"];
+
+/// Every row, with its label and the tab it is on (an index into `TABS`).
+pub(super) const ROWS: [(Row, &str, usize); 24] = [
+	// Display: the window and the picture's levels.
+	(Row::Display, "Display", 0),
+	(Row::Vsync, "VSync", 0),
+	(Row::Fov, "Field of view", 0),
+	(Row::Gamma, "Display gamma", 0),
+	(Row::Brightness, "Brightness calibration", 0),
+	// Graphics: quality and the costly effects.
+	(Row::Graphics, "Graphics quality", 1),
+	(Row::Parallax, "Surface depth", 1),
+	(Row::MotionBlur, "Motion blur", 1),
+	(Row::DepthOfField, "Depth of field", 1),
+	// Camera: the camcorder look.
+	(Row::Camera, "Camera style", 2),
+	(Row::Footage, "Camcorder effects", 2),
+	(Row::VhsIntensity, "VHS intensity", 2),
+	(Row::Grain, "Film grain", 2),
+	(Row::Chromatic, "Lens colour fringing", 2),
+	(Row::Foveal, "Night-vision blind spot", 2),
+	(Row::ReduceFlashing, "Reduce flashing", 2),
+	// Audio.
+	(Row::Master, "Master volume", 3),
+	(Row::Music, "Music volume", 3),
+	(Row::Effects, "Effects volume", 3),
+	(Row::Voice, "Voice chat volume", 3),
+	(Row::Acoustics, "Acoustics", 3),
+	(Row::VoiceReverb, "Voice reverb", 3),
+	// Controls.
+	(Row::Sensitivity, "Mouse sensitivity", 4),
+	(Row::AutoHop, "Auto hop", 4)
 ];
 
 pub(super) fn value_of(

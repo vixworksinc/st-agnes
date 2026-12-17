@@ -38,8 +38,12 @@ impl Quality {
 		self >= Self::High
 	}
 
+	/// The low fog banks in the hall are off at every quality: Bevy does not blend
+	/// overlapping fog volumes, so each bank cut a hard dark box out of the building's
+	/// fog wherever the flashlight lit it.
 	pub fn fog_banks(self) -> bool {
-		self >= Self::Low
+		let _ = self;
+		false
 	}
 }
 

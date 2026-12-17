@@ -76,12 +76,15 @@ const QUALITY: [&str; 4] = ["Low", "Medium", "High", "Ultra"];
 #[derive(Resource, Default)]
 pub struct Menu {
 	pub settings_open: bool,
-	pub restart:       bool
+	pub restart:       bool,
+	/// The settings tab showing (an index into `TABS`).
+	pub tab:           usize
 }
 
 #[derive(Component, Clone, Copy)]
 enum Click {
 	Adjust(Row, i32),
+	Tab(usize),
 	OpenSettings,
 	Customize,
 	Journal,
@@ -100,6 +103,18 @@ struct SliderRow(Row);
 
 #[derive(Component)]
 struct SettingsPanel;
+
+/// A settings row, on this tab.
+#[derive(Component)]
+struct OnTab(usize);
+
+/// A tab's label along the top of the settings page.
+#[derive(Component)]
+struct TabLabel(usize);
+
+/// The underline under a tab's label.
+#[derive(Component)]
+struct TabLine(usize);
 
 /// The buttons on the pause screen (Resume, Settings, Restart, Quit).
 #[derive(Component)]
@@ -176,8 +191,12 @@ fn build_ui(
 				width: Val::Percent(100.0),
 				height: Val::Percent(100.0),
 				flex_direction: FlexDirection::Column,
-				justify_content: JustifyContent::Center,
-				padding: UiRect::left(Val::Percent(9.0)),
+				justify_content: JustifyContent::FlexStart,
+				padding: UiRect {
+					left: Val::Percent(9.0),
+					top: Val::Percent(11.0),
+					..default()
+				},
 				row_gap: Val::Px(8.0),
 				display: Display::None,
 				..default()
@@ -204,14 +223,72 @@ fn build_ui(
 				},
 				BackgroundColor(ACCENT)
 			));
-			for (row, label) in ROWS {
+			// The tabs.
+			p.spawn(Node {
+				column_gap: Val::Px(6.0),
+				margin: UiRect::bottom(Val::Px(22.0)),
+				..default()
+			})
+			.with_children(|t| {
+				for (i, name) in TABS.iter().enumerate() {
+					t.spawn((
+						Button,
+						Click::Tab(i),
+						Node {
+							width: Val::Px(116.0),
+							height: Val::Px(36.0),
+							flex_direction: FlexDirection::Column,
+							justify_content: JustifyContent::Center,
+							align_items: AlignItems::Center,
+							row_gap: Val::Px(5.0),
+							..default()
+						},
+						BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.06)),
+						BorderRadius::all(Val::Px(3.0))
+					))
+					.with_children(|b| {
+						b.spawn((
+							TabLabel(i),
+							Text::new(*name),
+							TextFont {
+								font_size: 15.0,
+								..default()
+							},
+							Face::Semibold,
+							TextColor(DIM)
+						));
+						b.spawn((
+							TabLine(i),
+							Node {
+								width: Val::Px(28.0),
+								height: Val::Px(2.0),
+								..default()
+							},
+							BackgroundColor(Color::NONE)
+						));
+					});
+				}
+			});
+			// The rows: a fixed-height block, so switching tabs does not move the Back button.
+			p.spawn(Node {
+				flex_direction: FlexDirection::Column,
+				row_gap: Val::Px(8.0),
+				height: Val::Px(400.0),
+				..default()
+			})
+			.with_children(|p| {
+			for (row, label, tab) in ROWS {
 				let labelled = slider_def(row).is_some_and(|d| !d.ticks.is_empty());
-				p.spawn(Node {
-					align_items: AlignItems::Center,
-					column_gap: Val::Px(10.0),
-					margin: UiRect::bottom(Val::Px(if labelled { 16.0 } else { 0.0 })),
-					..default()
-				})
+				p.spawn((
+					OnTab(tab),
+					Node {
+						align_items: AlignItems::Center,
+						column_gap: Val::Px(10.0),
+						margin: UiRect::bottom(Val::Px(if labelled { 16.0 } else { 0.0 })),
+						display: if tab == 0 { Display::Flex } else { Display::None },
+						..default()
+					}
+				))
 				.with_children(|r| {
 					r.spawn((
 						Text::new(label),
@@ -254,6 +331,7 @@ fn build_ui(
 					}
 				});
 			}
+			});
 			p.spawn(Node {
 				margin: UiRect::top(Val::Px(22.0)),
 				..default()
@@ -286,6 +364,7 @@ fn buttons(
 		}
 		match *click {
 			Click::Adjust(row, d) => adjust(&mut settings, row, d),
+			Click::Tab(t) => menu.tab = t,
 			Click::OpenSettings => menu.settings_open = true,
 			Click::Customize => customizer.open = true,
 			Click::Journal => journal.open = true,
@@ -421,6 +500,9 @@ fn show(
 	mut panel: Query<&mut Node, (With<SettingsPanel>, Without<PauseButtons>)>,
 	mut pause_buttons: Query<&mut Node, (With<PauseButtons>, Without<SettingsPanel>)>,
 	mut values: Query<(&ValueText, &mut Text)>,
+	mut rows: Query<(&OnTab, &mut Node), (Without<SettingsPanel>, Without<PauseButtons>)>,
+	mut labels: Query<(&TabLabel, &mut TextColor)>,
+	mut lines: Query<(&TabLine, &mut BackgroundColor)>,
 	title: Res<crate::title::Title>,
 	mods: Res<crate::mods::Mods>
 ) {
@@ -439,6 +521,17 @@ fn show(
 		} else {
 			Display::None
 		};
+	}
+	if menu.is_changed() {
+		for (on, mut n) in &mut rows {
+			n.display = if on.0 == menu.tab { Display::Flex } else { Display::None };
+		}
+		for (l, mut c) in &mut labels {
+			c.0 = if l.0 == menu.tab { TEXT } else { DIM };
+		}
+		for (l, mut c) in &mut lines {
+			c.0 = if l.0 == menu.tab { ACCENT } else { Color::NONE };
+		}
 	}
 	if settings.is_changed() || menu.is_changed() {
 		for (v, mut t) in &mut values {

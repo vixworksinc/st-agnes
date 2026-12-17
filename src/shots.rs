@@ -108,8 +108,15 @@ fn run(
 	mut plan: ResMut<ShotPlan>,
 	mut player: ResMut<Player>,
 	mut controls: ResMut<Controls>,
-	mut exit: EventWriter<AppExit>
+	mut exit: EventWriter<AppExit>,
+	mut beam: Query<&mut Visibility, With<crate::gameplay::viewmodel::Flashlight>>
 ) {
+	// SHOT_LIGHT: with the flashlight on.
+	if std::env::var("SHOT_LIGHT").is_ok() {
+		for mut v in &mut beam {
+			*v = Visibility::Inherited;
+		}
+	}
 	controls.locked = true; // hides the pause screen
 							// SHOT_ONLY=N: just that one view.
 	if let Some(n) = std::env::var("SHOT_ONLY").ok().and_then(|v| v.parse::<usize>().ok()) {
@@ -126,7 +133,16 @@ fn run(
 		}
 		return;
 	}
-	let (pos, yaw, pitch) = VIEWS[plan.index];
+	// SHOT_AT="x,y,z,yaw,pitch": that one view instead of the list.
+	let at = std::env::var("SHOT_AT").ok().and_then(|v| {
+		let n: Vec<f32> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+		(n.len() == 5).then(|| (Vec3::new(n[0], n[1], n[2]), n[3], n[4]))
+	});
+	if at.is_some() && plan.index > 0 {
+		plan.index = VIEWS.len();
+		return;
+	}
+	let (pos, yaw, pitch) = at.unwrap_or(VIEWS[plan.index]);
 	player.set_spawn(pos, yaw);
 	player.pitch = pitch;
 	plan.frames += 1;

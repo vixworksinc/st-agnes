@@ -107,9 +107,10 @@ pub(super) fn audio(
 	let Some(sounds) = sounds else { return };
 	let dt = time.delta_secs().min(0.1);
 	let l = fx.0;
-	let active = l.wind > 0.01 || l.heart > 0.01;
+	// Only the heartbeat: the wind loop (raw noise) was a loud scratching hiss.
+	let active = l.heart > 0.01;
 	if active && loops.is_empty() {
-		for heart in [false, true] {
+		for heart in [true] {
 			commands.spawn((
 				AudioPlayer::new(if heart {
 					sounds.heart.clone()

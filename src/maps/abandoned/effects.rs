@@ -14,7 +14,7 @@ pub fn plugin(app: &mut App) {
 	app.insert_resource(tier)
 		.insert_resource(DirectionalLightShadowMap { size: tier.sun_map() })
 		.insert_resource(PointLightShadowMap { size: tier.light_map() })
-		.add_systems(Update, (dust, drips, ripples, floating, drift_fog, scroll_water));
+		.add_systems(Update, (dust, drips, ripples, floating, drift_fog, fog_indoors, scroll_water));
 }
 
 #[derive(Component)]
@@ -163,6 +163,43 @@ fn drift_fog(
 	let dt = time.delta_secs();
 	for mut f in &mut q {
 		f.density_texture_offset += Vec3::new(0.004, 0.0015, 0.0025) * dt;
+	}
+}
+
+/// A fog volume's own density, kept while `fog_indoors` fades it.
+#[derive(Component)]
+struct FullDensity(f32);
+
+/// The fog volumes are indoor air, and Bevy draws them through the outer walls when
+/// the camera is outside (a big dark box over the front of the building). So they
+/// only show while you are inside, fading in and out over a moment at the threshold.
+fn fog_indoors(
+	mut commands: Commands,
+	time: Res<Time>,
+	cam: Query<&GlobalTransform, With<WorldCamera>>,
+	mut q: Query<(Entity, &mut FogVolume, Option<&FullDensity>)>,
+	mut level: Local<Option<f32>>
+) {
+	let Ok(cam) = cam.single() else { return };
+	let want = if crate::gameplay::story::inside_building(cam.translation()) { 1.0 } else { 0.0 };
+	let now = level.get_or_insert(want);
+	*now = if want > *now {
+		(*now + time.delta_secs() / 0.6).min(want)
+	} else {
+		(*now - time.delta_secs() / 0.6).max(want)
+	};
+	for (e, mut f, full) in &mut q {
+		let full = match full {
+			Some(d) => d.0,
+			None => {
+				commands.entity(e).insert(FullDensity(f.density_factor));
+				f.density_factor
+			}
+		};
+		let d = full * *now;
+		if f.density_factor != d {
+			f.density_factor = d;
+		}
 	}
 }
 

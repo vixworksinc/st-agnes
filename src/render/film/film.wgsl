@@ -370,11 +370,11 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let gw = (1.0 - smoothstep(0.4, 1.0, ey)) * (0.55 + 0.45 * smoothstep(0.0, 0.2, ey));
     // Crushed blacks stay black: no grain floor where there is no picture.
     let dg = 0.06 + 0.94 * smoothstep(0.03, 0.3, ey);
-    let gw = gw * smoothstep(0.004, 0.05, ey);
+    let gw2 = gw * smoothstep(0.004, 0.05, ey);
     let n1 = hash12(cell + vec2<f32>(gs * 17.13, gs * 3.7)) + hash12(cell + vec2<f32>(gs * 5.1 + 41.0, gs * 29.3)) - 1.0;
     let n2 = hash12(cell + vec2<f32>(gs * 7.9 + 13.0, gs * 11.1)) - 0.5;
     let n3 = hash12(cell + vec2<f32>(gs * 2.3 + 71.0, gs * 19.7)) - 0.5;
-    enc += (vec3<f32>(n1) + vec3<f32>(n2, n3, n2 - n3) * 0.35) * film.b.x * film.b.y * gw;
+    enc += (vec3<f32>(n1) + vec3<f32>(n2, n3, n2 - n3) * 0.35) * film.b.x * film.b.y * gw2;
     // Rod noise: coarse, slow and grey, strongest where it is darkest.
     if (w_s > 0.001) {
         let rs = floor(t * 12.0);

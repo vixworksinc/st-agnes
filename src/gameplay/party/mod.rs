@@ -5,9 +5,9 @@
 //!   colours the picture (`render::film`, `TripLook`), coloured lights follow you,
 //!   a mirror ball hangs wherever you look, hallucinated guards and Siren Head
 //!   dance round you, the music warps and a heartbeat comes up. It eases in over
-//!   about eight seconds and then HOLDS until you die, are caught, respawn, go back
-//!   to the menu or start a new run, when it eases out over two seconds. A further
-//!   patch while already tripping does not stack. It never makes you safe: the
+//!   about four seconds, holds for twenty, then wears off over about five
+//!   seconds (dying, being caught, respawning, the menu or a new run clear it in two). A further
+//!   patch while tripping does not stack but tops the hold back up. It never makes you safe: the
 //!   guard is untouched and can still catch you; Esc pauses as ever.
 //! * THE SECRET ENDING (the party): find the little mirror ball behind the shed
 //!   (`spawn::BALL_SPOT`) and press E. The picture cuts to a dance floor far off the

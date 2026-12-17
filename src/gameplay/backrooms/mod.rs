@@ -36,6 +36,7 @@ pub mod gen;
 pub mod guards;
 pub mod levels;
 pub mod materials;
+mod photos;
 pub mod siren;
 pub mod spawn;
 mod test;

@@ -340,7 +340,7 @@ fn flow(
 				player.vel = Vec3::ZERO;
 				player.yaw = 0.0;
 				player.pitch = 0.12;
-				party.trip.begin();
+				party.trip.begin_held();
 				party.next_snort = 5.0;
 				party.turn = 0;
 				party.t = 0.0;

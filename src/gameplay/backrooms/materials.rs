@@ -154,8 +154,18 @@ pub fn make(
 	};
 	let (wall, floor, ceiling, pipe) = match style {
 		Style::Yellow => (
-			textured(wallpaper(7), 1.0),
-			textured(carpet(11, Vec3::new(0.5, 0.42, 0.2)), 1.0),
+			textured(
+				super::photos::Photo::wallpaper()
+					.map(|p| photo_wallpaper(7, p))
+					.unwrap_or_else(|| wallpaper(7)),
+				1.0
+			),
+			textured(
+				super::photos::Photo::carpet()
+					.map(|p| photo_carpet(11, p))
+					.unwrap_or_else(|| carpet(11, Vec3::new(0.5, 0.42, 0.2))),
+				1.0
+			),
 			textured(ceiling_tile(13, 0.8), 1.0),
 			textured(rust(3, Vec3::new(0.6, 0.55, 0.3)), 0.8)
 		),
@@ -310,6 +320,43 @@ fn wallpaper(seed: u32) -> Pbr {
 			color:  c,
 			height: 0.6 + 0.08 * band + 0.05 * grain - 0.1 * drip,
 			rough:  0.85 - 0.25 * stain,
+			metal:  0.0
+		}
+	})
+}
+
+/// The photographed chevron wallpaper, exactly as it is (only its lighting evened out
+/// so it tiles); the printed chevrons stand a touch proud of the ground.
+fn photo_wallpaper(
+	_seed: u32,
+	photo: super::photos::Photo
+) -> Pbr {
+	bake(1024, 1.2, move |u, v| {
+		let base = photo.at(u, v);
+		let l = super::photos::luma(base) - photo.mean_l;
+		Px {
+			color:  base,
+			height: 0.6 - 0.25 * l,
+			rough:  0.85,
+			metal:  0.0
+		}
+	})
+}
+
+/// The photographed loop-pile carpet, with damp patches; the loops give the relief.
+fn photo_carpet(
+	seed: u32,
+	photo: super::photos::Photo
+) -> Pbr {
+	bake(1024, 3.0, move |u, v| {
+		let base = photo.at(u, v);
+		let l = super::photos::luma(base) - photo.mean_l;
+		let damp = smoothstep(0.5, 0.8, fbm2(u, v, 3, 5, seed + 1));
+		let c = base.lerp(base * 0.5, damp * 0.6);
+		Px {
+			color:  c,
+			height: (0.55 + 1.2 * l - 0.12 * damp).clamp(0.0, 1.0),
+			rough:  0.95 - 0.3 * damp,
 			metal:  0.0
 		}
 	})
