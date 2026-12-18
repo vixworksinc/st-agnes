@@ -2,7 +2,6 @@
 /dist
 /shots
 *.log
-/assets/textures/backrooms/goober.jpg
 
 # Map editor backups
 .backups/
