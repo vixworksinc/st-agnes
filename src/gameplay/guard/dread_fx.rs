@@ -525,10 +525,9 @@ pub(super) fn layers(
 				sink.set_volume(Volume::Linear(l.heart * LOOP_GAIN));
 				sink.set_speed(l.bpm / 60.0);
 			}
-			Layer::Breath => {
-				sink.set_volume(Volume::Linear(l.breath * LOOP_GAIN));
-				sink.set_speed(0.85 + 0.5 * dread.level.0);
-			}
+			// Silent: synthesised breathing (filtered noise, every two seconds) was a
+			// constant "hsshhh" under everything.
+			Layer::Breath => sink.set_volume(Volume::Linear(0.0)),
 			Layer::Ringing => sink.set_volume(Volume::Linear(l.tinnitus * LOOP_GAIN)),
 			Layer::Growl => sink.set_volume(Volume::Linear(l.growl * LOOP_GAIN))
 		}
@@ -576,11 +575,10 @@ pub(super) fn cues(
 		match cue {
 			Cue::Keys => shot(&mut commands, &s.keys, 0.6),
 			Cue::DoorSlam => shot(&mut commands, &s.door, 0.7),
-			Cue::Drag => shot(&mut commands, &s.drag, 0.55),
-			Cue::WetBreath => shot(&mut commands, &s.wet, 0.9),
+			// The noise-made cues (a drag, a wet breath, a whisper) are left silent.
+			Cue::Drag | Cue::WetBreath => {}
 			Cue::Growl => shot(&mut commands, &s.growl, 0.9),
 			Cue::Whisper => {
-				shot(&mut commands, &s.whisper, 0.9);
 				let name = if net.name.is_empty() { "you" } else { net.name.as_str() };
 				subs.say(&format!("...{name}..."), 1.8);
 			}

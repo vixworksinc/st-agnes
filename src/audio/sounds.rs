@@ -84,7 +84,7 @@ pub(super) fn noise_sound(
 		// A pipe bursting right beside you.
 		play(commands, bank, Sfx::Burst, 1.0, here(*at));
 	} else if (r - 27.5).abs() < 0.01 {
-		play(commands, bank, Sfx::Hiss, 0.7, Some((*at, ear, 6.0)));
+		// A burst pipe still venting: silent (the synthesised hiss every few seconds grated).
 	} else if (r - 0.31).abs() < 0.001 {
 		// A strip light stuttering: only the recorded buzz looping on it (`flicker_buzz`);
 		// the synthesised crack on top was a harsh burst of static.
