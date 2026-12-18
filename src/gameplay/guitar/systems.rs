@@ -53,6 +53,10 @@ pub struct Run {
 	pub now:         f32,
 	pub band:        Entity,
 	pub guitar:      Entity,
+	/// A recording's stems, waiting out the lead-in (true: the lead, on `guitar`).
+	pub stems:       Vec<(Handle<AudioSource>, bool)>,
+	/// The guitar part's level against the settings (recorded stems play quieter).
+	pub gain:        f32,
 	pub muted:       bool,
 	pub muted_until: f32,
 	pub strum_mode:  bool,
@@ -206,33 +210,29 @@ fn start_song(
 			bytes: synth::wav(s).into()
 		})
 	};
-	// A recorded song plays its files; read now (a second at most) so both start together.
-	let recorded = def.recording.and_then(|dir| {
-		let dir = crate::photo::assets_dir().join(dir);
-		let band = std::fs::read(dir.join("band.wav")).ok()?;
-		let lead = std::fs::read(dir.join("lead.wav")).ok()?;
-		Some((band, lead))
-	});
-	let (band_h, guitar_h) = match recorded {
-		Some((band, lead)) => (
-			sources.add(AudioSource { bytes: band.into() }),
-			sources.add(AudioSource { bytes: lead.into() })
-		),
-		None => {
-			if def.recording.is_some() {
-				warn!("guitar: the recording of {:?} is missing; playing it synthesised", def.title);
-			}
-			let r = synth::render(def);
-			(mk(sources, &r.band), mk(sources, &r.guitar))
-		}
-	};
+	// A recorded song plays its stems, read now so they all start together; they come in
+	// once the lead-in has passed (play()).
+	let mut stems = def.recording.map(|dir| stems(sources, dir)).unwrap_or_default();
 	let vol = Volume::Linear(volume(settings));
-	let band = commands
-		.spawn((AudioPlayer::new(band_h), PlaybackSettings::DESPAWN.with_volume(vol)))
-		.id();
-	let guitar = commands
-		.spawn((AudioPlayer::new(guitar_h), PlaybackSettings::DESPAWN.with_volume(vol)))
-		.id();
+	let recorded = stems.iter().any(|(_, lead)| *lead);
+	let (band, guitar) = if recorded {
+		(commands.spawn((Transform::default(), Visibility::default())).id(), commands.spawn_empty().id())
+	} else {
+		if def.recording.is_some() {
+			warn!("guitar: the stems of {:?} are missing; playing it synthesised", def.title);
+		}
+		stems.clear();
+		let r = synth::render(def);
+		let (band_h, guitar_h) = (mk(sources, &r.band), mk(sources, &r.guitar));
+		(
+			commands
+				.spawn((AudioPlayer::new(band_h), PlaybackSettings::DESPAWN.with_volume(vol)))
+				.id(),
+			commands
+				.spawn((AudioPlayer::new(guitar_h), PlaybackSettings::DESPAWN.with_volume(vol)))
+				.id()
+		)
+	};
 	let notes = def.notes();
 	let score = Score::new(notes.len() as u32, def.harsh);
 	g.run = Some(Run {
@@ -243,6 +243,8 @@ fn start_song(
 		now: 0.0,
 		band,
 		guitar,
+		stems,
+		gain: if recorded { STEM_GAIN } else { 1.0 },
 		muted: false,
 		muted_until: 0.0,
 		strum_mode: false,
@@ -260,6 +262,36 @@ fn start_song(
 	});
 	g.screen = Screen::Play;
 	g.dirty = true;
+}
+
+/// The seconds of lead-in before a recording's first sample (its first beat lands on
+/// the chart's first beat).
+const STEM_DELAY: f32 = 1.945;
+/// Each stem's level (four of them at once would clip at full).
+const STEM_GAIN: f32 = 0.6;
+
+/// A recording's stems: every .ogg in its folder, the melody marked as the lead.
+pub fn stems(
+	sources: &mut Assets<AudioSource>,
+	dir: &str
+) -> Vec<(Handle<AudioSource>, bool)> {
+	let dir = crate::photo::assets_dir().join(dir);
+	let mut files: Vec<_> = std::fs::read_dir(&dir)
+		.map(|d| d.flatten().map(|e| e.path()).collect())
+		.unwrap_or_default();
+	files.retain(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("ogg")));
+	files.sort();
+	files
+		.into_iter()
+		.filter_map(|p| {
+			let lead = p
+				.file_name()
+				.and_then(|n| n.to_str())
+				.is_some_and(|n| n.to_ascii_lowercase().starts_with("melody"));
+			let bytes = std::fs::read(&p).ok()?;
+			Some((sources.add(AudioSource { bytes: bytes.into() }), lead))
+		})
+		.collect()
 }
 
 fn crowd(
@@ -394,6 +426,19 @@ fn play(
 	let Some(run) = g.run.as_mut() else { return };
 	let now = run.start.elapsed().as_secs_f32() - latency;
 	run.now = now;
+	// The recording comes in once its lead-in has passed.
+	if !run.stems.is_empty() && run.start.elapsed().as_secs_f32() >= STEM_DELAY {
+		let vol = Volume::Linear(volume(settings) * run.gain);
+		for (h, lead) in std::mem::take(&mut run.stems) {
+			let playing = (AudioPlayer::new(h), PlaybackSettings::DESPAWN.with_volume(vol));
+			if lead {
+				commands.entity(run.guitar).insert(playing);
+			} else {
+				let e = commands.spawn(playing).id();
+				commands.entity(run.band).add_child(e);
+			}
+		}
+	}
 	let first_note = run.judge.notes.first().map(|n| n.t).unwrap_or(0.0);
 
 	// ---- input --------------------------------------------------------------------
@@ -464,7 +509,7 @@ fn play(
 	if muted != run.muted {
 		run.muted = muted;
 		if let Ok(mut s) = sinks.get_mut(run.guitar) {
-			s.set_volume(Volume::Linear(if muted { 0.0 } else { volume(settings) }));
+			s.set_volume(Volume::Linear(if muted { 0.0 } else { volume(settings) * run.gain }));
 		}
 	}
 
@@ -490,5 +535,30 @@ fn play(
 		}
 		g.screen = Screen::Result;
 		g.dirty = true;
+	}
+}
+
+#[cfg(test)]
+mod stem_tests {
+	use bevy::audio::{Decodable, Source};
+
+	use super::*;
+
+	#[test]
+	fn bottleneck_stems_decode_and_line_up() {
+		let mut sources = Assets::<AudioSource>::default();
+		let stems = stems(&mut sources, "audio/music/guitar/bottleneck");
+		assert_eq!(stems.len(), 4, "four stems");
+		assert_eq!(stems.iter().filter(|(_, lead)| *lead).count(), 1, "one melody");
+		let mut lens = Vec::new();
+		for (h, _) in &stems {
+			let d = sources.get(h).expect("added").decoder();
+			let (rate, ch) = (d.sample_rate(), d.channels());
+			let n = d.count();
+			lens.push(n as f32 / (rate as f32 * ch as f32));
+		}
+		println!("stem lengths {lens:?}");
+		let (lo, hi) = lens.iter().fold((f32::MAX, 0.0f32), |(a, b), x| (a.min(*x), b.max(*x)));
+		assert!(lo > 60.0 && hi - lo < 0.1, "{lens:?}");
 	}
 }

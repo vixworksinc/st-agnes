@@ -22,7 +22,7 @@ pub const BOTTLENECK: SongDef = SongDef {
 	bass_every: 2,
 	speed:      300.0,
 	harsh:      0.8,
-	recording:  Some("audio/guitar/bottleneck"),
+	recording:  Some("audio/music/guitar/bottleneck"),
 	bars:       &[
 		b("3 . 2 . . 5 . 5 . . 1 . 3 . 4 ."),
 		b("3 . 3 . 3 . . 3 . . 3 . . 1 . 1"),

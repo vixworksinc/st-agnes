@@ -147,7 +147,7 @@ pub fn run(
 	settings: Res<crate::settings::Settings>,
 	mut sources: ResMut<Assets<AudioSource>>,
 	mut music: Query<(&mut SpatialAudioSink, &mut Transform), (With<GooberMusic>, Without<Goober>)>,
-	mut song: Local<Option<Option<Handle<AudioSource>>>>,
+	mut song: Local<Option<Vec<Handle<AudioSource>>>>,
 	world: Res<Backrooms>,
 	player: Res<Player>,
 	mut story: ResMut<Story>,
@@ -227,12 +227,15 @@ pub fn run(
 	let (v, pos) = heard.unwrap_or((0.0, ear));
 	if music.is_empty() {
 		if v > 0.0 {
-			let h = song.get_or_insert_with(|| {
-				std::fs::read(crate::photo::assets_dir().join("audio/guitar/bottleneck/band.wav"))
-					.ok()
-					.map(|b| sources.add(AudioSource { bytes: b.into() }))
+			// Bottleneck's band stems (not the melody), all started together so they stay in time.
+			let hs = song.get_or_insert_with(|| {
+				crate::gameplay::guitar::stems(&mut sources, "audio/music/guitar/bottleneck")
+					.into_iter()
+					.filter(|(_, lead)| !lead)
+					.map(|(h, _)| h)
+					.collect()
 			});
-			if let Some(h) = h.clone() {
+			for h in hs.clone() {
 				commands.spawn((
 					AudioPlayer::new(h),
 					PlaybackSettings::LOOP

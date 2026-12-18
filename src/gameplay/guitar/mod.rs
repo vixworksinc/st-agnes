@@ -29,7 +29,7 @@ mod systems;
 mod test;
 mod ui;
 
-pub use systems::Run;
+pub use systems::{stems, Run};
 
 pub struct GuitarPlugin;
 

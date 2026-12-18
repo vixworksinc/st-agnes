@@ -36,6 +36,7 @@ pub struct SongDef {
 	pub harsh:      f32,
 	/// A recorded song: the folder under assets/ holding `band.wav` and `lead.wav` (the lead is
 	/// what drops out on a miss), already padded with `LEAD` seconds of silence. None: synthesised.
+	/// A folder of recorded stems (.ogg): the melody is the guitar part, the rest the band.
 	pub recording:  Option<&'static str>,
 	pub bars:       &'static [Bar]
 }
