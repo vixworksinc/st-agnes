@@ -212,9 +212,9 @@ fn start(
 			vol:  f32
 		}
 		let mut voices: Vec<Voice> = Vec::new();
-		// Packets arrive unevenly over the network: hold 80 ms back before starting
+		// Packets arrive unevenly over the network: hold 140 ms back before starting
 		// (or restarting after a gap) so a late packet doesn't leave a hole.
-		const PREROLL: usize = RATE as usize * 80 / 1000;
+		const PREROLL: usize = RATE as usize * 140 / 1000;
 		while live() {
 			let got = out_rx.recv_timeout(std::time::Duration::from_millis(10));
 			if let Err(std::sync::mpsc::RecvTimeoutError::Disconnected) = got {
@@ -281,6 +281,7 @@ fn send(
 	mut loud_t: Local<f32>,
 	mut hold: Local<f32>,
 	mut clean: Local<Denoise>,
+	mut agc: Local<Agc>,
 	settings: Res<crate::settings::Settings>
 ) {
 	radio.talking += time.delta_secs();
@@ -295,6 +296,12 @@ fn send(
 		let mut frame: Vec<i16> = a.pending.drain(..FRAME).collect();
 		let level = settings.noise_suppression.min(2);
 		let open_at = clean.process(&mut frame, level);
+		agc.process(&mut frame);
+		if (settings.mic_volume - 1.0).abs() > 0.001 {
+			for s in frame.iter_mut() {
+				*s = (*s as f32 * settings.mic_volume).clamp(-32767.0, 32767.0) as i16;
+			}
+		}
 		let rms = (frame.iter().map(|s| (*s as f32 / 32768.0).powi(2)).sum::<f32>() / FRAME as f32).sqrt();
 		// Voice activation: only send when there's something to hear.
 		// Keep the mic open for a moment after the last loud frame, so quiet
@@ -394,6 +401,43 @@ impl Denoise {
 			*out = (s * g * 32768.0).clamp(-32767.0, 32767.0) as i16;
 		}
 		open.max(0.01) * self.gain.max(0.3)
+	}
+}
+
+/// Automatic gain on the microphone: brings speech up to a steady level whatever the mic,
+/// slowly (so a shout isn't pumped up, and a pause isn't boosted into hiss).
+pub struct Agc {
+	gain: f32
+}
+
+impl Default for Agc {
+	fn default() -> Self {
+		Agc { gain: 2.0 }
+	}
+}
+
+impl Agc {
+	/// How loud speech should arrive (RMS), and the most it will boost.
+	const TARGET: f32 = 0.14;
+	const MAX: f32 = 10.0;
+
+	pub fn process(
+		&mut self,
+		frame: &mut [i16]
+	) {
+		let rms = (frame.iter().map(|s| (*s as f32 / 32768.0).powi(2)).sum::<f32>() / frame.len() as f32).sqrt();
+		// Only speech moves it (the quiet between words leaves it where it is).
+		if rms > 0.004 {
+			let want = (Self::TARGET / rms).clamp(0.5, Self::MAX);
+			let k = if want < self.gain { 0.25 } else { 0.03 };
+			self.gain += (want - self.gain) * k;
+		}
+		let g0 = self.gain;
+		for s in frame.iter_mut() {
+			// Soft-limited, so a peak rounds off rather than cracking.
+			let x = *s as f32 / 32768.0 * g0;
+			*s = ((x / (1.0 + x.abs() * 0.3)).clamp(-1.0, 1.0) * 32767.0) as i16;
+		}
 	}
 }
 
@@ -742,30 +786,92 @@ fn level(c: u8) -> f32 {
 	}
 }
 
-/// 16 kHz samples in, packed 8 kHz 4-bit codes out.
-pub fn encode(frame: &[i16]) -> Vec<u8> {
-	// A little gain first so quiet speech still uses the top levels.
-	let half: Vec<u8> = frame
-		.chunks(2)
-		.map(|c| code((c.iter().map(|s| *s as f32).sum::<f32>() / c.len() as f32 / 32768.0 * 2.0).clamp(-1.0, 1.0)))
-		.collect();
-	half.chunks(2)
-		.map(|p| p[0] | p.get(1).copied().unwrap_or(0) << 4)
-		.collect()
+const IMA_STEPS: [i32; 89] = [
+	7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107,
+	118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963,
+	1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894,
+	6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794,
+	32767
+];
+const IMA_INDEX: [i32; 16] = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8];
+
+/// One IMA ADPCM step: the 4-bit code back to a sample, moving the predictor and step.
+fn ima_step(
+	code: u8,
+	pred: &mut i32,
+	index: &mut i32
+) {
+	let step = IMA_STEPS[*index as usize];
+	let mut diff = step >> 3;
+	if code & 4 != 0 {
+		diff += step;
+	}
+	if code & 2 != 0 {
+		diff += step >> 1;
+	}
+	if code & 1 != 0 {
+		diff += step >> 2;
+	}
+	*pred = if code & 8 != 0 { *pred - diff } else { *pred + diff }.clamp(-32768, 32767);
+	*index = (*index + IMA_INDEX[code as usize]).clamp(0, 88);
 }
 
-/// Packed codes in, 16 kHz samples out (each 8 kHz sample stretched to two).
-pub fn decode(bytes: &[u8]) -> Vec<i16> {
-	let mut eight = Vec::with_capacity(bytes.len() * 2);
-	for b in bytes {
-		eight.push(level(b & 15) * 0.5);
-		eight.push(level(b >> 4) * 0.5);
+/// 16 kHz samples in, IMA ADPCM out: full rate at 4 bits a sample (64 kbps). Each packet
+/// starts from its own predictor and step, so a lost one doesn't garble the next.
+pub fn encode(frame: &[i16]) -> Vec<u8> {
+	let first = frame.first().copied().unwrap_or(0) as i32;
+	// The step to start from: about the size of the frame's first changes.
+	let swing = frame.windows(2).take(8).map(|w| (w[1] as i32 - w[0] as i32).abs()).max().unwrap_or(0);
+	let mut index = IMA_STEPS.iter().position(|s| *s >= swing).unwrap_or(88) as i32;
+	let mut pred = first;
+	let mut out = Vec::with_capacity(3 + frame.len() / 2);
+	out.extend_from_slice(&(first as i16).to_le_bytes());
+	out.push(index as u8);
+	let mut low: Option<u8> = None;
+	for s in frame {
+		let step = IMA_STEPS[index as usize];
+		let mut diff = *s as i32 - pred;
+		let mut code = 0u8;
+		if diff < 0 {
+			code = 8;
+			diff = -diff;
+		}
+		if diff >= step {
+			code |= 4;
+			diff -= step;
+		}
+		if diff >= step >> 1 {
+			code |= 2;
+			diff -= step >> 1;
+		}
+		if diff >= step >> 2 {
+			code |= 1;
+		}
+		ima_step(code, &mut pred, &mut index);
+		match low.take() {
+			None => low = Some(code),
+			Some(l) => out.push(l | code << 4)
+		}
 	}
-	let mut out = Vec::with_capacity(eight.len() * 2);
-	for i in 0..eight.len() {
-		let next = eight.get(i + 1).copied().unwrap_or(eight[i]);
-		out.push((eight[i] * 32000.0) as i16);
-		out.push(((eight[i] + next) * 0.5 * 32000.0) as i16);
+	if let Some(l) = low {
+		out.push(l);
+	}
+	out
+}
+
+/// IMA ADPCM in (as `encode` packs it), 16 kHz samples out.
+pub fn decode(bytes: &[u8]) -> Vec<i16> {
+	if bytes.len() < 3 {
+		return Vec::new();
+	}
+	let mut pred = i16::from_le_bytes([bytes[0], bytes[1]]) as i32;
+	let mut index = (bytes[2] as i32).clamp(0, 88);
+	let mut out = Vec::with_capacity((bytes.len() - 3) * 2);
+	for b in &bytes[3..] {
+		for code in [b & 15, b >> 4] {
+			ima_step(code, &mut pred, &mut index);
+			out.push(pred as i16);
+		}
 	}
 	out
 }
@@ -915,5 +1021,34 @@ mod denoise_tests {
 			assert!(quiet < 0.03 * 0.3, "level {level}: the fan still comes through at {quiet}");
 			assert!(loud > 0.15, "level {level}: the voice was cut to {loud}");
 		}
+	}
+}
+
+#[cfg(test)]
+mod codec_tests {
+	use std::f32::consts::TAU;
+
+	use super::*;
+
+	#[test]
+	fn speech_survives_the_codec() {
+		// A voice-like signal: a few harmonics with a moving pitch, at speaking level.
+		let frame: Vec<i16> = (0..FRAME)
+			.map(|i| {
+				let t = i as f32 / RATE as f32;
+				let f = 180.0 + 40.0 * (t * 9.0).sin();
+				let v = 0.25 * (TAU * f * t).sin() + 0.12 * (TAU * 2.0 * f * t).sin() + 0.06 * (TAU * 5.0 * f * t).sin();
+				(v * 32767.0) as i16
+			})
+			.collect();
+		let bytes = encode(&frame);
+		let back = decode(&bytes);
+		assert_eq!(back.len(), frame.len());
+		let err = frame.iter().zip(&back).map(|(a, b)| ((*a as f32 - *b as f32) / 32768.0).powi(2)).sum::<f32>();
+		let sig = frame.iter().map(|a| (*a as f32 / 32768.0).powi(2)).sum::<f32>();
+		let snr = 10.0 * (sig / err.max(1e-12)).log10();
+		println!("{} bytes a frame, SNR {snr:.1} dB", bytes.len());
+		assert!(snr > 20.0, "SNR {snr}");
+		assert!(bytes.len() <= 3 + FRAME / 2);
 	}
 }

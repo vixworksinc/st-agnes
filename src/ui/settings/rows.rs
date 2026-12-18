@@ -28,14 +28,15 @@ pub(super) enum Row {
 	ReduceFlashing,
 	Mic,
 	Speakers,
-	NoiseSuppression
+	NoiseSuppression,
+	MicVolume
 }
 
 /// The settings page's tabs, in order.
 pub(super) const TABS: [&str; 5] = ["Display", "Graphics", "Camera", "Audio", "Controls"];
 
 /// Every row, with its label and the tab it is on (an index into `TABS`).
-pub(super) const ROWS: [(Row, &str, usize); 27] = [
+pub(super) const ROWS: [(Row, &str, usize); 28] = [
 	// Display: the window and the picture's levels.
 	(Row::Display, "Display", 0),
 	(Row::Vsync, "VSync", 0),
@@ -63,6 +64,7 @@ pub(super) const ROWS: [(Row, &str, usize); 27] = [
 	(Row::Acoustics, "Acoustics", 3),
 	(Row::VoiceReverb, "Voice reverb", 3),
 	(Row::Mic, "Microphone", 3),
+	(Row::MicVolume, "Microphone volume", 3),
 	(Row::Speakers, "Voice chat output", 3),
 	(Row::NoiseSuppression, "Noise suppression", 3),
 	// Controls.
@@ -102,7 +104,8 @@ pub(super) fn value_of(
 		Row::ReduceFlashing => if s.reduce_flashing { "On" } else { "Off" }.into(),
 		Row::Mic => device_label(&s.mic_device),
 		Row::Speakers => device_label(&s.speaker_device),
-		Row::NoiseSuppression => ["Off", "Low", "High"][s.noise_suppression.min(2) as usize].into()
+		Row::NoiseSuppression => ["Off", "Low", "High"][s.noise_suppression.min(2) as usize].into(),
+		Row::MicVolume => pct(s.mic_volume)
 	}
 }
 
@@ -140,7 +143,8 @@ pub(super) fn adjust(
 		Row::Graphics => s.graphics = (s.graphics as i32 + d).clamp(0, 3) as u8,
 		Row::Mic => s.mic_device = next_device(&crate::voice::devices(true), &s.mic_device, d),
 		Row::Speakers => s.speaker_device = next_device(&crate::voice::devices(false), &s.speaker_device, d),
-		Row::NoiseSuppression => s.noise_suppression = (s.noise_suppression as i32 + d).clamp(0, 2) as u8
+		Row::NoiseSuppression => s.noise_suppression = (s.noise_suppression as i32 + d).clamp(0, 2) as u8,
+		Row::MicVolume => s.mic_volume = step(s.mic_volume, 0.1).clamp(0.0, 2.0)
 	}
 }
 

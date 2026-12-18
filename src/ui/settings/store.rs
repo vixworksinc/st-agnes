@@ -46,7 +46,9 @@ pub struct Settings {
 	pub mic_device:      String,
 	pub speaker_device:  String,
 	/// Voice chat noise suppression: 0 off, 1 low, 2 high.
-	pub noise_suppression: u8
+	pub noise_suppression: u8,
+	/// Your microphone's level, on top of the automatic gain (1 as it comes).
+	pub mic_volume:      f32
 }
 
 impl Default for Settings {
@@ -78,7 +80,8 @@ impl Default for Settings {
 			reduce_flashing: true,
 			mic_device:      String::new(),
 			speaker_device:  String::new(),
-			noise_suppression: 1
+			noise_suppression: 1,
+			mic_volume:      1.0
 		}
 	}
 }
@@ -125,6 +128,7 @@ impl Settings {
 				"graphics" => s.graphics = v.parse().unwrap_or(s.graphics).min(3),
 				"mic_device" => s.mic_device = v.to_string(),
 				"speaker_device" => s.speaker_device = v.to_string(),
+				"mic_volume" => s.mic_volume = f.unwrap_or(s.mic_volume).clamp(0.0, 2.0),
 				"noise_suppression" => s.noise_suppression = v.parse().unwrap_or(s.noise_suppression).min(2),
 				_ => {}
 			}
@@ -138,8 +142,8 @@ impl Settings {
 			let _ = std::fs::create_dir_all(dir);
 		}
 		let text = format!(
-            "fullscreen={}\nvsync={}\nmotion_blur={}\ndepth_of_field={}\nfov={}\nsensitivity={}\nmaster={}\nmusic={}\neffects={}\nfootage={}\nvoice={}\ngraphics={}\ncs_camera={}\ngrain={}\nchromatic={}\ngamma={}\nbrightness={}\nfoveal={}\nparallax={}\nauto_hop={}\nvhs_intensity={}\nreduce_flashing={}\nacoustics={}\nvoice_reverb={}\nmic_device={}\nspeaker_device={}\nnoise_suppression={}\n",
-            self.fullscreen, self.vsync, self.motion_blur, self.depth_of_field, self.fov, self.sensitivity, self.master, self.music, self.effects, self.footage, self.voice, self.graphics, self.cs_camera, self.grain, self.chromatic, self.gamma, self.brightness, self.foveal, self.parallax, self.auto_hop, self.vhs_intensity, self.reduce_flashing, self.acoustics, self.voice_reverb, self.mic_device, self.speaker_device, self.noise_suppression
+            "fullscreen={}\nvsync={}\nmotion_blur={}\ndepth_of_field={}\nfov={}\nsensitivity={}\nmaster={}\nmusic={}\neffects={}\nfootage={}\nvoice={}\ngraphics={}\ncs_camera={}\ngrain={}\nchromatic={}\ngamma={}\nbrightness={}\nfoveal={}\nparallax={}\nauto_hop={}\nvhs_intensity={}\nreduce_flashing={}\nacoustics={}\nvoice_reverb={}\nmic_device={}\nspeaker_device={}\nnoise_suppression={}\nmic_volume={}\n",
+            self.fullscreen, self.vsync, self.motion_blur, self.depth_of_field, self.fov, self.sensitivity, self.master, self.music, self.effects, self.footage, self.voice, self.graphics, self.cs_camera, self.grain, self.chromatic, self.gamma, self.brightness, self.foveal, self.parallax, self.auto_hop, self.vhs_intensity, self.reduce_flashing, self.acoustics, self.voice_reverb, self.mic_device, self.speaker_device, self.noise_suppression, self.mic_volume
         );
 		let _ = std::fs::write(p, text);
 	}
