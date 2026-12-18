@@ -78,6 +78,7 @@ impl Plugin for PlayerPlugin {
 	) {
 		app.init_resource::<Player>()
 			.add_systems(Startup, spawn_camera)
+			.add_systems(Update, movement::fall_hint)
 			.add_systems(
 				Update,
 				(

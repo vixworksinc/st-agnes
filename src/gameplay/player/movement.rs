@@ -73,6 +73,7 @@ pub(super) fn movement(
 	if p.pos.y < -30.0 && !mods.fly {
 		let (s, y) = (p.spawn, p.spawn_yaw);
 		p.set_spawn(s, y);
+		FALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 	}
 
 	// --- camera -----------------------------------------------------------
@@ -292,6 +293,31 @@ fn fly(
 }
 
 /// Move with collision, in small substeps, then landing, stairs and the step-offset easing.
+/// Times you've fallen out of the world and been put back (see `fall_hint`).
+pub static FALLS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// The game's files missing (run from inside the zip) or mixed with an old copy: the map
+/// loads without its floors and you fall forever. Say so, plainly.
+pub(super) fn fall_hint(
+	mut subs: ResMut<crate::story::Subtitles>,
+	time: Res<Time>,
+	mut next: Local<f32>
+) {
+	let missing = !crate::photo::assets_dir().join("maps/outside/ground.ron").is_file();
+	let falls = FALLS.load(std::sync::atomic::Ordering::Relaxed);
+	if (missing || falls >= 2) && time.elapsed_secs() >= *next {
+		*next = time.elapsed_secs() + 12.0;
+		subs.say(
+			if missing {
+				"[The game's files weren't found. Extract the WHOLE zip into a new, empty folder and run St. Agnes.exe from there - not from inside the zip.]"
+			} else {
+				"[You keep falling out of the world: the game's files are missing or mixed with an old version. Delete the game folder, extract the zip into a new, empty folder, and run it from there.]"
+			},
+			10.0
+		);
+	}
+}
+
 fn move_with_collision(
 	p: &mut Player,
 	cols: &[Aabb],
