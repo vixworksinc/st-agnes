@@ -154,7 +154,7 @@ fn stuck(
 	// Ended some other way (caught, the ending, a teammate): let go of everything.
 	if s.phase != Phase::Idle && !playing {
 		lift.stuck = false;
-		for mut g in &mut guards {
+		for mut g in guards.iter_mut().filter(|g| g.id == 0) {
 			g.hang = false;
 			g.held = false;
 		}
@@ -173,12 +173,13 @@ fn stuck(
 				s.rolled = true;
 				let span = lift.car.target().map_or(0, |t| t.abs_diff(lift.car.at));
 				let able = !s.used
+					&& !super::ride_test::testing()
 					&& playing
 					&& story.struggle.is_none()
 					&& inv.crackers > 0
 					&& !crate::net::is_client()
 					&& !crate::mods::god()
-					&& guards.iter().next().is_some_and(|g| !g.held)
+					&& guards.iter().find(|g| g.id == 0).is_some_and(|g| !g.held)
 					&& in_cab(player.pos, car_y);
 				let chance = if testing() { 1.0 } else { RARE };
 				s.armed = able && span >= 2 && s.roll() < chance;
@@ -217,7 +218,7 @@ fn stuck(
 					play(&mut commands, snd.doors.clone(), 1.0 * vol, hatch, ear, 6.0);
 				}
 				noise.write(Noise(hatch, 12.0));
-				for mut g in &mut guards {
+				for mut g in guards.iter_mut().filter(|g| g.id == 0) {
 					g.hang = true;
 					g.stun = 0.0;
 					g.pos = hatch + Vec3::new(0.05, HANG, 0.0);
@@ -233,13 +234,13 @@ fn stuck(
 			let under = Vec3::new(hatch.x + 0.55, player.pos.y, hatch.z);
 			let p = player.pos;
 			player.pos = p + (under - p) * (1.0 - (-dt * 4.0).exp());
-			for mut g in &mut guards {
+			for mut g in guards.iter_mut().filter(|g| g.id == 0) {
 				g.pos = hatch + Vec3::new(0.05, HANG + (s.t * 23.0).sin() * 0.03, 0.0);
 			}
 			if story.struggle.is_none() {
 				// His grip's broken (story.outcome is still Playing, or we'd have let go above).
 				controls.frozen = true;
-				for mut g in &mut guards {
+				for mut g in guards.iter_mut().filter(|g| g.id == 0) {
 					g.held = true;
 					g.pinning = false;
 				}
@@ -251,7 +252,7 @@ fn stuck(
 		Phase::Throw => {
 			controls.frozen = true;
 			player.vel = Vec3::ZERO;
-			let face = guards.iter().next().map_or(hatch, crate::struggle::face_of);
+			let face = guards.iter().find(|g| g.id == 0).map_or(hatch, crate::struggle::face_of);
 			// Looking up at him.
 			let eye = player.pos + Vec3::Y * (player.height - 0.12);
 			let to = face - eye;
@@ -259,7 +260,7 @@ fn stuck(
 			let want_pitch = to.y.atan2(Vec2::new(to.x, to.z).length().max(0.2)).min(1.4);
 			player.pitch += (want_pitch - player.pitch) * k;
 			// Reaching for you again.
-			for mut g in &mut guards {
+			for mut g in guards.iter_mut().filter(|g| g.id == 0) {
 				g.pos = hatch + Vec3::new(0.05, HANG - (s.t / THROW_WINDOW) * 0.3, 0.0);
 			}
 			let late = s.t > THROW_WINDOW;
@@ -274,7 +275,7 @@ fn stuck(
 					s.thrown = Some(0.0);
 				}
 				None if late => {
-					for mut g in &mut guards {
+					for mut g in guards.iter_mut().filter(|g| g.id == 0) {
 						g.hang = false;
 						g.held = false;
 					}
@@ -289,7 +290,7 @@ fn stuck(
 					s.thrown = Some(f + dt);
 					if f + dt > 0.35 {
 						subs.say("He's going - he's going back up!", 2.4);
-						for mut g in &mut guards {
+						for mut g in guards.iter_mut().filter(|g| g.id == 0) {
 							g.hang = false;
 						}
 						s.go(Phase::Fleeing);
@@ -299,12 +300,12 @@ fn stuck(
 		}
 		Phase::Fleeing => {
 			// Up the shaft, fast, away from the bangs.
-			for mut g in &mut guards {
+			for mut g in guards.iter_mut().filter(|g| g.id == 0) {
 				g.pos = hatch + Vec3::new(0.05, 0.6 + s.t * 4.5, 0.0);
 			}
 			if s.t > 2.2 {
 				controls.frozen = false;
-				for mut g in &mut guards {
+				for mut g in guards.iter_mut().filter(|g| g.id == 0) {
 					g.held = false;
 				}
 				// Somewhere far off, rattled for a while.

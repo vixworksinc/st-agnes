@@ -712,26 +712,36 @@ pub(super) fn torch(
 pub(super) fn tilt(
 	time: Res<Time>,
 	dread: Res<Dread>,
-	mut guards: Query<(&Guard, &mut Transform), Without<Stalker>>,
+	mut guards: Query<(&Guard, &mut Transform), (Without<Stalker>, Without<crate::backrooms::gentleman::Above>)>,
 	mut stalkers: Query<(&Stalker, &mut Transform, Has<Bhopper>)>
 ) {
 	let t = time.elapsed_secs();
 	let lean =
 		|k: f32| Quat::from_rotation_z(TILT_ANGLE * k * (t * 0.8).sin().signum() * (0.6 + 0.4 * (t * 2.0).sin().abs()));
 	for (g, mut tr) in &mut guards {
+		if g.hang || g.pinning {
+			continue;
+		}
+		let busy = g.act != crate::characters::clips::Act::None || g.stun > 0.0 || g.killing.is_some();
 		let watching = matches!(g.mode, Mode::Watching | Mode::Search(_));
-		let k = if dread.tilt > 0.0 {
+		let k = if busy {
+			0.0
+		} else if dread.tilt > 0.0 {
 			(dread.tilt / TILT_SECS).min(1.0)
 		} else if watching {
 			0.6
 		} else {
 			0.0
 		};
-		if k > 0.0 {
-			tr.rotation *= lean(k);
-		}
+		// From upright every time, never on top of the last frame's lean: nothing else turns
+		// him while he's dazed (or on a guest, between messages), and it used to add up
+		// until he rolled over and through the floor.
+		let upright = Quat::from_rotation_y(g.yaw);
+		tr.rotation = if k > 0.0 { upright * lean(k) } else { upright };
 	}
 	for (s, mut tr, hopper) in &mut stalkers {
+		// (The far ones only move now and then: start from upright here too.)
+		tr.rotation = Quat::from_rotation_y(s.yaw);
 		if matches!(s.mode, StalkMode::Search(_) | StalkMode::Idle) && dread.nearest < 25.0 {
 			tr.rotation *= lean(0.6);
 		}

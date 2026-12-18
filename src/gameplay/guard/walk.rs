@@ -6,36 +6,58 @@ use super::*;
 pub(super) fn walk(
 	time: Res<Time>,
 	nav: Option<Res<NavGraph>>,
-	player: Res<crate::net::Target>,
+	targets: Res<crate::net::Targets>,
 	story: Res<Story>,
 	mut guards: Query<(&mut Guard, &mut Transform)>
 ) {
 	let Some(nav) = nav else { return };
-	let Ok((mut g, mut t)) = guards.single_mut() else {
-		return;
-	};
 	let dt = time.delta_secs().min(0.05);
+	for (mut g, mut t) in &mut guards {
+	if g.gone {
+		t.translation = g.pos;
+		continue;
+	}
+	let player = &targets.0[g.id as usize];
 	if stands_still(&mut g, &mut t, &story, dt) {
-		return;
+		continue;
 	}
 	let mut speed = 0.0;
 	let mut want_yaw = g.yaw;
 
-	let mut direct = lunge_target(&mut g, &player, dt);
+	let mut direct = lunge_target(&mut g, player, dt);
 	if g.ambush {
-		direct = ambush_target(&mut g, &player, &story, &mut want_yaw);
+		direct = ambush_target(&mut g, player, &story, &mut want_yaw);
 	}
 
 	if let Some((target, s)) = direct {
 		speed = step_toward(&mut g, &nav, target, s, dt, &mut want_yaw);
 	} else if g.mode == Mode::Watching || matches!(g.mode, Mode::Tackle(_)) {
 		// Turned toward the player in `vision`.
-	} else if let Some(&next) = g.path.front() {
+	} else if !g.path.is_empty() {
+		// Back to the waypoint he left first, not through the wall to the next one.
+		if g.strayed {
+			g.strayed = false;
+			let at = g.at;
+			g.path.push_front(at);
+		}
+		let next = g.path[0];
 		speed = follow_path(&mut g, &nav, next, dt, &mut want_yaw);
+	} else if let (Some(to), Mode::Investigate) = (g.errand, g.mode) {
+		// The last few steps, off the waypoints.
+		g.strayed = true;
+		let d = to - g.pos;
+		if d.length() < 0.2 {
+			g.errand = None;
+		} else {
+			want_yaw = (-d.x).atan2(-d.z);
+			speed = if g.called { CALLED } else { HURRY };
+			g.pos += d.normalize() * (speed * dt).min(d.length());
+		}
 	} else if matches!(g.mode, Mode::Pause(_) | Mode::Search(_)) {
 		look_around(&mut g, dt, &mut want_yaw);
 	}
 	settle(&mut g, &mut t, speed, want_yaw, dt);
+	}
 }
 
 /// Cases where he doesn't walk at all: the screenshot post, held, pinning you, dazed.
@@ -57,9 +79,18 @@ fn stands_still(
 	if g.pinning && story.struggle.is_none() {
 		g.pinning = false;
 	}
+	// Back up off his knees after a struggle (struggle.rs put his face down at yours).
+	if !g.pinning && g.sunk != 0.0 {
+		let up = if g.sunk.abs() < 0.005 { g.sunk } else { g.sunk * (1.0 - (-dt * 12.0).exp()) };
+		g.pos.y += up;
+		g.sunk -= up;
+	}
+	if g.killing.is_some() {
+		// Finishing someone off: `acting` moves him.
+		return true;
+	}
 	if g.held || g.pinning {
 		// Frozen, or holding you (struggle.rs puts him in your face and turns him to you).
-		g.stride_speed = 0.0;
 		t.translation = g.pos;
 		t.rotation = if g.hang {
 			// Head first down through the hatch: feet up at his position, face below.
@@ -73,6 +104,8 @@ fn stands_still(
 		// Thrown off: dazed where he landed, then straight back after you.
 		g.stun -= dt;
 		t.translation = g.pos;
+		t.rotation = Quat::from_rotation_y(g.yaw);
+		g.look_yaw = g.yaw;
 		if g.stun <= 0.0 {
 			g.mode = Mode::Chase;
 			g.hunt = 60.0;
@@ -166,6 +199,7 @@ fn step_toward(
 	let speed = step / dt.max(1e-4);
 	if g.rng.chance(dt * 4.0) {
 		g.at = nav.nearest(g.pos);
+		g.strayed = false;
 		g.path.clear();
 	}
 	speed
@@ -185,6 +219,7 @@ fn follow_path(
 	let flat = Vec2::new(to.x, to.z);
 	let s = match g.mode {
 		Mode::Chase => RUN,
+		Mode::Investigate if g.called => CALLED,
 		Mode::Investigate | Mode::ToOffice => HURRY * if g.hunt > 0.0 { 0.95 } else { 0.75 },
 		_ if g.hunt > 0.0 => WALK * 1.35,
 		_ => WALK
@@ -216,7 +251,7 @@ fn look_around(
 	*want_yaw = g.yaw + (g.look * k).sin() * 0.06 + if g.rng.chance(dt * 0.3) { PI * 0.7 } else { 0.0 };
 }
 
-/// Turn toward `want_yaw`, sweep the torch, advance the stride and move the transform.
+/// Turn toward `want_yaw`, sweep the torch and move the transform.
 fn settle(
 	g: &mut Guard,
 	t: &mut Transform,
@@ -238,8 +273,6 @@ fn settle(
 		0.0
 	};
 	g.look_yaw = g.yaw + sweep;
-	g.stride += speed * dt * 3.2;
-	g.stride_speed += (speed - g.stride_speed) * (dt * 8.0).min(1.0);
 	t.translation = g.pos;
 	t.rotation = Quat::from_rotation_y(g.yaw);
 }

@@ -396,7 +396,7 @@ fn guard_acts(
 	mut controls: ResMut<Controls>,
 	mut windows: Query<&mut Window, With<PrimaryWindow>>
 ) {
-	let g = guards.single().ok();
+	let g = guards.iter().next();
 	let (held, blind) = g.map(|g| (g.held, g.blind)).unwrap_or_default();
 	let mut close = false;
 	for a in std::mem::take(&mut mods.pending) {
@@ -455,7 +455,7 @@ fn show(
 	if !mods.open {
 		return;
 	}
-	let g = guards.single().ok();
+	let g = guards.iter().next();
 	let on = |b: bool| {
 		if b {
 			"ON"
@@ -538,7 +538,7 @@ pub fn test(
 		mods.pending.extend([Act::GuardBring, Act::GuardHold]);
 	}
 	if at(8.5, &mut step, 2) {
-		let g = guards.single().ok();
+		let g = guards.iter().next();
 		info!(
 			"mods-test: guard {:.1} m away, held {:?}, blind {:?}",
 			g.map_or(-1.0, |g| g.pos.distance(player.pos)),
@@ -548,7 +548,7 @@ pub fn test(
 		mods.pending.extend([Act::GuardAway, Act::Fly, Act::FloorUp]);
 	}
 	if at(9.5, &mut step, 3) {
-		let g = guards.single().ok();
+		let g = guards.iter().next();
 		info!(
 			"mods-test: guard sent away, now {:.1} m; floor up -> {:?}",
 			g.map_or(-1.0, |g| g.pos.distance(player.pos)),

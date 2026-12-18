@@ -17,7 +17,7 @@ use bevy::{
 use super::{
 	materials::{classify, Material, RoomTag},
 	reverb::{derive, FxParams, ReverbParams, SharedParams},
-	trace::{evaluate_source, falloff, hearing_penalty, AcousticWorld, Box3, PathCfg, RayPaths, SourceFx, SourceOpts}
+	trace::{evaluate_source, falloff, AcousticWorld, Box3, PathCfg, RayPaths, SourceFx, SourceOpts}
 };
 use crate::{player::Player, story::RoomList, world::Colliders};
 
@@ -226,20 +226,6 @@ impl Acoustics {
 			_ => SourceOpts::simple(reach)
 		};
 		evaluate_source(&self.world, src, ear, &o)
-	}
-
-	/// Extra metres a noise has to cover to reach `ear` (0 when acoustics are off or
-	/// nothing is in the way).
-	pub fn hearing_penalty(
-		&self,
-		src: Vec3,
-		ear: Vec3,
-		radius: f32
-	) -> f32 {
-		if self.mode == Mode::Off || self.world.is_empty() {
-			return 0.0;
-		}
-		hearing_penalty(&self.world, src, ear, radius)
 	}
 
 	/// The DSP parameters for a game sound: volume, distance law, occlusion, the

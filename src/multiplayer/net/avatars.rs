@@ -3,6 +3,7 @@
 use bevy::render::view::RenderLayers;
 
 use super::*;
+use crate::characters::clips::{dying, DEATH_SECS};
 
 #[derive(Component)]
 pub(super) struct RemoteBody;
@@ -21,7 +22,8 @@ pub(super) fn avatars(
 	bodies: Query<Entity, With<RemoteBody>>,
 	mut tf: Query<&mut Transform>,
 	mut vis: Query<&mut Visibility>,
-	colliders: Option<Res<crate::world::Colliders>>
+	colliders: Option<Res<crate::world::Colliders>>,
+	lift: Res<crate::lift::LiftState>
 ) {
 	let dt = time.delta_secs().min(0.05);
 	let boxes = colliders.as_deref().map(|c| c.0.as_slice()).unwrap_or(&[]);
@@ -66,6 +68,18 @@ pub(super) fn avatars(
 			x.tag = None;
 		}
 		x.shown = x.shown.lerp(x.st.pos, (dt * 14.0).min(1.0));
+		// In the lift they stand on its floor here, not where its floor was when they said.
+		// (Ours can still be on its way when theirs has stopped.)
+		let car_y = lift.car.pos * crate::maps::extension::LEVEL;
+		let rides = match x.st.rides {
+			crate::lift::Rides::No if lift.car.moving() && crate::lift::geom::in_cab(x.shown, car_y) => {
+				crate::lift::Rides::Inside
+			}
+			r => r
+		};
+		if let Some(y) = lift.feet(rides) {
+			x.shown.y = y;
+		}
 		let s = x.st;
 		let eye_h = (s.height - 0.1).max(0.9);
 		let look = Quat::from_euler(EulerRot::YXZ, s.yaw, s.pitch, 0.0);
@@ -79,23 +93,30 @@ pub(super) fn avatars(
 			sprinting: s.sprinting,
 			bob_time:  s.bob
 		};
-		let ground = crate::body::ground_under(boxes, s.pos.y);
+		let ground = crate::body::ground_under(boxes, x.shown.y);
 		let rig = crate::body::Rig {
 			dims:      crate::customize::skeleton::Dims::from(&app),
 			ground:    &ground,
 			head_look: None,
-			off_hand:  None
+			off_hand:  None,
+			hands_up:  0.0
 		};
 		let mut parts = crate::body::solve_with(&cam, &p, &mut x.gait, dt, &rig);
-		// Dead: on their back on the floor where they went down, for good.
+		// Dead: they go down, and stay where they fell for good.
 		if s.caught {
-			let right = Quat::from_rotation_y(s.yaw) * Vec3::X;
-			let tip = Quat::from_axis_angle(right, std::f32::consts::FRAC_PI_2);
-			let pivot = x.shown;
-			for (_, t) in parts.iter_mut() {
-				t.translation = pivot + tip * (t.translation - pivot) + Vec3::Y * 0.14;
-				t.rotation = tip * t.rotation;
+			if x.dead.is_none() {
+				// (A moment for the struggle and the death to arrive out of step.)
+				x.acted = x.fought < 1.0;
 			}
+			let fell = x.top - s.pos.y > 6.0;
+			let t = x.dead.map_or(if fell { DEATH_SECS } else { 0.0 }, |t| t + dt);
+			x.dead = Some(t);
+			parts = crate::body::dying(&dying(t), x.shown, s.yaw, &rig.dims);
+		} else {
+			x.dead = None;
+			x.acted = false;
+			x.fought = if s.struggling { 0.0 } else { x.fought + dt };
+			x.top = if s.on_ground { s.pos.y } else { x.top.max(s.pos.y) };
 		}
 		let hidden = s.hidden;
 		for (part, e) in &x.body {

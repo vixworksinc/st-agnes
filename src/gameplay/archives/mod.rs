@@ -19,6 +19,7 @@ use crate::{
 mod page;
 mod spawn;
 
+pub use spawn::file_seed;
 use spawn::spawn;
 
 pub struct ArchivesPlugin;
@@ -30,7 +31,7 @@ impl Plugin for ArchivesPlugin {
 	) {
 		app.init_resource::<Archives>().add_systems(
 			Update,
-			(spawn, act, slide).run_if(resource_equals(MapChoice::Abandoned))
+			(spawn, act, slide).run_if(crate::world::haunted)
 		);
 	}
 }
@@ -122,6 +123,9 @@ impl Archives {
 	}
 }
 
+/// A drawer opening: the guard hears it wherever he is.
+pub const DRAWER_NOISE: f32 = 61.0;
+
 /// Rooms that never get a cabinet: open ruins, flooded, the way in.
 /// How many files to photograph.
 pub const FILES: usize = 6;
@@ -167,11 +171,10 @@ fn act(
 						"Come on... come ON- got it. He heard that. He definitely heard that.",
 						3.6
 					);
-					noise.write(Noise(at, 40.0));
 				}
 				c.state = FileState::Open;
-				// Dry runners: it screeches. Loud enough to carry.
-				noise.write(Noise(at, 13.0));
+				// Dry runners: it screeches, and he comes (guard/think.rs knows it by this).
+				noise.write(Noise(at, DRAWER_NOISE));
 				if let Ok(mut p) = prompts.get_mut(c.prompt) {
 					p.prompt = "Take out the file".into();
 				}

@@ -26,7 +26,9 @@ struct GuardMats {
 	nail:        Mat,
 	silver:      Mat,
 	zip:         Mat,
-	text_m:      Mat
+	text_m:      Mat,
+	/// Holding a torch.
+	torch:       bool
 }
 
 impl GuardMats {
@@ -75,7 +77,28 @@ impl GuardMats {
 			nail,
 			silver,
 			zip,
-			text_m
+			text_m,
+			torch: true
+		}
+	}
+
+	/// Every part of him the same.
+	fn all(m: &Mat) -> Self {
+		Self {
+			jacket:      m.clone(),
+			jacket_dark: m.clone(),
+			trousers:    m.clone(),
+			leather:     m.clone(),
+			skin:        m.clone(),
+			skin_shadow: m.clone(),
+			void:        m.clone(),
+			gum:         m.clone(),
+			tooth:       m.clone(),
+			nail:        m.clone(),
+			silver:      m.clone(),
+			zip:         m.clone(),
+			text_m:      m.clone(),
+			torch:       false
 		}
 	}
 }
@@ -107,12 +130,82 @@ pub fn guard(
 		commands.entity(parent).add_child(e);
 		e
 	};
-	spawn_torso(commands, &mut part, root, &m);
-	spawn_neck(commands, &mut part, root, &m);
-	spawn_head(commands, &mut part, root, &m);
-	spawn_cap(commands, &mut part, root, &m);
-	let torch_hand = spawn_limbs(commands, &mut part, root, &m);
+	let torch_hand = body(commands, &mut part, root, &m);
 	GuardRig { torch_hand }
+}
+
+/// Only the shape of a person, in one material: no cap, no torch. `shapes` keeps the meshes
+/// from one to the next, so a crowd of them is drawn in one go.
+pub fn outline(
+	commands: &mut Commands,
+	meshes: &mut Assets<Mesh>,
+	mat: &Handle<StandardMaterial>,
+	root: Entity,
+	shapes: &mut Vec<Handle<Mesh>>
+) {
+	let m = GuardMats::all(mat);
+	let mut n = 0;
+	let mut part = |commands: &mut Commands, parent: Entity, mesh: Mesh, m: &Handle<StandardMaterial>, t: Transform| {
+		if n == shapes.len() {
+			shapes.push(meshes.add(mesh));
+		}
+		n += 1;
+		let e = commands
+			.spawn((Mesh3d(shapes[n - 1].clone()), MeshMaterial3d(m.clone()), t))
+			.id();
+		commands.entity(parent).add_child(e);
+		e
+	};
+	body(commands, &mut part, root, &m);
+}
+
+/// All of him under `root`; returns the hand that holds the torch.
+fn body(
+	commands: &mut Commands,
+	mut part: Part,
+	root: Entity,
+	m: &GuardMats
+) -> Entity {
+	// Hips, back, neck and skull: each a pivot, with a holder under it that puts the parts
+	// back in the body's own coordinates (feet at the origin).
+	let pelvis = pivot(commands, root, Vec3::Y * super::gait::HIP, JointKind::Pelvis);
+	let spine = pivot(commands, pelvis, Vec3::Y * 1.02, JointKind::Spine);
+	let neck = pivot(commands, spine, Vec3::new(0.0, 1.62, -0.06), JointKind::Neck);
+	let head = pivot(commands, neck, Vec3::new(0.0, 1.85, -0.12), JointKind::Head);
+	spawn_torso(commands, &mut part, spine, m);
+	spawn_neck(commands, &mut part, neck, m);
+	spawn_head(commands, &mut part, head, m);
+	if m.torch {
+		spawn_cap(commands, &mut part, head, m);
+	}
+	spawn_limbs(commands, &mut part, pelvis, spine, m)
+}
+
+/// A joint at `at` (body coordinates) under `parent`, and the holder for what it moves.
+fn pivot(
+	commands: &mut Commands,
+	parent: Entity,
+	at: Vec3,
+	kind: JointKind
+) -> Entity {
+	let joint = commands
+		.spawn((
+			Joint {
+				kind,
+				phase: 0.0,
+				right: false,
+				rest: Quat::IDENTITY
+			},
+			Transform::from_translation(at),
+			Visibility::default()
+		))
+		.id();
+	let holder = commands
+		.spawn((Transform::from_translation(-at), Visibility::default()))
+		.id();
+	commands.entity(parent).add_child(joint);
+	commands.entity(joint).add_child(holder);
+	holder
 }
 
 fn spawn_torso(
@@ -496,7 +589,8 @@ fn spawn_cap(
 fn spawn_limbs(
 	commands: &mut Commands,
 	part: Part,
-	root: Entity,
+	pelvis: Entity,
+	spine: Entity,
 	m: &GuardMats
 ) -> Entity {
 	let GuardMats {
@@ -509,10 +603,15 @@ fn spawn_limbs(
 		silver,
 		..
 	} = m;
-	let joint = |commands: &mut Commands, parent: Entity, at_: Vec3, kind: JointKind, phase: f32, rest: Quat| {
+	let joint = |commands: &mut Commands, parent: Entity, at_: Vec3, kind: JointKind, phase: f32, rest: Quat, right: bool| {
 		let e = commands
 			.spawn((
-				Joint { kind, phase, rest },
+				Joint {
+					kind,
+					phase,
+					right,
+					rest
+				},
 				Transform::from_translation(at_).with_rotation(rest),
 				Visibility::default()
 			))
@@ -525,11 +624,12 @@ fn spawn_limbs(
 		// Legs: long and thin, trousers bagging on them, heavy boots.
 		let hip = joint(
 			commands,
-			root,
-			Vec3::new(sx * 0.075, 1.06, 0.0),
+			pelvis,
+			Vec3::new(sx * 0.075, super::gait::HIP, 0.0),
 			JointKind::Hip,
 			phase,
-			Quat::IDENTITY
+			Quat::IDENTITY,
+			sx > 0.0
 		);
 		part(commands, hip, taper(0.068, 0.052, 0.5), &trousers, Transform::IDENTITY);
 		let knee = joint(
@@ -538,28 +638,38 @@ fn spawn_limbs(
 			Vec3::new(0.0, -0.505, 0.0),
 			JointKind::Knee,
 			phase,
-			Quat::IDENTITY
+			Quat::IDENTITY,
+			sx > 0.0
 		);
 		part(commands, knee, taper(0.054, 0.05, 0.45), &trousers, Transform::IDENTITY);
-		part(
+		let ankle = joint(
 			commands,
 			knee,
+			Vec3::new(0.0, -super::gait::SHIN, 0.0),
+			JointKind::Ankle,
+			phase,
+			Quat::IDENTITY,
+			sx > 0.0
+		);
+		part(
+			commands,
+			ankle,
 			Capsule3d::new(0.046, 0.15).into(),
 			&leather,
-			at(0.0, -0.5, -0.045)
+			at(0.0, super::gait::SHIN - 0.5, -0.045)
 				.with_rotation(Quat::from_rotation_x(FRAC_PI_2))
 				.with_scale(Vec3::new(1.0, 1.0, 0.75))
 		);
 		part(
 			commands,
-			knee,
+			ankle,
 			Cuboid::new(0.095, 0.024, 0.28).into(),
 			&leather,
-			at(0.0, -0.535, -0.045)
+			at(0.0, super::gait::SHIN - 0.535, -0.045)
 		);
 
 		// Arms: much too long, hanging to the knees in loose sleeves.
-		let held = sx > 0.0;
+		let held = sx > 0.0 && m.torch;
 		let rest = if held {
 			Quat::from_rotation_x(0.85) * Quat::from_rotation_z(0.12)
 		} else {
@@ -567,11 +677,12 @@ fn spawn_limbs(
 		};
 		let shoulder = joint(
 			commands,
-			root,
+			spine,
 			Vec3::new(sx * 0.17, 1.57, -0.045),
 			if held { JointKind::Held } else { JointKind::Shoulder },
 			phase + PI,
-			rest
+			rest,
+			sx > 0.0
 		);
 		part(
 			commands,
@@ -596,9 +707,10 @@ fn spawn_limbs(
 			commands,
 			shoulder,
 			Vec3::new(0.0, -0.375, 0.0),
-			if held { JointKind::Held } else { JointKind::Elbow },
+			if held { JointKind::Grip } else { JointKind::Elbow },
 			phase + PI,
-			elbow_rest
+			elbow_rest,
+			sx > 0.0
 		);
 		part(commands, elbow, taper(0.044, 0.036, 0.33), &jacket, Transform::IDENTITY);
 		// Cuff, then the bare wrist: bony, the skin too tight.
@@ -731,5 +843,5 @@ fn spawn_limbs(
 			);
 		}
 	}
-	torch_hand.expect("torch hand")
+	torch_hand.unwrap_or(spine)
 }

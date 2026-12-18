@@ -15,7 +15,7 @@ pub(super) struct DetectFill;
 #[derive(Component)]
 pub(super) struct FlashOverlay;
 #[derive(Component)]
-pub(super) struct SubtitleText;
+pub struct SubtitleText;
 #[derive(Component)]
 pub(super) struct Letterbox;
 #[derive(Component)]
@@ -29,7 +29,7 @@ pub(super) fn setup_ui(
 	mut commands: Commands,
 	map: Res<MapChoice>
 ) {
-	if *map != MapChoice::Abandoned {
+	if !map.haunted() {
 		return;
 	}
 	let font = |size: f32| TextFont {
@@ -188,13 +188,21 @@ fn spawn_location_card(
 		))
 		.with_children(|p| {
 			p.spawn((
-				Text::new("ST. AGNES GENERAL HOSPITAL"),
+				Text::new(if crate::world::school() {
+					"HOLLOWAY HIGH SCHOOL"
+				} else {
+					"ST. AGNES GENERAL HOSPITAL"
+				}),
 				font(30.0),
 				Face::Display,
 				TextColor(TEXT.with_alpha(0.0))
 			));
 			p.spawn((
-				Text::new("Closed 1994.  Six miles from the nearest road."),
+				Text::new(if crate::world::school() {
+					"Closed 1997.  Nineteen pupils never signed out."
+				} else {
+					"Closed 1994.  Six miles from the nearest road."
+				}),
 				font(15.0),
 				Face::Italic,
 				TextColor(TEXT.with_alpha(0.0))
@@ -268,7 +276,7 @@ pub(super) fn opening_ui(
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub(super) fn objective_ui(
 	story: Res<Story>,
-	archives: Res<crate::archives::Archives>,
+	(archives, slender): (Res<crate::archives::Archives>, Res<crate::slender::Slender>),
 	detection: Res<Detection>,
 	controls: Res<Controls>,
 	power: Res<crate::power::PowerState>,
@@ -345,15 +353,38 @@ pub(super) fn objective_ui(
 			"Look around the back of the building.".to_string()
 		)
 	};
-	// The endgame has its own goals: the police, the back door, the backrooms, the morning.
-	let (goal, mut more) = match crate::endgame::logic::objective(eg.phase, eg.since) {
+	let (goal, mut more) = if !crate::world::school() {
+		(goal, more)
+	} else if slender.count() == crate::slender::PAGES {
+		(
+			"That's all eight.".to_string(),
+			"Something's coming up the road.".to_string()
+		)
+	} else if !story.been_inside {
+		(
+			"Find a way in.".to_string(),
+			"The doors are chained. Look round the back.".to_string()
+		)
+	} else {
+		(
+			"Find the eight pages.".to_string(),
+			format!(
+				"They're on the walls, in the rooms.\n{} / {} pages",
+				slender.count(),
+				crate::slender::PAGES
+			)
+		)
+	};
+	// The endgame has its own goal.
+	let (goal, mut more) = match crate::endgame::logic::objective(eg.phase, crate::world::school()) {
+		_ if eg.held.is_some() => ("Don't move.".to_string(), "There's nowhere to go.".to_string()),
 		Some(o) => o,
-		None if eg.phase == crate::endgame::Phase::Dawn => ("It's morning.".to_string(), String::new()),
 		None => (goal, more)
 	};
 	// The building's dead until the generator in the basement runs.
 	if eg.phase == crate::endgame::Phase::Free
 		&& story.been_inside
+		&& !crate::world::school()
 		&& !archives.all_done()
 		&& power.total() > 0
 		&& power.count() < power.total()

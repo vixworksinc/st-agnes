@@ -15,6 +15,7 @@ use super::geometry::rock_mesh;
 use crate::world::{Builder, Mat};
 
 /// Everything the build steps share: materials and the meshes there are many of.
+#[derive(Clone)]
 pub(super) struct Scene {
 	pub(super) duct_h:        Handle<StandardMaterial>,
 	pub(super) grate_h:       Handle<StandardMaterial>,
@@ -75,8 +76,33 @@ pub(super) struct Scene {
 	pub(super) leaf_mesh:     Handle<Mesh>
 }
 
-/// Generate and load every texture and material, in the order the map needs them.
+/// The set made first, kept for good: it's some two hundred 2k pictures, the same on every level,
+/// and decoding them again on each reload (with the last level's still in memory) took longer
+/// every time and could fill a machine's memory.
+static KEPT: std::sync::Mutex<Option<Scene>> = std::sync::Mutex::new(None);
+
+/// Every texture and material the maps share.
 pub(super) fn load(
+	commands: &mut Commands,
+	mats: &mut Assets<StandardMaterial>,
+	images: &mut Assets<Image>,
+	assets: &AssetServer
+) -> Scene {
+	let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+	if let Some(s) = kept.as_ref().filter(|s| mats.contains(&s.raw.handle)) {
+		// (The walls' upgrade is a resource, and goes with the old level.)
+		if let Some(w) = crate::antitile::remembered() {
+			commands.insert_resource(w);
+		}
+		return s.clone();
+	}
+	let s = make(commands, mats, images, assets);
+	*kept = Some(s.clone());
+	s
+}
+
+/// Generate and load every texture and material, in the order the map needs them.
+fn make(
 	commands: &mut Commands,
 	mats: &mut Assets<StandardMaterial>,
 	images: &mut Assets<Image>,

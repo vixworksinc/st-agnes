@@ -218,7 +218,7 @@ pub(super) fn paint_guards(
 	k: usize,
 	time: &Time
 ) {
-	for g in guards {
+	for g in guards.iter().filter(|g| !g.gone) {
 		let (gx, gz) = px(g.pos.x, g.pos.z);
 		let same = floor_of(g.pos.y) == k;
 		let put = |pix: &mut Vec<[u8; 4]>, x: i32, z: i32, c: [f32; 3], a: f32| {

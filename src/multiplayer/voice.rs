@@ -5,6 +5,10 @@
 //! so does the guard if you're loud. Hold V to talk on the radio: everyone else
 //! with their radio switched on hears you wherever they are, crackly. The radio
 //! (B to switch on or off) runs for about four minutes on its battery.
+//!
+//! The dead don't talk: your microphone closes when you die, and nobody plays (or
+//! passes on) the voice of someone who has. Whoever you can hear right now is named
+//! beside a little speaker, bottom right.
 
 use std::sync::{
 	mpsc::{channel, Receiver, Sender},
@@ -18,7 +22,7 @@ use crate::{
 	audio::acoustics::reverb::{ChannelFx, FxParams},
 	net::{Net, VoiceIn, VOICE},
 	player::Player,
-	story::Noise
+	story::{Noise, Outcome, Story}
 };
 
 /// 16 kHz mono, 20 ms frames (sent at 8 kHz, 4 bits a sample: 32 kbps).
@@ -42,7 +46,8 @@ impl Plugin for VoicePlugin {
 			talking: 0.0,
 			heard:   0.0
 		})
-		.add_systems(Update, (start, send, play, radio_keys, radio_ui, code_ui).chain());
+		.init_resource::<Talking>()
+		.add_systems(Update, (start, send, play, radio_keys, radio_ui, talkers_ui, code_ui).chain());
 	}
 }
 
@@ -55,6 +60,37 @@ pub struct Radio {
 	pub talking: f32,
 	/// Seconds since we last heard someone on the radio.
 	pub heard:   f32
+}
+
+/// Who we can hear: their id, and seconds since the last of it.
+#[derive(Resource, Default)]
+pub struct Talking(Vec<(u8, f32)>);
+
+/// How long a name stays up after the last word.
+const LINGER: f32 = 0.3;
+
+impl Talking {
+	fn hear(
+		&mut self,
+		id: u8
+	) {
+		match self.0.iter_mut().find(|x| x.0 == id) {
+			Some(x) => x.1 = 0.0,
+			None => self.0.push((id, 0.0))
+		}
+	}
+
+	/// Time passes; the quiet and the dead drop out.
+	fn tick(
+		&mut self,
+		dt: f32,
+		dead: impl Fn(u8) -> bool
+	) {
+		for x in &mut self.0 {
+			x.1 += dt;
+		}
+		self.0.retain(|x| x.1 < LINGER && !dead(x.0));
+	}
 }
 
 struct Audio {
@@ -332,7 +368,8 @@ fn send(
 	mut hold: Local<f32>,
 	mut clean: Local<Denoise>,
 	mut agc: Local<Agc>,
-	settings: Res<crate::settings::Settings>
+	settings: Res<crate::settings::Settings>,
+	story: Res<Story>
 ) {
 	radio.talking += time.delta_secs();
 	*loud_t -= time.delta_secs();
@@ -340,6 +377,12 @@ fn send(
 	let Some(a) = guard.as_mut() else { return };
 	while let Ok(f) = a.mic.try_recv() {
 		a.pending.extend(f);
+	}
+	if matches!(story.outcome, Outcome::Caught(_)) {
+		// (Emptied, so nothing said while dead comes out in the next life.)
+		a.pending.clear();
+		*hold = 0.0;
+		return;
 	}
 	let tx_radio = controls.locked && keys.pressed(KeyCode::KeyV) && radio.on && radio.battery > 0.0;
 	while a.pending.len() >= FRAME {
@@ -545,8 +588,11 @@ fn play(
 	mut rooms: Local<std::collections::HashMap<u8, Reverb>>,
 	mut vox: Local<std::collections::HashMap<u8, Vox>>,
 	mut ac: Option<ResMut<crate::audio::acoustics::Acoustics>>,
-	cam: Query<&GlobalTransform, With<crate::player::WorldCamera>>
+	cam: Query<&GlobalTransform, With<crate::player::WorldCamera>>,
+	(net, mut talking): (Res<Net>, ResMut<Talking>)
 ) {
+	let dead = |id: u8| net.dead(id);
+	talking.tick(time.delta_secs(), dead);
 	let gain = settings.voice * settings.master;
 	let now = time.elapsed_secs();
 	let dt = time.delta_secs();
@@ -563,6 +609,9 @@ fn play(
 	let ear = player.pos + Vec3::Y * 1.6;
 	let mut heard: Vec<u8> = Vec::new();
 	for v in events.read() {
+		if dead(v.id) {
+			continue;
+		}
 		let d = v.pos.distance(player.pos);
 		let floors = ((v.pos.y - player.pos.y).abs() / crate::maps::extension::LEVEL).round();
 		let curve = (1.0 - ((d - 3.0) / (PROX_RANGE - 3.0)).clamp(0.0, 1.0)).powf(1.5);
@@ -573,6 +622,9 @@ fn play(
 			0.0
 		};
 		let on_radio = v.chan & 2 != 0 && radio.on && radio.battery > 0.0;
+		if near > 0.01 || on_radio {
+			talking.hear(v.id);
+		}
 		if near > 0.01 && acoustic {
 			let ac = ac.as_mut().unwrap();
 			let st = vox.entry(v.id).or_insert_with(Vox::new);
@@ -660,6 +712,9 @@ fn play(
 	// Let the room ring out after someone stops talking: feed it silence for a while.
 	if acoustic {
 		for (id, st) in vox.iter_mut() {
+			if dead(*id) {
+				st.ring = 0.0;
+			}
 			if heard.contains(id) || st.ring <= 0.0 || now - st.last < 0.35 {
 				continue;
 			}
@@ -749,7 +804,8 @@ fn radio_ui(
 	net: Res<Net>,
 	radio: Res<Radio>,
 	mut text: Query<(&mut Text, &mut TextColor), With<RadioText>>,
-	title: Res<crate::title::Title>
+	title: Res<crate::title::Title>,
+	story: Res<Story>
 ) {
 	if !net.ready || title.on {
 		return;
@@ -774,7 +830,9 @@ fn radio_ui(
 		return;
 	};
 	let secs = radio.battery.ceil() as u32;
-	let mic = if radio.muted {
+	let mic = if matches!(story.outcome, Outcome::Caught(_)) {
+		"MIC OFF"
+	} else if radio.muted {
 		"MIC OFF [M]"
 	} else if radio.talking < 0.25 {
 		"MIC ●"
@@ -802,6 +860,116 @@ fn radio_ui(
 	} else {
 		Color::srgba(0.85, 0.85, 0.8, 0.8)
 	};
+}
+
+#[derive(Component)]
+struct Talkers;
+
+/// A 16x16 speaker with two sound waves, white on nothing.
+fn speaker_icon() -> Image {
+	use bevy::render::{
+		render_asset::RenderAssetUsages,
+		render_resource::{Extent3d, TextureDimension, TextureFormat}
+	};
+	const N: u32 = 64;
+	let mut px = Vec::with_capacity((N * N * 4) as usize);
+	for y in 0..N {
+		for x in 0..N {
+			let (x, y) = ((x as f32 + 0.5) / N as f32, ((y as f32 + 0.5) / N as f32 - 0.5).abs());
+			let body = (0.06..0.24).contains(&x) && y < 0.14;
+			let cone = (0.2..0.46).contains(&x) && y < 0.14 + (x - 0.2) * 0.9;
+			let r = ((x - 0.46).powi(2) + y * y).sqrt();
+			let wave = x > 0.5 && y < (x - 0.46) * 1.1 && ((r - 0.22).abs() < 0.045 || (r - 0.42).abs() < 0.045);
+			px.extend([255, 255, 255, if body || cone || wave { 255 } else { 0 }]);
+		}
+	}
+	Image::new(
+		Extent3d {
+			width:                 N,
+			height:                N,
+			depth_or_array_layers: 1
+		},
+		TextureDimension::D2,
+		px,
+		TextureFormat::Rgba8UnormSrgb,
+		RenderAssetUsages::RENDER_WORLD
+	)
+}
+
+/// Who's talking: a small speaker and a name each, just above the radio line.
+fn talkers_ui(
+	mut commands: Commands,
+	net: Res<Net>,
+	talking: Res<Talking>,
+	title: Res<crate::title::Title>,
+	mut images: ResMut<Assets<Image>>,
+	mut icon: Local<Option<Handle<Image>>>,
+	mut shown: Local<Vec<String>>,
+	ui: Query<Entity, With<Talkers>>
+) {
+	let names: Vec<String> = if title.on || !net.ready {
+		Vec::new()
+	} else {
+		// (In the order of the players, so names don't swap places.)
+		net.remotes
+			.iter()
+			.filter(|r| talking.0.iter().any(|x| x.0 == r.id))
+			.map(|r| r.name.clone())
+			.collect()
+	};
+	if names == *shown && ui.is_empty() == names.is_empty() {
+		return;
+	}
+	for e in &ui {
+		commands.entity(e).despawn();
+	}
+	*shown = names;
+	if shown.is_empty() {
+		return;
+	}
+	let icon = icon.get_or_insert_with(|| images.add(speaker_icon())).clone();
+	let tint = Color::srgba(0.9, 0.9, 0.84, 0.75);
+	commands
+		.spawn((
+			Talkers,
+			Node {
+				position_type: PositionType::Absolute,
+				right: Val::Percent(4.8),
+				bottom: Val::Percent(12.0),
+				flex_direction: FlexDirection::Column,
+				align_items: AlignItems::FlexEnd,
+				row_gap: Val::Px(2.0),
+				..default()
+			}
+		))
+		.with_children(|col| {
+			for n in shown.iter() {
+				col.spawn(Node {
+					align_items: AlignItems::Center,
+					column_gap: Val::Px(6.0),
+					..default()
+				})
+				.with_children(|row| {
+					row.spawn((
+						ImageNode::new(icon.clone()).with_color(tint),
+						Node {
+							width: Val::Px(14.0),
+							height: Val::Px(14.0),
+							..default()
+						}
+					));
+					row.spawn((
+						Text::new(n.clone()),
+						TextFont {
+							font_size: 16.0,
+							..default()
+						},
+						crate::hud::Face::Osd,
+						TextColor(tint)
+					));
+				});
+			}
+		});
 }
 
 // ---- the codec: 32 kbps ------------------------------------------------------------
@@ -1042,6 +1210,19 @@ mod denoise_tests {
 
 	fn rms(f: &[i16]) -> f32 {
 		(f.iter().map(|s| (*s as f32 / 32768.0).powi(2)).sum::<f32>() / f.len() as f32).sqrt()
+	}
+
+	#[test]
+	fn names_go_when_they_stop_talking_or_die() {
+		let mut t = Talking::default();
+		t.hear(1);
+		t.hear(2);
+		t.hear(1);
+		assert_eq!(t.0.len(), 2);
+		t.tick(0.1, |id| id == 2);
+		assert_eq!(t.0.iter().map(|x| x.0).collect::<Vec<_>>(), [1]);
+		t.tick(LINGER, |_| false);
+		assert!(t.0.is_empty());
 	}
 
 	#[test]

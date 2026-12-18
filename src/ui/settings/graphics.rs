@@ -37,8 +37,7 @@ pub(super) fn graphics(
 	mut light_map: Option<ResMut<bevy::pbr::PointLightShadowMap>>,
 	mut tier: ResMut<ShadowQuality>,
 	mut cams: Query<(Entity, Option<&mut bevy::pbr::VolumetricFog>), With<WorldCamera>>,
-	suns: Query<Entity, With<DirectionalLight>>,
-	new: Query<(), Or<(Added<WorldCamera>, Added<DirectionalLight>)>>,
+	new: Query<(), Added<WorldCamera>>,
 	mut last: Local<Option<u8>>
 ) {
 	if std::env::args().any(|a| a == "--shots") {
@@ -52,11 +51,11 @@ pub(super) fn graphics(
 	use bevy::pbr::{
 		ScreenSpaceAmbientOcclusion, ScreenSpaceAmbientOcclusionQualityLevel as Ao, ScreenSpaceReflections
 	};
-	let (shadow, cascades, far, ao, ssr, fog) = match q {
-		0 => (ShadowQuality::Low, 2, 40.0, None, false, 24),
-		1 => (ShadowQuality::Medium, 3, 60.0, Some(Ao::Low), false, 40),
-		2 => (ShadowQuality::High, 4, 90.0, Some(Ao::Medium), true, 64),
-		_ => (ShadowQuality::High, 4, 90.0, Some(Ao::High), true, 80)
+	let (shadow, ao, ssr, fog) = match q {
+		0 => (ShadowQuality::Low, None, false, 24),
+		1 => (ShadowQuality::Medium, Some(Ao::Low), false, 40),
+		2 => (ShadowQuality::High, Some(Ao::Medium), true, 64),
+		_ => (ShadowQuality::High, Some(Ao::High), true, 80)
 	};
 	*tier = shadow;
 	if let Some(m) = shadow_map.as_mut() {
@@ -68,18 +67,6 @@ pub(super) fn graphics(
 		if m.size != shadow.light_map() {
 			m.size = shadow.light_map();
 		}
-	}
-	for e in &suns {
-		commands.entity(e).insert(
-			bevy::pbr::CascadeShadowConfigBuilder {
-				num_cascades:            cascades,
-				minimum_distance:        0.1,
-				first_cascade_far_bound: 6.0,
-				maximum_distance:        far,
-				overlap_proportion:      0.25
-			}
-			.build()
-		);
 	}
 	let ssr = ssr && !std::env::args().any(|a| a == "--no-ssr");
 	for (e, fog_c) in &mut cams {
@@ -111,4 +98,42 @@ pub(super) fn graphics(
 		}
 	}
 	info!("graphics: {}", QUALITY[q as usize]);
+}
+
+/// How far the moon's shadows reach. Every frame they're drawn the whole wood is drawn
+/// again for each ring of them, which out of doors is the dearest thing in the picture;
+/// inside, all that's left of the moon is what comes in at the windows near you.
+pub(super) fn moon_shadows(
+	mut commands: Commands,
+	settings: Res<Settings>,
+	cams: Query<&Transform, With<WorldCamera>>,
+	suns: Query<Entity, With<DirectionalLight>>,
+	new: Query<(), Added<DirectionalLight>>,
+	mut last: Local<Option<(u8, bool)>>
+) {
+	let Ok(cam) = cams.single() else { return };
+	let now = (settings.graphics, crate::story::inside_building(cam.translation));
+	if *last == Some(now) && new.is_empty() {
+		return;
+	}
+	*last = Some(now);
+	let (cascades, far) = match now {
+		(0, true) => (1, 14.0),
+		(_, true) => (2, 24.0),
+		(0, false) => (2, 40.0),
+		(1, false) => (2, 50.0),
+		(_, false) => (3, 60.0)
+	};
+	for e in &suns {
+		commands.entity(e).insert(
+			bevy::pbr::CascadeShadowConfigBuilder {
+				num_cascades:            cascades,
+				minimum_distance:        0.1,
+				first_cascade_far_bound: 6.0,
+				maximum_distance:        far,
+				overlap_proportion:      0.25
+			}
+			.build()
+		);
+	}
 }

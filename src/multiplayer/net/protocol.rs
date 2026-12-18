@@ -6,6 +6,7 @@ use std::net::SocketAddr;
 use bevy::prelude::*;
 
 use super::RemoteState;
+use crate::lift::Rides;
 
 // Packet types.
 pub(super) const HELLO: u8 = 1;
@@ -40,6 +41,11 @@ pub(super) const PUSH: u8 = 16;
 /// How someone looks: [LOOK, their id, customiser bytes (see `customize::wire`)].
 /// Sent now and then, so late joiners and lost packets catch up; old builds ignore it.
 pub(super) const LOOK: u8 = 17;
+
+/// The host's lift, as it moves (see `lift::shared`), and a button a guest pressed in it:
+/// [LIFT_PRESS, their id, number, code].
+pub const LIFT: u8 = 18;
+pub const LIFT_PRESS: u8 = 19;
 
 pub(super) fn parse_addrs(s: &str) -> Vec<SocketAddr> {
 	s.split(',').filter_map(|a| a.trim().parse().ok()).collect()
@@ -101,7 +107,14 @@ pub fn state_packet(
 		| (s.caught as u8) << 6
 		| (s.escaped as u8) << 7;
 	b.push(flags);
-	b.push(s.ghost as u8);
+	b.push(
+		s.ghost as u8
+			| match s.rides {
+				Rides::No => 0,
+				Rides::Inside => 2,
+				Rides::Roof => 4
+			}
+	);
 	let n = name.as_bytes();
 	b.push(n.len().min(24) as u8);
 	b.extend_from_slice(&n[..n.len().min(24)]);
@@ -133,6 +146,11 @@ pub(super) fn read_state(r: &mut Rd) -> Option<(RemoteState, String)> {
 			struggling: f & 32 != 0,
 			caught: f & 64 != 0,
 			ghost: f2 & 1 != 0,
+			rides: match f2 & 6 {
+				2 => Rides::Inside,
+				4 => Rides::Roof,
+				_ => Rides::No
+			},
 			escaped: f & 128 != 0
 		},
 		name
@@ -183,8 +201,9 @@ pub(super) fn read_order(r: &mut Rd) -> Option<crate::guard::Order> {
 /// Where the guard is and what he's doing, for the clients.
 pub(super) fn guard_packet(g: &crate::guard::Guard) -> Vec<u8> {
 	use crate::guard::Mode;
-	let mut p = vec![GUARD];
-	put_v(&mut p, g.pos);
+	let mut p = vec![GUARD, g.id];
+	// (Onlookers see him on the floor, not lowered to the face of whoever he's got.)
+	put_v(&mut p, g.pos + Vec3::Y * if g.hang { 0.0 } else { g.sunk });
 	put_f(&mut p, g.yaw);
 	p.push(g.light_on as u8);
 	p.push(match g.mode {
@@ -192,6 +211,9 @@ pub(super) fn guard_packet(g: &crate::guard::Guard) -> Vec<u8> {
 		Mode::Tackle(_) => 2,
 		_ => 0
 	});
-	p.push(g.held as u8 | (g.blind as u8) << 1 | (g.sees as u8) << 2 | (g.ambush as u8) << 3);
+	p.push(g.held as u8 | (g.blind as u8) << 1 | (g.sees as u8) << 2 | (g.ambush as u8) << 3 | (g.hang as u8) << 4 | (g.gone as u8) << 5);
+	let (act, t) = g.act.code();
+	p.push(act);
+	put_f(&mut p, t);
 	p
 }

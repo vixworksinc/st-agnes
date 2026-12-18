@@ -128,7 +128,7 @@ fn run(
 	}
 	if plan.index >= VIEWS.len() {
 		plan.frames += 1;
-		if plan.frames > 20 {
+		if plan.frames > 120 {
 			exit.write(AppExit::Success);
 		}
 		return;

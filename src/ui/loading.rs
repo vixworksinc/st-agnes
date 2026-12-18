@@ -12,23 +12,32 @@ impl Plugin for LoadingPlugin {
 	) {
 		let on = !std::env::args()
 			.skip(1)
-			.any(|a| a.starts_with("--") && a != "--fps" && a != "--no-ssr");
+			.any(|a| a.starts_with("--") && a != "--fps" && a != "--no-ssr" && a != "--reload-test");
 		if on {
-			app.add_systems(Startup, spawn).add_systems(Update, wait);
+			app.insert_resource(Covers).add_systems(Startup, spawn).add_systems(Update, wait);
 		}
 	}
 }
 
-#[derive(Component)]
-struct Loading;
+/// There is a loading screen in this run (the tests do without).
+#[derive(Resource)]
+pub struct Covers;
+
+/// The loading screen: how long this one's been up, and how far it is into going away.
+#[derive(Component, Default)]
+pub struct Loading {
+	frames: u32,
+	up:     f32,
+	fade:   Option<f32>
+}
 
 #[derive(Component)]
 struct Blink;
 
-fn spawn(mut commands: Commands) {
+pub fn spawn(mut commands: Commands) {
 	commands
 		.spawn((
-			Loading,
+			Loading::default(),
 			Node {
 				position_type: PositionType::Absolute,
 				width: Val::Percent(100.0),
@@ -70,15 +79,17 @@ fn wait(
 	time: Res<Time>,
 	server: Res<AssetServer>,
 	scenes: Query<&SceneRoot>,
-	mut root: Query<(Entity, &mut BackgroundColor, &Children), With<Loading>>,
+	mut root: Query<(Entity, &mut BackgroundColor, &Children, &mut Loading)>,
 	mut texts: Query<&mut TextColor>,
-	mut blink: Query<&mut Visibility, With<Blink>>,
-	mut fade: Local<Option<f32>>
+	mut blink: Query<&mut Visibility, With<Blink>>
 ) {
-	let Ok((e, mut bg, kids)) = root.single_mut() else {
+	let Ok((e, mut bg, kids, mut load)) = root.single_mut() else {
 		return;
 	};
-	let t = time.elapsed_secs();
+	// (The frame that built the level took seconds: that's not time it's been up.)
+	load.up += time.delta_secs().min(0.1);
+	load.frames += 1;
+	let t = load.up;
 	for mut v in &mut blink {
 		*v = if (t * 1.6).fract() < 0.65 {
 			Visibility::Inherited
@@ -86,18 +97,19 @@ fn wait(
 			Visibility::Hidden
 		};
 	}
-	if fade.is_none() {
-		let ready = t > 1.5
+	if load.fade.is_none() {
+		let ready = t > 1.2
+			&& load.frames > 12
 			&& !scenes.is_empty()
 			&& scenes
 				.iter()
 				.all(|s| server.is_loaded_with_dependencies(&s.0) || server.load_state(&s.0).is_failed());
 		if ready || t > 40.0 {
-			*fade = Some(t);
+			load.fade = Some(t);
 		}
 		return;
 	}
-	let a = 1.0 - ((t - fade.unwrap()) / 1.2).clamp(0.0, 1.0);
+	let a = 1.0 - ((t - load.fade.unwrap_or(t)) / 0.9).clamp(0.0, 1.0);
 	bg.0 = Color::srgba(0.0, 0.0, 0.0, a);
 	for k in kids.iter() {
 		if let Ok(mut c) = texts.get_mut(k) {

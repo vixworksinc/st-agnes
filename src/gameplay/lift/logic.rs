@@ -78,6 +78,21 @@ pub struct Car {
 	dur:         f32
 }
 
+/// Everything a guest's car needs to follow the host's.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Snap {
+	pub phase: Phase,
+	pub at:    u8,
+	pub from:  u8,
+	pub to:    u8,
+	/// The floors asked for, a bit each.
+	pub queue: u8,
+	pub pos:   f32,
+	pub door:  f32,
+	pub t:     f32,
+	pub dur:   f32
+}
+
 /// Seconds a ride across `d` floors takes.
 pub fn travel_secs(d: usize) -> f32 {
 	if d == 0 {
@@ -112,6 +127,84 @@ impl Car {
 			t: 0.0,
 			dur: 0.0
 		}
+	}
+
+	pub fn snap(&self) -> Snap {
+		Snap {
+			phase: self.phase,
+			at:    self.at as u8,
+			from:  self.from as u8,
+			to:    self.to as u8,
+			queue: self.queue.iter().filter(|f| **f < 8).fold(0, |q, f| q | 1 << f),
+			pos:   self.pos,
+			door:  self.door,
+			t:     self.t,
+			dur:   self.dur
+		}
+	}
+
+	/// Follow the host's car: what it does, this one does.
+	pub fn follow(
+		&mut self,
+		s: &Snap
+	) -> Vec<Event> {
+		let mut ev = Vec::new();
+		let (was, ride) = (self.phase, (self.from, self.to));
+		let same = was == s.phase && (s.phase != Phase::Moving || ride == (s.from as usize, s.to as usize));
+		self.phase = s.phase;
+		self.at = s.at as usize;
+		self.from = s.from as usize;
+		self.to = s.to as usize;
+		self.dur = s.dur;
+		self.queue = (0..self.floors.min(8)).filter(|f| s.queue & (1 << f) != 0).collect();
+		if same {
+			// A message is always a little old: lean toward it, never back down the shaft.
+			if s.phase == Phase::Moving {
+				self.t = if (s.t - self.t).abs() > 0.6 {
+					s.t
+				} else {
+					self.t + (s.t - self.t).max(0.0) * 0.3
+				};
+			} else if (s.door - self.door).abs() > 0.4 {
+				self.door = s.door;
+			}
+		} else {
+			self.t = s.t;
+			self.door = s.door;
+			if was == Phase::Moving {
+				ev.push(Event::Arrive(self.at));
+				ev.push(Event::Ding(self.at));
+			}
+			match s.phase {
+				Phase::Opening => ev.push(Event::DoorsOpening),
+				Phase::Closing => ev.push(Event::DoorsClosing),
+				Phase::Moving => ev.push(Event::Depart),
+				_ => {}
+			}
+		}
+		self.glide(0.0);
+		ev
+	}
+
+	/// Between messages: carry on with what it's doing, but never start the next thing.
+	pub fn glide(
+		&mut self,
+		dt: f32
+	) {
+		match self.phase {
+			Phase::Moving => {
+				self.t = (self.t + dt).min(self.dur);
+				self.door = 0.0;
+				self.pos =
+					self.from as f32 + (self.to as f32 - self.from as f32) * ease(self.t / self.dur.max(0.01));
+				return;
+			}
+			Phase::Opening => self.door = (self.door + dt / DOOR_SECS).min(1.0),
+			Phase::Closing => self.door = (self.door - dt / DOOR_SECS).max(0.0),
+			Phase::Open => self.door = 1.0,
+			Phase::Idle => self.door = 0.0
+		}
+		self.pos = self.at as f32;
 	}
 
 	/// The floor to show on a display (the nearest one).

@@ -62,7 +62,7 @@ fn pick(
 	let dead = matches!(story.outcome, Outcome::Caught(_));
 	let left = alive(&net);
 	// After the tackle (or the fall) has played out.
-	let on = dead && net.ready && !left.is_empty() && story.ended > 3.0;
+	let on = dead && net.ready && !left.is_empty() && story.ended > if story.tackled { crate::footage::CARD - 0.2 } else { 3.0 };
 	if ON.swap(on, Ordering::Relaxed) != on {
 		info!("spectate: {}", if on { "watching the others" } else { "off" });
 	}

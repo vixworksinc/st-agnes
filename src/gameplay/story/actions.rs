@@ -12,7 +12,8 @@ pub(super) fn actions(
 	mut noise: EventWriter<Noise>,
 	mut subs: ResMut<Subtitles>,
 	mut transforms: Query<&mut Transform>,
-	mut vis: Query<&mut Visibility>
+	mut vis: Query<&mut Visibility>,
+	eg: Res<crate::endgame::Endgame>
 ) {
 	for ev in events.read() {
 		if story.outcome != Outcome::Playing {
@@ -33,7 +34,23 @@ pub(super) fn actions(
 			| StoryAction::BackDoor
 			| StoryAction::Endgame(_)
 			| StoryAction::Lift(_)
-			| StoryAction::Power(_) => {}
+			| StoryAction::Power(_)
+			| StoryAction::TopLights
+			| StoryAction::Page(_) => {}
+			StoryAction::TryDoor if crate::world::school() => {
+				story.door_tries += 1;
+				if story.door_tries == 1 {
+					subs.clear();
+					subs.say("Chained. From the inside.", 2.4);
+					subs.say("There has to be another way in. I'll try round the back.", 3.4);
+				} else {
+					subs.say("Still chained.", 1.6);
+				}
+			}
+			// (They're on the other side of it.)
+			StoryAction::TryDoor if eg.phase == crate::endgame::Phase::Police => {
+				subs.say("Chained. I'll have to go out the way I came in.", 3.0)
+			}
 			StoryAction::TryDoor => try_door(&mut story, &mut subs),
 			StoryAction::OpenShed => open_shed(&mut commands, &mut story, &props, &mut cols, &mut transforms),
 			StoryAction::TakeAxe => take_axe(&mut commands, &mut story, &props, &mut subs, &mut vis),

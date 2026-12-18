@@ -8,7 +8,7 @@ use super::*;
 #[allow(clippy::too_many_arguments)]
 pub(super) fn ambush(
 	time: Res<Time>,
-	player: Res<crate::net::Target>,
+	targets: Res<crate::net::Targets>,
 	archives: Res<crate::archives::Archives>,
 	rooms: Res<crate::story::RoomList>,
 	cols: Res<Colliders>,
@@ -17,7 +17,17 @@ pub(super) fn ambush(
 	mut guards: Query<(&mut Guard, &mut Transform)>,
 	mut last: Local<(Vec3, f32)>
 ) {
-	let Ok((mut g, mut tr)) = guards.single_mut() else {
+	let player = &targets.0[0];
+	if story.ambush.is_some() && story.outcome == Outcome::Playing {
+		// The others are out of it: only one of them runs you down.
+		for (mut g, _) in guards.iter_mut().filter(|(g, _)| g.id != 0 && !g.pinning && g.killing.is_none()) {
+			g.gone = true;
+			g.sees = false;
+			g.mode = Mode::Patrol;
+			g.pos = Vec3::new(0.0, -200.0, 0.0);
+		}
+	}
+	let Some((mut g, mut tr)) = guards.iter_mut().find(|(g, _)| g.id == 0) else {
 		return;
 	};
 	let t = time.elapsed_secs();
@@ -32,7 +42,7 @@ pub(super) fn ambush(
 	let Some(since) = story.ambush else {
 		let Some(room) = story.ambush_room else {
 			if archives.all_done() {
-				choose_ambush_room(&mut story, &rooms, &player, here);
+				choose_ambush_room(&mut story, &rooms, player, here);
 			}
 			return;
 		};
@@ -43,12 +53,12 @@ pub(super) fn ambush(
 		if grown.contains(here) || player.hide.is_some() {
 			return;
 		}
-		let spot = ambush_spot(&player, &cols);
-		spring(&mut g, &mut tr, &player, &mut story, &mut subs, &mut last, t, spot);
+		let spot = ambush_spot(player, &cols);
+		spring(&mut g, &mut tr, player, &mut story, &mut subs, &mut last, t, spot);
 		return;
 	};
 	story.ambush = Some(since + time.delta_secs());
-	chase_trail(&mut g, &player, &mut story, &mut last, t, since);
+	chase_trail(&mut g, player, &mut story, &mut last, t, since);
 }
 
 /// The room you're in as you photograph the last file.

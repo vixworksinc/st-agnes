@@ -1,0 +1,35 @@
+# The launcher: "St. Agnes.exe" in the zip. It brings game\ up to date from the GitHub
+# releases, then starts it. Its own package, so the game's build doesn't wait for it.
+[package]
+name = "launcher"
+version = "0.1.0"
+edition = "2021"
+build = "../build.rs"
+
+[workspace]
+
+[lib]
+name = "update"
+path = "src/lib.rs"
+
+[[bin]]
+name = "launcher"
+path = "src/main.rs"
+
+# Makes the list and the pack for a release (see ..\publish.cmd).
+[[bin]]
+name = "pack"
+path = "src/bin/pack.rs"
+
+[dependencies]
+flate2 = "1"
+windows-sys = { version = "0.59", features = [
+	"Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Networking_WinHttp", "Win32_Security_Cryptography",
+	"Win32_System_LibraryLoader", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging"
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

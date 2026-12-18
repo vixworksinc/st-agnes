@@ -2,6 +2,7 @@
 //! outgoing steps and one handler per packet type.
 
 use super::*;
+use crate::characters::clips::Act;
 
 /// Send and receive everything, every frame.
 #[allow(clippy::too_many_arguments)]
@@ -14,7 +15,8 @@ pub(super) fn pump(
 	mut guards: Query<(&mut Guard, &mut Transform)>,
 	mut noise_out: EventWriter<Noise>,
 	mut voice: EventWriter<VoiceIn>,
-	look: Res<crate::customize::Look>
+	look: Res<crate::customize::Look>,
+	lift: Res<crate::lift::LiftState>
 ) {
 	if !net.active() {
 		return;
@@ -30,7 +32,7 @@ pub(super) fn pump(
 		net.broadcast(&p);
 	}
 
-	send_state(&mut net, dt, &player, &story, &flashlight, &guards);
+	send_state(&mut net, dt, &player, &story, &flashlight, &guards, lift.rides);
 	send_look(&mut net, dt, &look.0);
 
 	for (from, pkt) in receive(&mut net) {
@@ -102,7 +104,8 @@ fn knock(
 fn local_state(
 	player: &Player,
 	story: &Story,
-	flashlight: &Option<Res<crate::viewmodel::FlashlightState>>
+	flashlight: &Option<Res<crate::viewmodel::FlashlightState>>,
+	rides: crate::lift::Rides
 ) -> RemoteState {
 	RemoteState {
 		pos:        player.pos,
@@ -119,6 +122,7 @@ fn local_state(
 		crouching:  player.crouching,
 		struggling: story.struggle.is_some(),
 		caught:     matches!(story.outcome, crate::story::Outcome::Caught(_)),
+		rides,
 		ghost:      crate::mods::invisible() || crate::tv::watching(),
 		escaped:    story.outcome == crate::story::Outcome::Escaped
 	}
@@ -131,18 +135,19 @@ fn send_state(
 	player: &Player,
 	story: &Story,
 	flashlight: &Option<Res<crate::viewmodel::FlashlightState>>,
-	guards: &Query<(&mut Guard, &mut Transform)>
+	guards: &Query<(&mut Guard, &mut Transform)>,
+	rides: crate::lift::Rides
 ) {
 	net.send_t -= dt;
 	if net.send_t <= 0.0 && net.ready {
 		net.send_t = 0.05;
-		let me = local_state(player, story, flashlight);
+		let me = local_state(player, story, flashlight, rides);
 		let p = state_packet(net.my_id, &net.name, &me);
 		net.broadcast(&p);
 		// The host also sends where the guard is.
-		if is_host() {
-			if let Ok((g, _)) = guards.single() {
-				let p = guard_packet(&g);
+		if is_host() && !crate::world::school() {
+			for (g, _) in guards {
+				let p = guard_packet(g);
 				net.broadcast(&p);
 			}
 		}
@@ -194,6 +199,8 @@ fn handle_packet(
 		WELCOME if is_client() && !net.ready => on_welcome(net, pkt),
 		STATE => on_state(net, now, pkt, &mut r),
 		VOICE => on_voice(net, pkt, &mut r, voice),
+		// (At the school what hunts you is yours alone.)
+		GUARD | TACKLE | ESCAPE if crate::world::school() => {}
 		GUARD if is_client() => on_guard(now, &mut r, story, guards),
 		TACKLE if is_client() => on_tackle(net, &mut r, story),
 		ESCAPE if is_host() => on_escape(net, &mut r, guards),
@@ -209,6 +216,8 @@ fn handle_packet(
 		EVENT => on_event(net, pkt, &mut r),
 		PUSH if is_client() => on_push(&mut r),
 		LOOK => on_look(net, pkt, &mut r),
+		LIFT if is_client() => crate::lift::shared::heard_news(r.rest()),
+		LIFT_PRESS if is_host() => crate::lift::shared::heard_press(r.rest()),
 		_ => {}
 	}
 }
@@ -319,6 +328,10 @@ fn on_state(
 			last: now,
 			body: Vec::new(),
 			tag: None,
+			dead: st.caught.then_some(crate::characters::clips::DEATH_SECS),
+			top: st.pos.y,
+			acted: false,
+			fought: 99.0,
 			torch: None,
 			gait: Gait::default(),
 			look: None,
@@ -359,6 +372,9 @@ fn on_voice(
 	let (Some(id), Some(chan), Some(pos)) = (r.u8(), r.u8(), r.v()) else {
 		return;
 	};
+	if net.dead(id) {
+		return;
+	}
 	if is_host() {
 		net.relay(id, pkt);
 	}
@@ -378,10 +394,11 @@ fn on_guard(
 	story: &mut Story,
 	guards: &mut Query<(&mut Guard, &mut Transform)>
 ) {
+	let Some(id) = r.u8() else { return };
 	let (Some(pos), Some(yaw), Some(light), Some(mode)) = (r.v(), r.f(), r.u8(), r.u8()) else {
 		return;
 	};
-	if let Ok((mut g, mut t)) = guards.single_mut() {
+	if let Some((mut g, mut t)) = guards.iter_mut().find(|(g, _)| g.id == id) {
 		g.pos = pos;
 		g.yaw = yaw;
 		g.light_on = light != 0;
@@ -398,11 +415,25 @@ fn on_guard(
 			// Whether he has eyes on someone (the chase music here) and
 			// whether the final ambush has been sprung (the jumpscare, RUN).
 			g.sees = m & 4 != 0;
+			// Head first through the lift's roof hatch.
+			g.hang = m & 16 != 0;
+			g.gone = m & 32 != 0;
+			if g.hang {
+				t.rotation *= Quat::from_rotation_x(std::f32::consts::PI);
+			}
 			let ambush = m & 8 != 0;
 			if ambush && !g.ambush && story.ambush.is_none() && story.outcome == crate::story::Outcome::Playing {
 				story.ambush = Some(now);
 			}
 			g.ambush = ambush;
+			if let (Some(code), Some(t)) = (r.u8(), r.f()) {
+				let new = Act::from_code(code, t);
+				// Ours has run on since the last message: only follow if it's really elsewhere.
+				let (was, now) = (g.act.code(), new.code());
+				if was.0 != now.0 || (was.1 - now.1).abs() > 0.2 {
+					g.act = new;
+				}
+			}
 		}
 	}
 }
@@ -430,10 +461,12 @@ fn on_escape(
 ) {
 	let Some(id) = r.u8() else { return };
 	let at = net.remotes.iter().find(|x| x.id == id).map(|x| x.st.pos);
-	if let (Some(at), Ok((mut g, _))) = (at, guards.single_mut()) {
+	let Some(at) = at else { return };
+	if let Some(mut g) = crate::guard::yours(guards.iter_mut().map(|(g, _)| g), at) {
 		let away = Vec3::new(g.pos.x - at.x, 0.0, g.pos.z - at.z).normalize_or_zero();
 		g.pos += away * 0.8;
-		g.stun = 2.6;
+		// The same daze as when the host throws him off.
+		g.stun = 4.0;
 	}
 }
 

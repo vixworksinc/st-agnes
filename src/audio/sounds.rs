@@ -203,11 +203,20 @@ pub(super) fn guard_sounds(
 	mut bank: ResMut<Bank>,
 	player: Res<Player>,
 	guards: Query<&Guard>,
+	mut who: Local<u8>,
 	mut last: Local<Option<(Vec3, f32, bool, bool)>>,
 	mut chirp_in: Local<Option<f32>>,
 	mut close: Local<(bool, f32)>
 ) {
-	let Ok(g) = guards.single() else { return };
+	// (Whatever walks the school carries no radio.)
+	if crate::world::school() {
+		return;
+	}
+	let Some(g) = crate::guard::nearest(guards.iter(), player.pos) else { return };
+	if *who != g.id {
+		*who = g.id;
+		*last = None;
+	}
 	let dt = time.delta_secs();
 	let ear = player.pos + Vec3::Y * 1.6;
 	let src = g.pos + Vec3::Y * 1.2;
@@ -276,13 +285,21 @@ pub(super) fn guard_steps(
 	guards: Query<&Guard>,
 	mut sinks: Query<(&mut SpatialAudioSink, &mut Transform), With<super::GuardSteps>>,
 	spawned: Query<(), With<super::GuardSteps>>,
-	mut last: Local<Option<Vec3>>,
+	mut last: Local<Option<(u8, Vec3)>>,
 	mut level: Local<f32>
 ) {
-	let Ok(g) = guards.single() else { return };
+	let Some(g) = crate::guard::nearest(guards.iter(), player.pos) else {
+		// Nobody about: no steps.
+		*last = None;
+		*level = 0.0;
+		for (sink, _) in &sinks {
+			sink.pause();
+		}
+		return;
+	};
 	let dt = time.delta_secs().max(1e-4);
-	let speed = last.map(|p| Vec2::new(g.pos.x - p.x, g.pos.z - p.z).length() / dt).unwrap_or(0.0);
-	*last = Some(g.pos);
+	let speed = last.filter(|l| l.0 == g.id).map(|(_, p)| Vec2::new(g.pos.x - p.x, g.pos.z - p.z).length() / dt).unwrap_or(0.0);
+	*last = Some((g.id, g.pos));
 	let ear = player.pos + Vec3::Y * 1.6;
 	let d = g.pos - ear;
 	let mut v = super::GUARD_STEPS * bank.gain / (1.0 + (d.length() / 9.0).powi(2));

@@ -233,7 +233,7 @@ fn music(
 	mut duck: ResMut<crate::audio::MusicDuck>,
 	mut playing: Local<Option<f32>>
 ) {
-	if !(story.fell || story.dawn || story.fall.is_some_and(|t| t >= MUSIC_AT)) {
+	if !(story.fell || story.fall.is_some_and(|t| t >= MUSIC_AT)) {
 		// A new run (or never got there): stop it, and give the game its music back.
 		if playing.take().is_some() {
 			for (e, _) in &ours {

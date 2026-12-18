@@ -74,7 +74,8 @@ fn track_files(
 	archives: Res<crate::archives::Archives>,
 	mut story: ResMut<Story>
 ) {
-	let done = archives.all_done();
+	// (There's no shaft to go down at the school.)
+	let done = archives.all_done() && !crate::world::school();
 	if story.all_files != done {
 		story.all_files = done;
 	}

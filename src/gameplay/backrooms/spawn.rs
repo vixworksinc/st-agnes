@@ -20,13 +20,13 @@ use super::{
 	audio::Sounds,
 	build,
 	fx::Fx,
-	gen::{CELL, H, W},
+	gen::{H, W},
 	guards::{self, Stalker, MIN_ENTRANCE_M},
 	levels::{self, Dest},
 	materials, siren, transition, Backrooms, Level, Seed
 };
 use crate::{
-	endgame::{Endgame, Phase},
+	endgame::Endgame,
 	footage::Glitch,
 	player::{Player, WorldCamera},
 	story::{Outcome, Story, Subtitles},
@@ -99,9 +99,7 @@ pub struct Presence {
 	/// Where the current fall ends.
 	pub goto:      Option<Dest>,
 	/// Seconds the markers stay quiet after an arrival.
-	pub cool:      f32,
-	/// Set when the green exit has lifted you out (the endgame reads and clears it).
-	pub surfaced:  bool
+	pub cool:      f32
 }
 
 /// Levels being generated in the background (maze and nav are plain data), by index.
@@ -136,7 +134,7 @@ pub fn landing_cell(
 	for scale in [1.0, 0.8, 0.0] {
 		for _ in 0..400 {
 			let c = (1 + rng.below(W - 2), 1 + rng.below(H - 2));
-			let to_exit = Vec2::new(c.0 as f32 - maze.exit.0 as f32, c.1 as f32 - maze.exit.1 as f32).length() * CELL;
+			let to_exit = Vec2::new(c.0 as f32 - maze.exit.0 as f32, c.1 as f32 - maze.exit.1 as f32).length() * lv.cell;
 			let to_safe = maze.in_safe(c.0 as i32, c.1 as i32);
 			if maze.is_floor(c.0 as i32, c.1 as i32) && to_exit > 12.0 && !to_safe && far(c, scale) {
 				return c;
@@ -155,23 +153,20 @@ pub(super) fn edge_watch(
 	mut pres: ResMut<Presence>
 ) {
 	let dt = time.delta_secs().min(0.1);
-	let rule = crate::endgame::logic::edge_rule(eg.phase);
+	// (The school has its own way down there.)
+	if crate::world::school() {
+		return;
+	}
 	let ready = pres.fall.is_none()
 		&& !super::inside(player.pos)
 		&& story.outcome == Outcome::Playing
 		&& controls.locked
 		&& !controls.frozen
-		&& rule != crate::endgame::logic::Edge::Wall
+		&& crate::endgame::logic::edge_gives(eg.phase)
 		&& !crate::mods::flying();
 	if ready && at_edge(player.pos) {
 		pres.edge += dt;
-		// On the run from the police the ground goes the moment you reach the trees' edge.
-		let hold = if rule == crate::endgame::logic::Edge::Now {
-			0.0
-		} else {
-			HOLD
-		};
-		if pres.edge > hold {
+		if pres.edge > HOLD {
 			pres.edge = 0.0;
 			pres.came_from = player.pos;
 			pres.goto = Some(Dest::Level(0, RANDOM));
@@ -198,9 +193,11 @@ pub(super) fn portal_watch(
 	for k in levels::links(lv.id) {
 		let at = lv.point_pos(k.slot);
 		if Vec2::new(at.x - player.pos.x, at.z - player.pos.z).length() < 1.3 && (at.y - player.pos.y).abs() < 1.5 {
-			pres.goto = Some(k.to);
+			// Under the school there's one level, and every way out of it goes back up.
+			let to = if crate::world::school() { Dest::Surface } else { k.to };
+			pres.goto = Some(to);
 			pres.swap_at = None;
-			pres.fall = Some(match k.to {
+			pres.fall = Some(match to {
 				Dest::Surface => Fall::Up(0.0),
 				Dest::Level(..) => Fall::Warp(0.0)
 			});
@@ -225,6 +222,7 @@ pub(super) fn prefetch(
 	}
 	*next = 0.5;
 	let want: Vec<usize> = match world.at(player.pos) {
+		Some(_) if crate::world::school() => Vec::new(),
 		Some(lv) => levels::links(lv.id)
 			.iter()
 			.filter_map(|k| match k.to {
@@ -241,7 +239,7 @@ pub(super) fn prefetch(
 				_ => None
 			})
 			.collect(),
-		None if !super::inside(player.pos) && crate::outside::from_building(player.pos.x, player.pos.z) > 24.0 => {
+		None if !super::inside(player.pos) && !crate::world::school() && crate::outside::from_building(player.pos.x, player.pos.z) > 24.0 => {
 			vec![0]
 		}
 		None => Vec::new()
@@ -251,7 +249,7 @@ pub(super) fn prefetch(
 			let sd = seed.0;
 			tasks
 				.0
-				.insert(n, AsyncComputeTaskPool::get().spawn(async move { Level::new(n, sd) }));
+				.insert(n, AsyncComputeTaskPool::get().spawn(async move { Level::make(n, sd) }));
 		}
 	}
 }
@@ -301,10 +299,19 @@ pub(super) fn build_world(
 	sounds: Option<Res<Sounds>>,
 	mut tasks: ResMut<Prefetch>,
 	mut world: ResMut<Backrooms>,
-	mut staged: Local<Option<Staged>>
+	mut staged: Local<Option<Staged>>,
+	assets: Res<AssetServer>,
+	mut scene: Local<Option<Handle<Scene>>>,
+	mut waited: Local<f32>,
+	time: Res<Time>
 ) {
 	// Without a fall (the test) build at once; in a fall, wait for the dark.
 	let testing = pres.fall.is_none();
+	// (The model comes off the disk while you fall.)
+	let modelled = missing(&pres, &world).unwrap_or(0) == 0;
+	if modelled && scene.is_none() && crate::photo::assets_dir().join(super::real::SCENE).exists() {
+		*scene = Some(assets.load(GltfAssetLabel::Scene(0).from_asset(super::real::SCENE)));
+	}
 	if !testing && pres.swap_at.is_none() && fx.0.veil < 0.9 {
 		return;
 	}
@@ -320,7 +327,7 @@ pub(super) fn build_world(
 						return;
 					}
 				},
-				None => Level::new(k, seed.0)
+				None => Level::make(k, seed.0)
 			};
 			if !lv.maze.connected() {
 				warn!("backrooms: level {k} (seed {}) is not fully connected", seed.0);
@@ -338,7 +345,17 @@ pub(super) fn build_world(
 				1 => st.looks = Some(materials::make(st.lv.maze.style, &mut mats, &mut images)),
 				2 => {
 					let looks = st.looks.as_ref().expect("made in stage 1");
-					st.panels = build::build(&mut commands, &mut meshes, &mut colliders.0, &st.lv, looks);
+					if let (Some(plan), Some(h)) = (&st.lv.plan, &*scene) {
+						*waited += time.delta_secs();
+						if !testing && *waited < 12.0 && !assets.is_loaded_with_dependencies(h) {
+							return;
+						}
+						*waited = 0.0;
+						st.panels = plan.build(&mut commands, &mut colliders.0, h.clone(), st.lv.origin);
+						build::markers(&mut commands, &mut meshes, &st.lv, looks);
+					} else {
+						st.panels = build::build(&mut commands, &mut meshes, &mut colliders.0, &st.lv, looks);
+					}
 					if st.first {
 						build::spawn_pool(&mut commands);
 					}
@@ -358,7 +375,10 @@ pub(super) fn build_world(
 					st.lv.panels = std::mem::take(&mut st.panels);
 					guards::spawn_stalkers(&mut commands, &st.lv);
 					let force = std::env::args().any(|a| a == "--backrooms-test") && st.k < 3;
-					siren::spawn(&mut commands, &mut meshes, &mut mats, &st.lv, force);
+					// (He wouldn't fit under a real ceiling.)
+					if st.lv.plan.is_none() {
+						siren::spawn(&mut commands, &mut meshes, &mut mats, &st.lv, force);
+					}
 					super::goober::spawn(&mut commands, &mut meshes, &mut mats, &mut images, &st.lv);
 					if let (Some(c), Some(snd)) = (st.lv.maze.safe, &sounds) {
 						super::audio::spawn_radio(
@@ -482,9 +502,12 @@ fn arrive(
 			subs.say(levels::spec(k).name, 3.5);
 		}
 		_ => {
-			// The green exit. On the story path (the backrooms are the last act) this is the true ending.
-			if eg.phase == Phase::Backrooms {
-				pres.surfaced = true;
+			// The green exit.
+			if crate::world::school() {
+				// Back exactly where the floor gave way.
+				player.pos = pres.came_from + Vec3::Y * 0.05;
+				player.pitch = 0.0;
+				return;
 			}
 			player.pos = return_point(pres.came_from);
 			let inward = CLEARING - Vec2::new(player.pos.x, player.pos.z);

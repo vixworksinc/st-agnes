@@ -710,31 +710,6 @@ pub fn evaluate_source(
 	}
 }
 
-/// How many metres to add to a noise's distance because of what is in the way (for
-/// the guard's ears): 0 with nothing between, about 0.45 m per decibel lost.
-pub fn hearing_penalty(
-	w: &AcousticWorld,
-	src: Vec3,
-	ear: Vec3,
-	radius: f32
-) -> f32 {
-	let fx = evaluate_source(
-		w,
-		src,
-		ear,
-		&SourceOpts {
-			reach: (radius * 0.5).max(2.0),
-			rays:  3,
-			route: true,
-			air:   false
-		}
-	);
-	if fx.gain >= 0.99 {
-		return 0.0;
-	}
-	let db = -20.0 * fx.gain.max(1e-3).log10();
-	(db * 0.45).min(radius * 0.5)
-}
 
 // ---------------------------------------------------------------------------
 // Persistent bounce paths and the echogram
@@ -1190,9 +1165,6 @@ mod tests {
 			fx.cutoff_hz
 		);
 		assert!(fx.occlusion > 0.3);
-		// Hearing: more metres to cross for the guard.
-		assert!(hearing_penalty(&w, behind, ear, 20.0) > 1.0);
-		assert_eq!(hearing_penalty(&w, clear, ear, 20.0), 0.0);
 	}
 
 	#[test]

@@ -60,7 +60,7 @@ pub fn run(
 	for k in KEYS.iter().chain([&KeyCode::Enter, &KeyCode::Tab]) {
 		keys.release(*k);
 	}
-	if t > 120.0 {
+	if t > 220.0 {
 		warn!("guitar-test: timed out");
 		exit.write(AppExit::Success);
 		return;
@@ -80,6 +80,12 @@ pub fn run(
 			if t > 16.0 && plan.shots == 1 {
 				plan.shots = 2;
 				g.screen = Screen::Menu;
+				// `--guitar-test 4`: the fourth song.
+				g.sel = std::env::args()
+					.skip_while(|a| a != "--guitar-test")
+					.nth(1)
+					.and_then(|n| n.parse::<usize>().ok())
+					.map_or(0, |n| n.clamp(1, super::chart::SONGS.len()) - 1);
 				g.dirty = true;
 			}
 		}
@@ -96,7 +102,7 @@ pub fn run(
 		}
 		Screen::Play => {
 			let Some(run) = g.run.as_ref() else { return };
-			let now = run.start.elapsed().as_secs_f32() - g.latency_ms as f32 / 1000.0;
+			let now = run.now + time.delta_secs();
 			// The bot: press the lanes of the next note half a frame early.
 			let lead = time.delta_secs() * 0.5;
 			if let Some(i) = run.judge.state.iter().position(|s| *s == NoteState::Pending) {

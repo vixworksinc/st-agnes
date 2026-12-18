@@ -166,11 +166,11 @@ fn menu(
 		flex_direction: FlexDirection::Column,
 		align_items: AlignItems::Center,
 		width: px(760.0, s),
-		row_gap: px(10.0, s),
+		row_gap: px(6.0, s),
 		..default()
 	})
 	.with_children(|c| {
-		label(c, "TOY GUITAR", 96.0, GOLD, Face::Display, s);
+		label(c, "TOY GUITAR", 68.0, GOLD, Face::Display, s);
 		label(
 			c,
 			"ROCK HERO (not that one)  -  batteries not included",
@@ -180,7 +180,7 @@ fn menu(
 			s
 		);
 		c.spawn(Node {
-			height: px(18.0, s),
+			height: px(6.0, s),
 			..default()
 		});
 		for (i, song) in SONGS.iter().enumerate() {
@@ -188,7 +188,7 @@ fn menu(
 			c.spawn((
 				Node {
 					width: Val::Percent(100.0),
-					padding: UiRect::all(px(12.0, s)),
+					padding: UiRect::axes(px(12.0, s), px(5.0, s)),
 					justify_content: JustifyContent::SpaceBetween,
 					align_items: AlignItems::Center,
 					border: UiRect::all(px(2.0, s)),
@@ -216,11 +216,12 @@ fn menu(
 					..default()
 				})
 				.with_children(|l| {
-					let hue = [
-						Color::srgb(0.3, 0.9, 0.4),
-						Color::srgb(0.95, 0.8, 0.2),
-						Color::srgb(0.95, 0.2, 0.25)
-					][i];
+					// (By what it says, not its place on the list: a fourth song crashed this.)
+					let hue = match song.difficulty {
+						"EASY" => Color::srgb(0.3, 0.9, 0.4),
+						"MEDIUM" => Color::srgb(0.95, 0.8, 0.2),
+						_ => Color::srgb(0.95, 0.2, 0.25)
+					};
 					label(
 						l,
 						&format!("{}  {:.0} BPM", song.difficulty, song.bpm),
@@ -239,7 +240,7 @@ fn menu(
 			});
 		}
 		c.spawn(Node {
-			height: px(14.0, s),
+			height: px(6.0, s),
 			..default()
 		});
 		label(
@@ -622,7 +623,7 @@ fn result(
 			height: px(6.0, s),
 			..default()
 		});
-		let new_best = run.passed && sc.score >= g.best[run.song.min(2)] && sc.score > 0;
+		let new_best = run.passed && sc.score >= g.best[run.song] && sc.score > 0;
 		label(
 			c,
 			&format!("SCORE {}{}", sc.score, if new_best { "   NEW BEST!" } else { "" }),

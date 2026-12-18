@@ -191,6 +191,7 @@ impl Default for Player {
 	}
 }
 fn look(
+	time: Res<Time>,
 	motion: Res<AccumulatedMouseMotion>,
 	controls: Res<Controls>,
 	mut p: ResMut<Player>
@@ -210,5 +211,12 @@ fn look(
 		let off = (p.yaw - h.yaw + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
 		p.yaw = h.yaw + off.clamp(-0.55, 0.55);
 		p.pitch = p.pitch.clamp(-0.35, 0.3);
+	}
+	if let Some(yaw) = controls.gaze {
+		// Turned to it quickly, and then no looking away.
+		let off = (p.yaw - yaw + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
+		let over = (off.abs() - 0.45).max(0.0) * (-time.delta_secs().min(0.05) * 7.0).exp();
+		p.yaw = yaw + off.clamp(-0.45, 0.45) + over * off.signum();
+		p.pitch = p.pitch.clamp(-0.35, 0.25);
 	}
 }

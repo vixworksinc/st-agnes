@@ -27,6 +27,7 @@ mod protocol;
 mod pump;
 mod sync;
 mod target;
+mod witness_test;
 
 use channels::*;
 pub use channels::{
@@ -34,8 +35,8 @@ pub use channels::{
 	take_pushes, take_throws, MY_ID, SEED
 };
 use protocol::*;
-pub use protocol::{state_packet, ESCAPE, EV_BANG, EV_BURST, EV_FALL, RESCUE, VOICE};
-pub use target::Target;
+pub use protocol::{state_packet, ESCAPE, EV_BANG, EV_BURST, EV_FALL, LIFT, LIFT_PRESS, RESCUE, VOICE};
+pub use target::{Target, Targets};
 
 pub const PORT: u16 = 7777;
 
@@ -47,7 +48,7 @@ impl Plugin for NetPlugin {
 		app: &mut App
 	) {
 		app.insert_resource(Net::default())
-			.insert_resource(Target::default())
+			.insert_resource(Targets::default())
 			.add_event::<VoiceIn>()
 			.add_systems(PreUpdate, (pump::pump, target::target).chain())
 			.add_systems(PostUpdate, sync::forward_noise)
@@ -56,7 +57,9 @@ impl Plugin for NetPlugin {
 				Update,
 				(
 					net_test::net_test.run_if(|| std::env::args().any(|a| a == "--net-host" || a == "--net-join")),
-					net_test::net3_test.run_if(|| std::env::args().any(|a| a == "--net3-host" || a == "--net3-join"))
+					net_test::school_test.run_if(|| std::env::args().any(|a| a.starts_with("--net-school"))),
+					net_test::net3_test.run_if(|| std::env::args().any(|a| a == "--net3-host" || a == "--net3-join")),
+					witness_test::witness_test.run_if(|| std::env::args().any(|a| a == "--witness-test"))
 				)
 			)
 			.add_systems(
@@ -98,6 +101,8 @@ pub struct RemoteState {
 	pub caught:     bool,
 	/// Mod menu: the guard can't see or catch them.
 	pub ghost:      bool,
+	/// The lift has them: they're drawn on our car, not where the last message had them.
+	pub rides:      crate::lift::Rides,
 	/// Made it out into the trees: done, the guard leaves them be.
 	pub escaped:    bool
 }
@@ -112,6 +117,13 @@ pub struct Remote {
 	body:      Vec<(Part, Entity)>,
 	tag:       Option<Entity>,
 	torch:     Option<Entity>,
+	/// Seconds since they were caught; and how high they last stood (a fall needs no acting).
+	dead:      Option<f32>,
+	/// The guard got them, and we saw it happen.
+	acted:     bool,
+	/// Seconds since they were last in a struggle.
+	fought:    f32,
+	top:       f32,
 	gait:      Gait,
 	/// How they asked to look, and what their body was last built from.
 	look:      Option<crate::customize::Appearance>,
@@ -162,6 +174,34 @@ pub struct Net {
 }
 
 impl Net {
+	/// Is this other player dead?
+	pub fn dead(
+		&self,
+		id: u8
+	) -> bool {
+		self.remotes.iter().any(|x| x.id == id && x.st.caught)
+	}
+
+	/// Everyone else who's dead, for the blood.
+	pub fn deaths(&self) -> Vec<(u8, crate::blood::Death)> {
+		self.remotes
+			.iter()
+			.filter(|x| x.st.caught)
+			.filter_map(|x| {
+				Some((
+					x.id,
+					crate::blood::Death {
+						t:    x.dead?,
+						at:   x.shown,
+						yaw:  x.st.yaw,
+						dims: crate::customize::skeleton::Dims::from(&x.look.clone().unwrap_or_default()),
+						seen: x.acted
+					}
+				))
+			})
+			.collect()
+	}
+
 	fn open_socket(
 		&mut self,
 		port: u16
@@ -208,6 +248,7 @@ impl Net {
 			.map(|d| d.as_nanos() as u64)
 			.unwrap_or(7)
 			| 1;
+		let seed = if crate::world::school() { seed | 2 } else { seed & !2 };
 		SEED.store(seed, Ordering::Relaxed);
 		ROLE.store(1, Ordering::Relaxed);
 		let code = crate::lobby::new_code();
@@ -215,6 +256,32 @@ impl Net {
 		self.code = Some(code.clone());
 		self.status = format!("Game code: {code}");
 		Ok(code)
+	}
+
+	/// The level the game we've joined is on.
+	pub fn level(&self) -> crate::world::MapChoice {
+		if SEED.load(Ordering::Relaxed) & 2 != 0 {
+			crate::world::MapChoice::School
+		} else {
+			crate::world::MapChoice::Abandoned
+		}
+	}
+
+	/// Out of the game: the others stop hearing from us, and drop us in a few seconds.
+	pub fn leave(&mut self) {
+		*self = Net::default();
+		ROLE.store(0, Ordering::Relaxed);
+		OTHERS.store(0, Ordering::Relaxed);
+		MY_ID.store(0, Ordering::Relaxed);
+		SEED.store(0, Ordering::Relaxed);
+		OUTBOX.lock().unwrap().clear();
+		EVENTS_OUT.lock().unwrap().clear();
+		EVENTS_IN.lock().unwrap().clear();
+		PUSH_IN.lock().unwrap().clear();
+		ECHOES.lock().unwrap().clear();
+		THROWS_IN.lock().unwrap().clear();
+		WORLD_IN.lock().unwrap().clear();
+		FILES_IN.lock().unwrap().clear();
 	}
 
 	/// Join by game code, or by IP address on the same network.

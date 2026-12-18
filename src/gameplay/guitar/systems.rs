@@ -1,17 +1,15 @@
 //! The game's glue: picking the guitar up, the song list, the song itself and the
 //! result. All of it runs from `drive`, which owns the `Guitar` resource.
 //!
-//! Timing: the song clock is a monotonic `Instant` taken on the frame the audio is
-//! queued, minus the player's latency setting. The audio buffers carry the lead-in as
-//! silence, so audio sample `n` is clock time `n / 44100`, and a note at clock time
+//! Timing: the song clock follows how much of the song the speakers have been given
+//! (song.rs), minus the player's latency setting. The lead-in is silence in the sound
+//! itself, so audio sample `n` is clock time `n / 44100`, and a note at clock time
 //! `t` is also at sample `t * 44100` (synth.rs, tested). Bevy gives key presses no
 //! timestamp, so a press is stamped with the clock at the frame that reads it:
 //! up to one frame of jitter, which the perfect window (45 ms) is wide enough for.
 
-use std::time::Instant;
-
 use bevy::{
-	audio::{AudioSink, AudioSinkPlayback, Volume},
+	audio::Volume,
 	prelude::*,
 	window::{CursorGrabMode, PrimaryWindow}
 };
@@ -21,6 +19,7 @@ use super::{
 	chart::{SongDef, SONGS},
 	judge::{Grade, Judge, Press},
 	score::Score,
+	song::{Clock, Song},
 	synth, ui, Guitar, Prop, Screen
 };
 use crate::{
@@ -48,16 +47,12 @@ pub struct Run {
 	pub song:        usize,
 	pub judge:       Judge,
 	pub score:       Score,
-	pub start:       Instant,
+	pub clock:       Clock,
+	/// What's playing.
+	pub audio:       Option<Song>,
 	/// The song clock after latency, seconds.
 	pub now:         f32,
 	pub band:        Entity,
-	pub guitar:      Entity,
-	/// A recording's stems, waiting out the lead-in (true: the lead, on `guitar`).
-	pub stems:       Vec<(Handle<AudioSource>, bool)>,
-	/// The guitar part's level against the settings (recorded stems play quieter).
-	pub gain:        f32,
-	pub muted:       bool,
 	pub muted_until: f32,
 	pub strum_mode:  bool,
 	pub held:        u8,
@@ -184,7 +179,6 @@ fn close(
 ) {
 	if let Some(r) = g.run.take() {
 		commands.entity(r.band).try_despawn();
-		commands.entity(r.guitar).try_despawn();
 	}
 	if let Some(e) = g.root.take() {
 		commands.entity(e).try_despawn();
@@ -202,50 +196,48 @@ fn start_song(
 	commands: &mut Commands,
 	g: &mut Guitar,
 	sources: &mut Assets<AudioSource>,
+	songs: &mut Assets<Song>,
 	settings: &Settings
 ) {
 	let def: &'static SongDef = SONGS[g.sel];
-	let mk = |sources: &mut Assets<AudioSource>, s: &[f32]| {
-		sources.add(AudioSource {
-			bytes: synth::wav(s).into()
-		})
-	};
-	// A recorded song plays its stems, read now so they all start together; they come in
-	// once the lead-in has passed (play()).
-	let mut stems = def.recording.map(|dir| stems(sources, dir)).unwrap_or_default();
-	let vol = Volume::Linear(volume(settings));
+	// A recorded song is its stems, after enough silence to put its first beat on the chart's.
+	let stems = def.recording.map(|dir| stems(sources, dir)).unwrap_or_default();
 	let recorded = stems.iter().any(|(_, lead)| *lead);
-	let (band, guitar) = if recorded {
-		(commands.spawn((Transform::default(), Visibility::default())).id(), commands.spawn_empty().id())
+	let (parts, wait, gain) = if recorded {
+		let parts = stems
+			.iter()
+			.filter_map(|(h, lead)| Some((sources.get(h)?.clone(), *lead)))
+			.collect();
+		(parts, STEM_DELAY, STEM_GAIN)
 	} else {
 		if def.recording.is_some() {
 			warn!("guitar: the stems of {:?} are missing; playing it synthesised", def.title);
 		}
-		stems.clear();
 		let r = synth::render(def);
-		let (band_h, guitar_h) = (mk(sources, &r.band), mk(sources, &r.guitar));
-		(
-			commands
-				.spawn((AudioPlayer::new(band_h), PlaybackSettings::DESPAWN.with_volume(vol)))
-				.id(),
-			commands
-				.spawn((AudioPlayer::new(guitar_h), PlaybackSettings::DESPAWN.with_volume(vol)))
-				.id()
-		)
+		let wav = |s: &[f32]| AudioSource {
+			bytes: synth::wav(s).into()
+		};
+		(vec![(wav(&r.band), false), (wav(&r.guitar), true)], 0.0, 1.0)
 	};
+	let song = Song::new(parts, wait);
+	let mut band = commands.spawn_empty();
+	if let Some(s) = &song {
+		band.insert((
+			AudioPlayer(songs.add(s.clone())),
+			PlaybackSettings::DESPAWN.with_volume(Volume::Linear(volume(settings) * gain))
+		));
+	}
+	let band = band.id();
 	let notes = def.notes();
 	let score = Score::new(notes.len() as u32, def.harsh);
 	g.run = Some(Run {
 		song: g.sel,
 		judge: Judge::new(notes),
 		score,
-		start: Instant::now(),
+		clock: Clock::new(),
+		audio: song,
 		now: 0.0,
 		band,
-		guitar,
-		stems,
-		gain: if recorded { STEM_GAIN } else { 1.0 },
-		muted: false,
 		muted_until: 0.0,
 		strum_mode: false,
 		held: 0,
@@ -315,7 +307,7 @@ pub fn drive(
 	mut g: ResMut<Guitar>,
 	mut controls: ResMut<Controls>,
 	mut sources: ResMut<Assets<AudioSource>>,
-	mut sinks: Query<&mut AudioSink>,
+	mut songs: ResMut<Assets<Song>>,
 	mut guards: Query<&mut Guard>,
 	mut props: Query<&mut Visibility, With<Prop>>,
 	mut windows: Query<&mut Window, With<PrimaryWindow>>
@@ -361,13 +353,12 @@ pub fn drive(
 	}
 
 	match g.screen {
-		Screen::Menu => menu(&mut commands, &keys, &mut g, &mut sources, &settings),
-		Screen::Play => play(&mut commands, &time, &keys, &mut g, &mut sinks, &settings),
+		Screen::Menu => menu(&mut commands, &keys, &mut g, (&mut *sources, &mut *songs), &settings),
+		Screen::Play => play(&mut commands, &time, &keys, &mut g, &settings),
 		Screen::Result => {
 			if keys.just_pressed(KeyCode::Enter) || keys.just_pressed(KeyCode::Space) {
 				if let Some(r) = g.run.take() {
 					commands.entity(r.band).try_despawn();
-					commands.entity(r.guitar).try_despawn();
 				}
 				g.screen = Screen::Menu;
 				g.dirty = true;
@@ -381,7 +372,7 @@ fn menu(
 	commands: &mut Commands,
 	keys: &ButtonInput<KeyCode>,
 	g: &mut Guitar,
-	sources: &mut Assets<AudioSource>,
+	(sources, songs): (&mut Assets<AudioSource>, &mut Assets<Song>),
 	settings: &Settings
 ) {
 	let n = SONGS.len();
@@ -402,7 +393,7 @@ fn menu(
 		}
 	}
 	if keys.just_pressed(KeyCode::Enter) || keys.just_pressed(KeyCode::Space) {
-		start_song(commands, g, sources, settings);
+		start_song(commands, g, sources, songs, settings);
 	}
 }
 
@@ -418,27 +409,13 @@ fn play(
 	time: &Time,
 	keys: &ButtonInput<KeyCode>,
 	g: &mut Guitar,
-	sinks: &mut Query<&mut AudioSink>,
 	settings: &Settings
 ) {
 	let latency = g.latency_ms as f32 / 1000.0;
-	let best_slot = g.sel.min(2);
 	let Some(run) = g.run.as_mut() else { return };
-	let now = run.start.elapsed().as_secs_f32() - latency;
+	let best_slot = run.song;
+	let now = run.clock.tick(run.audio.as_ref().and_then(Song::played)) - latency;
 	run.now = now;
-	// The recording comes in once its lead-in has passed.
-	if !run.stems.is_empty() && run.start.elapsed().as_secs_f32() >= STEM_DELAY {
-		let vol = Volume::Linear(volume(settings) * run.gain);
-		for (h, lead) in std::mem::take(&mut run.stems) {
-			let playing = (AudioPlayer::new(h), PlaybackSettings::DESPAWN.with_volume(vol));
-			if lead {
-				commands.entity(run.guitar).insert(playing);
-			} else {
-				let e = commands.spawn(playing).id();
-				commands.entity(run.band).add_child(e);
-			}
-		}
-	}
 	let first_note = run.judge.notes.first().map(|n| n.t).unwrap_or(0.0);
 
 	// ---- input --------------------------------------------------------------------
@@ -505,12 +482,10 @@ fn play(
 	run.score.tick(time.delta_secs());
 
 	// A missed note drops the guitar out of the mix until you are back on it.
-	let muted = now < run.muted_until;
-	if muted != run.muted {
-		run.muted = muted;
-		if let Ok(mut s) = sinks.get_mut(run.guitar) {
-			s.set_volume(Volume::Linear(if muted { 0.0 } else { volume(settings) * run.gain }));
-		}
+	if let Some(s) = &run.audio {
+		s.shared
+			.muted
+			.store(now < run.muted_until, std::sync::atomic::Ordering::Relaxed);
 	}
 
 	// ---- the end ------------------------------------------------------------------
@@ -528,7 +503,6 @@ fn play(
 			crowd(commands, &run.cheer, settings);
 		}
 		commands.entity(run.band).try_despawn();
-		commands.entity(run.guitar).try_despawn();
 		let score = run.score.score;
 		if !failed {
 			g.best[best_slot] = g.best[best_slot].max(score);
@@ -560,5 +534,48 @@ mod stem_tests {
 		println!("stem lengths {lens:?}");
 		let (lo, hi) = lens.iter().fold((f32::MAX, 0.0f32), |(a, b), x| (a.min(*x), b.max(*x)));
 		assert!(lo > 60.0 && hi - lo < 0.1, "{lens:?}");
+	}
+
+	/// By how suddenly the drums get louder at each sixteenth of the grid.
+	#[test]
+	fn bottleneck_notes_are_on_the_beat() {
+		let def = SONGS[3];
+		let mut sources = Assets::<AudioSource>::default();
+		let drums = crate::photo::assets_dir().join("audio/music/guitar/bottleneck/drums 2.ogg");
+		let h = sources.add(AudioSource {
+			bytes: std::fs::read(drums).unwrap().into()
+		});
+		let x: Vec<f32> = sources.get(&h).unwrap().decoder().step_by(2).map(f32::from).collect();
+		let power = |from: f32, to: f32| {
+			let at = |t: f32| ((t * 44_100.0).max(0.0) as usize).min(x.len());
+			let s = &x[at(from)..at(to)];
+			s.iter().map(|v| v * v).sum::<f32>() / s.len().max(1) as f32
+		};
+		let step = def.step_secs();
+		let rise: Vec<f32> = (0..def.bars.len() * super::super::chart::STEPS)
+			.map(|n| {
+				let s = def.step_time(n) - STEM_DELAY;
+				power(s - 0.005, s + 0.04) - power(s - 0.05, s - 0.01)
+			})
+			.collect();
+		// How often a note has a harder hit under it than a gap does (0.5: no better than
+		// chance), with the chart moved over by some steps.
+		let score = |moved: usize| {
+			let notes: Vec<usize> = def
+				.notes()
+				.iter()
+				.map(|n| ((n.t - def.step_time(0)) / step).round() as usize + moved)
+				.collect();
+			let (mut won, mut all) = (0, 0);
+			for (_, gap) in rise.iter().enumerate().filter(|(i, _)| !notes.contains(i)) {
+				for n in notes.iter().filter_map(|n| rise.get(*n)) {
+					won += usize::from(n > gap);
+					all += 1;
+				}
+			}
+			won as f32 / all as f32
+		};
+		println!("on the beat {:.2}, a step late {:.2}", score(0), score(1));
+		assert!(score(0) > 0.7 && score(1) < 0.5);
 	}
 }

@@ -1,34 +1,29 @@
-//! The endgame: escape the police, and fall into the backrooms.
+//! The endgame, the same on both levels: everything's found, the police come, and there is no
+//! getting away from them.
 //!
-//! 1. Photograph every file. Seven seconds later the police are outside: sirens, blue and
-//!    red on the windows, four officers with torches (two by the cars in the car park, two
-//!    pacing the front), a megaphone. The front is blocked and they arrest on contact if
-//!    you are caught in the open. Objective: *Escape the police*.
-//! 2. There is a service door in the hall's east wall, in the south-east corner past the
-//!    barrels (`logic::back_door`, a sign marks it: `maps/abandoned/back_door.rs`). Open it
-//!    and run east into the trees behind the building, 40 m, with the officers after you.
-//! 3. At the edge of the woods the ground gives way and you fall into the backrooms (the
-//!    long fall from `backrooms::transition`): the last act. Objective: find the green exit.
-//! 4. The green exit lifts you out into the dawn; the credits roll.
+//! 1. The last file (or page). A few seconds later there are sirens, blue and red on the
+//!    windows, two cars and four officers out the front.
+//! 2. You go out to them (`standoff`). They stop you where you stand, torches in your face,
+//!    and hear none of it; your hands go up, and the credits roll.
 //!
-//! The easter egg still works in free roam (before the last file): stand against the edge of
-//! the woods and the ground goes. In the police phase the edge holds you back, so the story
-//! goes through the door; the story never needs the egg.
+//! The easter egg works before the last file: stand against the edge of the woods and the
+//! ground goes. With the police here the edge only holds you back.
 //!
-//! Co-op: `Shared::Endgame(n)` goes over the net's shared-world channel (1: the police have
-//! come, 2: the back door is open), so every player is in the same phase. The officers run
-//! on each machine against its own player (like the backrooms' wardens), and falling,
-//! landing and the way out are each player's own. The first player to surface ends THEIR run.
+//! Co-op: `Shared::Endgame(1)` goes over the net's shared-world channel, so the police have come
+//! for everyone.
 //!
-//! * `logic`: phases, objectives, officer decisions (pure, tested).
-//! * `systems`: the police, the door, the dawn.
+//! * `logic`: phases and objectives (pure, tested).
+//! * `systems`: the police arriving, the chained back door.
+//! * `standoff`: the end.
 //! * `test`: `--endgame-test`.
 
 use bevy::prelude::*;
 
 use crate::world::MapChoice;
 
+mod car;
 pub mod logic;
+pub mod standoff;
 mod systems;
 mod test;
 
@@ -38,21 +33,15 @@ pub use logic::Phase;
 #[derive(Resource, Default)]
 pub struct Endgame {
 	pub phase:     Phase,
-	/// Seconds in this phase.
-	pub since:     f32,
 	/// Seconds since the last file was photographed.
 	pub files_t:   f32,
-	/// The back door has been opened (by anyone).
-	pub door_open: bool,
-	/// The door's swing and collider have been applied.
-	pub door_done: bool,
-	/// The police know where you are (the door opened).
-	pub alert:     bool,
 	/// The police and their cars have been put up.
 	pub spawned:   bool,
-	/// Seconds of dawn.
-	pub dawn_t:    f32,
-	/// `--endgame-test`: pretend every file is photographed, and nobody arrests anyone.
+	/// Seconds since the officers told you to stop.
+	pub held:      Option<f32>,
+	/// Where you were standing when they did, and which way.
+	pub from:      Vec3,
+	/// `--endgame-test`: pretend every file is photographed.
 	pub testing:   bool
 }
 
@@ -74,19 +63,27 @@ impl Plugin for EndgamePlugin {
 		&self,
 		app: &mut App
 	) {
+		app.add_plugins(crate::characters::officer::OfficerPlugin);
 		app.init_resource::<Endgame>().add_systems(
 			Update,
 			(
 				systems::drive,
 				systems::door,
 				systems::police_up,
-				systems::police,
+				standoff::run,
 				systems::car_lights,
-				systems::megaphone,
-				systems::dawn
+				systems::megaphone
 			)
 				.chain()
-				.run_if(resource_equals(MapChoice::Abandoned))
+				.run_if(|m: Res<MapChoice>| matches!(*m, MapChoice::Abandoned | MapChoice::School))
+		);
+		app.add_systems(
+			PostUpdate,
+			(
+				standoff::scene.before(bevy::transform::TransformSystem::TransformPropagate),
+				standoff::clear_screen.before(bevy::render::view::VisibilitySystems::VisibilityPropagate)
+			)
+				.run_if(|m: Res<MapChoice>| matches!(*m, MapChoice::Abandoned | MapChoice::School))
 		);
 		if std::env::args().any(|a| a == "--endgame-test") {
 			app.add_systems(Update, test::run.run_if(resource_equals(MapChoice::Abandoned)));

@@ -21,8 +21,6 @@ pub(super) struct HandState {
 	breath_w:   f32,
 	/// Pitch lag from speeding up / slowing down (offset, velocity).
 	lurch:      (f32, f32),
-	/// Turn lag: yaw and pitch the view trails behind the mouse by.
-	lag:        Vec2,
 	last_vel:   Vec3,
 	was_ground: bool,
 	roll:       f32
@@ -31,8 +29,8 @@ pub(super) struct HandState {
 /// The view as if you were holding the camera: a dip on every footfall and
 /// your weight rolling from foot to foot, a hand that never quite holds still,
 /// breathing that gets heavier after a sprint, leaning into turns and strafes,
-/// a lurch when you set off or pull up, a spring-damped dip on landing, and
-/// the picture trailing a touch behind fast mouse moves.
+/// a lurch when you set off or pull up, and a spring-damped dip on landing. Where you
+/// look is never held back: the view is always exactly where the mouse has put it.
 pub(super) fn handheld(
 	time: Res<Time>,
 	p: Res<Player>,
@@ -57,8 +55,8 @@ pub(super) fn handheld(
 	s.exertion += (target - s.exertion) * dt * if target > s.exertion { 0.35 } else { 0.12 };
 	// Being chased: the hands shake.
 	let fear = if guards
-		.single()
-		.is_ok_and(|g| g.sees && matches!(g.mode, crate::guard::Mode::Chase | crate::guard::Mode::Tackle(_)))
+		.iter()
+		.any(|g| g.sees && matches!(g.mode, crate::guard::Mode::Chase | crate::guard::Mode::Tackle(_)))
 	{
 		1.0
 	} else {
@@ -80,8 +78,8 @@ pub(super) fn handheld(
 	// ---- put it together ------------------------------------------------------------------
 	let calm = if hidden { 0.4 } else { 1.0 };
 	let pos = Vec3::Y * (step_y + breath_y * calm + land_y) + right * (sway_x + breath_x * calm) + hand_pos * calm;
-	let yaw = hand_yaw * calm - s.lag.x * 0.35 + breath_yaw;
-	let pitch = step_pitch + hand_pitch * calm + breath_pitch + s.lurch.0 - s.lag.y * 0.35 + land_pitch;
+	let yaw = hand_yaw * calm + breath_yaw;
+	let pitch = step_pitch + hand_pitch * calm + breath_pitch + s.lurch.0 + land_pitch;
 	let roll = step_roll + hand_roll * calm + s.roll + breath_roll;
 	t.translation += pos;
 	t.rotation = Quat::from_euler(EulerRot::YXZ, p.yaw + yaw, (p.pitch + pitch).clamp(-1.55, 1.55), roll);
@@ -149,7 +147,7 @@ fn breathing(
 	(breath_y, breath_x, breath_pitch, breath_yaw, breath_roll)
 }
 
-/// Momentum: lurch, lean into strafes and turns, and the picture trailing the mouse.
+/// Momentum: lurch, and leaning into strafes and turns.
 /// Returns (the vertical speed of last frame, your right vector).
 fn momentum(
 	s: &mut HandState,
@@ -185,15 +183,6 @@ fn momentum(
 	let side = (strafe.abs() * ROLL_ANGLE / ROLL_SPEED).min(ROLL_ANGLE);
 	let want_roll = -(side * strafe.signum()).to_radians() + turn.clamp(-6.0, 6.0) * 0.004;
 	s.roll += (want_roll - s.roll) * (dt * ROLL_SPEED / 50.0).min(1.0);
-	// The picture trails fast mouse moves a touch, then catches up.
-	let d = if controls.locked {
-		-p.look_delta * controls.sensitivity
-	} else {
-		Vec2::ZERO
-	};
-	s.lag += d;
-	s.lag *= (-dt * 18.0).exp();
-	s.lag = s.lag.clamp(Vec2::splat(-0.03), Vec2::splat(0.03));
 	(prev_vy, right)
 }
 

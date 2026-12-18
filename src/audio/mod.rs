@@ -33,13 +33,18 @@ impl Plugin for AudioPlugin {
 		&self,
 		app: &mut App
 	) {
+		if std::env::var_os("MUTE").is_some() {
+			app.add_systems(Last, weather::mute);
+		}
 		app.add_plugins(acoustics::AcousticsPlugin)
 			.insert_resource(MusicDuck(1.0))
-			.add_systems(Startup, (setup, listener))
+			.init_resource::<MenuLevel>()
+			.add_systems(Startup, (setup, listener, weather::setup_weather))
 			.add_systems(
 				Update,
 				(
 					music,
+					menu_music.before(chase_music),
 					chase_music.after(music),
 					player_sounds,
 					footsteps,
@@ -49,9 +54,10 @@ impl Plugin for AudioPlugin {
 					sounds::guard_steps,
 					clips,
 					inside_ambience,
-					screamer
+					screamer,
+					(weather::rain_sound, weather::thunder_sound, weather::shot_sound)
 				)
-					.run_if(resource_equals(MapChoice::Abandoned))
+					.run_if(crate::world::haunted)
 			);
 	}
 }
@@ -188,6 +194,9 @@ fn setup(
 	let chase = sources.add(AudioSource {
 		bytes: Arc::from(&include_bytes!("../../assets/audio/chase.mp3")[..])
 	});
+	let menu = sources.add(AudioSource {
+		bytes: Arc::from(&include_bytes!("../../assets/audio/menu.mp3")[..])
+	});
 	let files = Files {
 		steps_indoor: sfx_file!(sources, "footsteps_indoor.mp3"),
 		steps_grass:  sfx_file!(sources, "footsteps_grass.mp3"),
@@ -221,7 +230,7 @@ fn setup(
 		}
 	}
 	commands.insert_resource(ChaseLevel::default());
-	if *map == MapChoice::Abandoned
+	if map.haunted()
 		&& playing.is_empty()
 		&& !std::env::args().any(|a| a == "--shots" || a == "--tackle-test" || a == "--ambush-test")
 	{
@@ -236,6 +245,7 @@ fn setup(
 		music,
 		jumpscare,
 		chase,
+		menu,
 		files,
 		rng,
 		gain: 1.0,
@@ -258,8 +268,10 @@ mod bank;
 mod music;
 mod sounds;
 mod synth;
+mod weather;
 use bank::*;
-use music::{chase_music, inside_ambience, music, screamer};
+use music::{chase_music, inside_ambience, menu_music, music, screamer};
+pub use music::{MenuLevel, MenuMusic};
 use sounds::{flicker_buzz, footsteps, guard_sounds, player_sounds, world_sounds};
 use synth::{synth, wav};
 

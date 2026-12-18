@@ -43,5 +43,9 @@
 
 		// ---- room dividers and the lift shaft's walls
 		Use(prefab: "wing_core"),
+
+		// ---- the stairwell: one more flight, to the floor that isn't on the signs
+		Use(prefab: "stair_spine"),
+		Use(prefab: "stair_flights"),
 	],
 )

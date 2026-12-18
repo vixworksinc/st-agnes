@@ -1,7 +1,18 @@
 /target
+/launcher/target
 /dist
 /shots
 *.log
 
 # Map editor backups
 .backups/
+
+# In the released game, but not in the public source until their licences are checked.
+# (menu.mp3 and gunshot.wav are built into the game: a fresh clone needs its own to compile.)
+/assets/models/hollow_gentleman/
+/assets/models/the_smile/
+/assets/models/backrooms_vr/
+/assets/posters/
+/assets/textures/brick_reclaimed/
+/assets/audio/menu.mp3
+/assets/audio/sfx/gunshot.wav

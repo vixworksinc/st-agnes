@@ -46,7 +46,9 @@ pub(super) fn debris(
 	wall_stumps(b, rng, &kit, p);
 	brush_heaps(b, rng, &kit, p);
 	beams(b, rng, wood, p);
-	vent_stacks(b, mats, rng, raw, &kit, p);
+	if !crate::world::school() {
+		vent_stacks(b, mats, rng, raw, &kit, p);
+	}
 }
 
 /// The brick texture, tinted brick and render bits, and the shared meshes.
@@ -372,6 +374,11 @@ fn vent_stacks(
 	for &x in &d.vent_x {
 		for &z in &d.vent_z {
 			if rng.chance(d.vent_skip) {
+				continue;
+			}
+			// (Not up through the floor that's on the wing's roof.)
+			if x < -11.5 {
+				rng.range(-0.06, 0.06);
 				continue;
 			}
 			b.commands.spawn((

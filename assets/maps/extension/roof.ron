@@ -4,7 +4,8 @@
 (
 	items: [
 		// ---- wing roof
-		Wall(min: (-52.3, $(-ROOF), -8.3), max: (-12.3, 0, 8.3), mat: "raw"),
+		// (a hole for the stairs, which go on up: see src/gameplay/severed)
+		Slab(x: (-52.3, -12.3), z: (-8.3, 8.3), y: ($(-ROOF), 0), hole: ($SX0, $Z0, $SX1, $STRIP), mat: "raw"),
 		// ---- hall roof, with the hole 1.2 m in from the lower floors' collapse
 		Slab(x: (-12.3, 12.3), z: (-8.3, 8.3), y: ($(-ROOF), 0), hole: (-2.3, 2.2, -0.2, 3.3), mat: "raw"),
 		// ---- parapet, 0.9 m high, 0.25 m thick, all the way round

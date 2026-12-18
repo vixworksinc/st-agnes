@@ -109,3 +109,40 @@ pub fn build(
 
 	info!("abandoned map built in {:.2}s", started.elapsed().as_secs_f32());
 }
+
+/// What another building on the same plot needs of this one.
+pub struct Plot {
+	pub raw:     crate::world::Mat,
+	pub wall:    crate::world::Mat,
+	pub lino:    crate::world::Mat,
+	pub ceiling: crate::world::Mat,
+	pub glass:   Handle<StandardMaterial>
+}
+
+/// The night, the clearing, the woods and the road, with nothing standing on them.
+pub fn plot(
+	b: &mut Builder,
+	mats: &mut Assets<StandardMaterial>,
+	images: &mut Assets<Image>,
+	rng: &mut Rng,
+	assets: &AssetServer,
+	cam: &Query<Entity, With<WorldCamera>>
+) -> Plot {
+	atmosphere::setup_sky(b.commands, cam);
+	let mut scene = materials::load(b.commands, mats, images, assets);
+	scene.add_shared_meshes(b);
+	let s = &scene;
+	crate::outside::build(
+		b, mats, images, rng, assets, &s.dirt, &s.wood, &s.rust, &s.raw, &s.galv_m, &s.outside
+	);
+	crate::outside::road(b, mats, images, rng, assets, &s.raw, &s.galv_m);
+	crate::scenery::build(b, mats, rng);
+	lighting::moon(b);
+	Plot {
+		raw:     s.raw.clone(),
+		wall:    s.wall_white.clone(),
+		lino:    s.lino.clone(),
+		ceiling: s.ceiling.clone(),
+		glass:   s.glass_m.clone()
+	}
+}

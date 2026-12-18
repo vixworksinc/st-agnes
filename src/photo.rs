@@ -54,7 +54,10 @@ pub fn load_image(
 		return None;
 	}
 	let (w, h) = (img.width() as usize, img.height() as usize);
-	Some(with_mips(w, h, 4, img.data?, format))
+	let mut out = with_mips(w, h, 4, img.data?, format);
+	// (Nothing looks at it again once it's on the card: don't keep a second copy, they're gigabytes.)
+	out.asset_usage = RenderAssetUsages::RENDER_WORLD;
+	Some(out)
 }
 
 /// One Poly Haven set: colour, OpenGL normal map, and AO/roughness/metal packed as R/G/B.

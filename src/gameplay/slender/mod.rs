@@ -50,22 +50,22 @@ impl Plugin for SlenderPlugin {
 			.init_resource::<Truce>()
 			.init_resource::<pages::Reader>()
 			.add_event::<Take>()
-			.add_systems(Startup, systems::setup.run_if(resource_equals(MapChoice::Abandoned)))
+			.add_systems(Startup, systems::setup.run_if(crate::world::haunted))
 			.add_systems(
 				Update,
 				(
-					systems::place_pages,
+					systems::place_pages.run_if(resource_equals(MapChoice::Abandoned)),
 					systems::aim.after(crate::interact::interact),
 					systems::take,
 					systems::reader,
-					systems::think,
-					systems::body,
-					systems::pose,
-					systems::feel,
+					// (At the school it's the Gentleman who comes: maps/school/tallman.rs.)
+					(systems::think, systems::body, systems::pose, systems::feel)
+						.chain()
+						.run_if(resource_equals(MapChoice::Abandoned)),
 					systems::counter
 				)
 					.chain()
-					.run_if(resource_equals(MapChoice::Abandoned))
+					.run_if(crate::world::haunted)
 			);
 		if std::env::args().any(|a| a == "--slender-test") {
 			app.add_systems(Update, test::run.run_if(resource_equals(MapChoice::Abandoned)));

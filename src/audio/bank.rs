@@ -39,6 +39,8 @@ pub(super) struct Bank {
 	pub(super) music:     Handle<AudioSource>,
 	pub(super) jumpscare: Handle<AudioSource>,
 	pub(super) chase:     Handle<AudioSource>,
+	/// The main menu's.
+	pub(super) menu:      Handle<AudioSource>,
 	pub(super) files:     Files,
 	pub(super) rng:       Rng,
 	/// The effects volume from the settings.

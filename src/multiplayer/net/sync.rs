@@ -120,6 +120,7 @@ pub(super) fn sync_world(
 	sec: Option<Res<crate::security::Security>>,
 	power: Res<crate::power::PowerState>,
 	eg: Res<crate::endgame::Endgame>,
+	(top, slender): (Option<Res<crate::severed::Floor>>, Res<crate::slender::Slender>),
 	mut actions: EventWriter<crate::story::StoryAction>,
 	mut known: Local<Vec<crate::story::Shared>>,
 	time: Res<Time>,
@@ -159,6 +160,12 @@ pub(super) fn sync_world(
 			.map(|(i, _)| Shared::Power(i))
 	);
 	done.extend((1..=eg.phase.shared_step()).map(Shared::Endgame));
+	if top.is_some_and(|t| t.lit()) {
+		done.push(Shared::TopLights);
+	}
+	if crate::world::school() {
+		done.extend((0..slender.got.len()).filter(|i| slender.got[*i]).map(Shared::Page));
+	}
 	// A restart puts it all back: forget what was shared.
 	known.retain(|k| done.contains(k));
 	if !net.active() || !net.ready {
@@ -175,6 +182,8 @@ pub(super) fn sync_world(
 			4 => Shared::Shed,
 			5 => Shared::Power(which as usize),
 			6 => Shared::Endgame(which),
+			7 => Shared::TopLights,
+			8 => Shared::Page(which as usize),
 			_ => continue
 		};
 		if !done.contains(&s) && !known.contains(&s) {
@@ -203,7 +212,9 @@ pub(super) fn sync_world(
 			Shared::CamerasOff => (3, 0),
 			Shared::Shed => (4, 0),
 			Shared::Power(i) => (5, i as u8),
-			Shared::Endgame(n) => (6, n)
+			Shared::Endgame(n) => (6, n),
+			Shared::TopLights => (7, 0),
+			Shared::Page(i) => (8, i as u8)
 		};
 		emit(vec![WORLD, net.my_id, what, which]);
 	}

@@ -1,6 +1,6 @@
-//! The title screen: a summer afternoon, the camera drifting slowly round the
-//! hospital from up in the treetops. Click to play and it's night, and you're
-//! arriving.
+//! The title screen: a storm coming in over the woods, the camera drifting low round the
+//! building you've picked, lightning now and then, all of it through the camcorder. Click to
+//! play and it's night, and you're arriving.
 
 use bevy::{pbr::DistanceFog, prelude::*, render::camera::Exposure, transform::TransformSystem};
 
@@ -16,7 +16,7 @@ impl Plugin for TitlePlugin {
 		// Tests and the screenshot tour go straight to the game.
 		let on = !std::env::args()
 			.skip(1)
-			.any(|a| a.starts_with("--") && a != "--fps" && a != "--no-ssr" && a != "--title-shot");
+			.any(|a| a.starts_with("--") && a != "--fps" && a != "--school" && a != "--reload-test" && a != "--no-ssr" && a != "--title-shot");
 		app.insert_resource(Title {
 			on,
 			night: None,
@@ -26,9 +26,9 @@ impl Plugin for TitlePlugin {
 			PostUpdate,
 			title
 				.before(TransformSystem::TransformPropagate)
-				.run_if(resource_equals(crate::world::MapChoice::Abandoned))
+				.run_if(crate::world::haunted)
 		)
-		.add_systems(Update, menu.run_if(resource_equals(crate::world::MapChoice::Abandoned)))
+		.add_systems(Update, (menu, dress).run_if(crate::world::haunted))
 		.add_systems(Update, shot.run_if(|| std::env::args().any(|a| a == "--title-shot")));
 	}
 }
@@ -39,6 +39,17 @@ pub struct Title {
 	/// The night settings, put back when you click play.
 	night:  Option<Night>,
 	t:      f32
+}
+
+impl Title {
+	/// Back to it from a game: the night is taken afresh from the new world.
+	pub fn reopen(&mut self) {
+		*self = Title {
+			on:    true,
+			night: None,
+			t:     0.0
+		};
+	}
 }
 
 struct Night {
@@ -56,7 +67,7 @@ fn title(
 	mut cam: Query<(&mut Transform, Option<&mut DistanceFog>, Option<&mut Exposure>), With<WorldCamera>>,
 	mut vm: Query<&mut bevy::render::view::RenderLayers, (With<VmCamera>, Without<WorldCamera>)>,
 	mut sun: Query<&mut DirectionalLight>,
-	mut ambient: ResMut<AmbientLight>,
+	(mut ambient, storm): (ResMut<AmbientLight>, Res<crate::render::storm::Storm>),
 	mut skies: ResMut<Assets<SkyMaterial>>,
 	mut ui: Query<
 		(&mut Visibility, Has<crate::hud::PauseScreen>),
@@ -112,10 +123,10 @@ fn title(
 		return;
 	}
 
-	// Daylight.
-	set_daylight(&mut light, &mut ambient, fog, exposure);
+	// The storm.
+	set_storm(storm.flash, &mut light, &mut ambient, fog, exposure);
 	for (_, m) in skies.iter_mut() {
-		m.params.wind.w = 1.0;
+		m.params.wind.w = 0.0;
 	}
 	// The torch camera still draws the menu text; it just shows nothing of the torch.
 	for mut l in &mut vm {
@@ -128,7 +139,7 @@ fn title(
 	}
 	// The pause menu's buttons have no place on the title.
 	for (mut bg, mut n) in &mut pause_bg {
-		bg.0 = Color::srgba(0.0, 0.0, 0.0, 0.18);
+		bg.0 = Color::NONE;
 		n.display = Display::None;
 	}
 
@@ -137,42 +148,44 @@ fn title(
 	drift_camera(&title, &mut t);
 }
 
-/// The title's daylight: a bright sun, a blue sky's ambient, a pale haze.
-fn set_daylight(
+/// The title's light: the last cold grey of the evening, rain haze, and the lightning.
+fn set_storm(
+	l: f32,
 	light: &mut DirectionalLight,
 	ambient: &mut AmbientLight,
 	fog: Option<Mut<DistanceFog>>,
 	exposure: Option<Mut<Exposure>>
 ) {
-	light.illuminance = 22_000.0;
-	light.color = Color::srgb(1.0, 0.95, 0.86);
-	ambient.brightness = 900.0;
-	ambient.color = Color::srgb(0.75, 0.85, 1.0);
+	light.illuminance = 1_500.0 + 26_000.0 * l;
+	light.color = Color::srgb(0.62, 0.74, 1.0);
+	ambient.brightness = 120.0 + 700.0 * l;
+	ambient.color = Color::srgb(0.5, 0.64, 0.95);
 	if let Some(mut f) = fog {
-		f.color = Color::srgba(0.62, 0.7, 0.78, 1.0);
-		f.falloff = bevy::pbr::FogFalloff::Exponential { density: 0.0016 };
+		f.color = Color::srgb(0.035 + 0.22 * l, 0.05 + 0.26 * l, 0.075 + 0.34 * l);
+		f.falloff = bevy::pbr::FogFalloff::Exponential { density: 0.011 };
 	}
 	if let Some(mut e) = exposure {
-		e.ev100 = 13.4;
+		e.ev100 = 9.7;
 	}
 }
 
-/// The camera `title.t` seconds in: round the building, or (for `--title-shot`) at its front.
+/// The camera `title.t` seconds in: low in front of the building, drifting to and fro, the
+/// building to the right of the words.
 fn drift_camera(
 	title: &Title,
 	t: &mut Transform
 ) {
-	let a = 2.2 + title.t * 0.035;
-	let centre = Vec3::new(-20.0, 13.0, 0.0);
-	let eye = centre + Vec3::new(a.cos() * 62.0, 12.0 + (title.t * 0.2).sin() * 0.6, a.sin() * 44.0);
-	*t = Transform::from_translation(eye).looking_at(centre, Vec3::Y);
-	if title.t > 44.0 && std::env::args().any(|a| a == "--title-shot") {
-		// The front, from the car park.
-		*t = Transform::from_xyz(16.0, 2.2, -34.0).looking_at(Vec3::new(-2.0, 7.0, -8.0), Vec3::Y);
-	}
-	if title.t > 53.0 && std::env::args().any(|a| a == "--title-shot") {
-		*t = Transform::from_xyz(-2.0, 1.8, -27.0).looking_at(Vec3::new(2.0, 2.0, -12.0), Vec3::Y);
-	}
+	let a = (title.t * 0.045).sin();
+	let (eye, at) = if crate::world::school() {
+		(Vec3::new(-2.0 + 9.0 * a, 2.1, -33.5 - 2.0 * a), Vec3::new(-6.5 + 3.0 * a, 4.6, -8.0))
+	} else {
+		(Vec3::new(17.0 + 8.0 * a, 2.4, -38.0 + 3.0 * a), Vec3::new(4.0 + 4.0 * a, 11.0, -8.0))
+	};
+	// (Held in somebody's hands.)
+	let s = title.t;
+	let shake = Vec3::new((s * 0.83).sin() * 0.05, (s * 1.21).sin() * 0.03, 0.0);
+	*t = Transform::from_translation(eye + shake).looking_at(at + shake * 0.4, Vec3::Y);
+	t.rotate_local_z((s * 0.47).sin() * 0.006);
 }
 
 /// `--title-shot`: screenshots of the title at two points round its circle, then exits.
@@ -183,7 +196,7 @@ fn shot(
 	mut exit: EventWriter<AppExit>
 ) {
 	let t = time.elapsed_secs();
-	for (i, at) in [12.0f32, 40.0, 50.0, 58.0].into_iter().enumerate() {
+	for (i, at) in [12.0f32, 22.0, 30.0].into_iter().enumerate() {
 		if *n == i as u32 && t > at {
 			*n += 1;
 			commands
@@ -193,7 +206,7 @@ fn shot(
 				)));
 		}
 	}
-	if t > 60.0 {
+	if t > 32.0 {
 		exit.write(AppExit::Success);
 	}
 }
@@ -211,8 +224,27 @@ enum MenuButton {
 	Host,
 	Join,
 	Customize,
-	Quit
+	Quit,
+	Hospital,
+	School
 }
+
+/// A line of the menu: its words slide out and go white under the mouse.
+#[derive(Component)]
+struct MenuLine;
+
+/// The words of the title itself, and the red ghost behind them.
+#[derive(Component)]
+struct Glitch {
+	x:     f32,
+	ghost: bool
+}
+
+#[derive(Component)]
+struct RecDot;
+
+#[derive(Component)]
+struct Clock;
 
 #[derive(Component)]
 struct FieldText(MenuButton);
@@ -344,7 +376,12 @@ fn menu(
 	mut controls: ResMut<crate::Controls>,
 	mut windows: Query<&mut Window, With<bevy::window::PrimaryWindow>>,
 	mut exit: EventWriter<AppExit>,
-	mut customizer: ResMut<crate::customize::Customizer>
+	(mut images, mut customizer, map, mut settings): (
+		ResMut<Assets<Image>>,
+		ResMut<crate::customize::Customizer>,
+		Res<crate::world::MapChoice>,
+		ResMut<crate::settings::Menu>
+	)
 ) {
 	if !title.on {
 		for e in &root {
@@ -361,7 +398,7 @@ fn menu(
 		..default()
 	});
 	if root.is_empty() {
-		spawn_menu(&mut commands, f);
+		spawn_menu(&mut commands, &mut images, f, *map);
 		return;
 	}
 
@@ -387,6 +424,17 @@ fn menu(
 			MenuButton::Name | MenuButton::Ip => f.focus = Some(*b),
 			MenuButton::Alone => go = true,
 			MenuButton::Customize => customizer.open = true,
+			MenuButton::Hospital | MenuButton::School => {
+				let to = if *b == MenuButton::School {
+					crate::world::MapChoice::School
+				} else {
+					crate::world::MapChoice::Abandoned
+				};
+				if to != *map && f.joining.is_none() {
+					settings.level = Some(to);
+					settings.restart = true;
+				}
+			}
 			MenuButton::Quit => {
 				exit.write(AppExit::Success);
 			}
@@ -410,6 +458,14 @@ fn menu(
 	}
 	if let Some(t0) = f.joining {
 		if net.ready {
+			// Their level, if it isn't the one that's up.
+			let theirs = net.level();
+			if theirs != *map {
+				say("Loading their level...".into(), &mut status);
+				settings.level = Some(theirs);
+				settings.restart = true;
+				return;
+			}
 			go = true;
 		} else if time.elapsed_secs() - t0 > 15.0 {
 			say(
@@ -422,6 +478,7 @@ fn menu(
 		}
 	}
 	if go {
+		f.joining = None;
 		if let Ok(mut w) = windows.single_mut() {
 			w.cursor_options.grab_mode = bevy::window::CursorGrabMode::Locked;
 			w.cursor_options.visible = false;
@@ -430,104 +487,326 @@ fn menu(
 	}
 }
 
+const RED: Color = Color::srgb(0.78, 0.07, 0.05);
+const INK: Color = Color::srgb(0.93, 0.92, 0.88);
+const DIM: Color = Color::srgba(0.86, 0.88, 0.9, 0.62);
+
+/// What moves on the title: the lines under the mouse, the flicker of the name, the tape's clock.
+#[allow(clippy::type_complexity)]
+fn dress(
+	time: Res<Time>,
+	title: Res<Title>,
+	mut lines: Query<(&Interaction, &mut Node, &mut BorderColor, &mut BackgroundColor, &Children), With<MenuLine>>,
+	mut inks: Query<&mut TextColor, (Without<Glitch>, Without<RecDot>)>,
+	mut words: Query<(&Glitch, &mut Node, &mut TextColor), (Without<MenuLine>, Without<RecDot>)>,
+	mut dot: Query<&mut TextColor, (With<RecDot>, Without<Glitch>)>,
+	mut clock: Query<&mut Text, With<Clock>>,
+	storm: Res<crate::render::storm::Storm>
+) {
+	if !title.on {
+		return;
+	}
+	let k = 1.0 - (-time.delta_secs() * 14.0).exp();
+	for (i, mut n, mut edge, mut bg, kids) in &mut lines {
+		let on = *i != Interaction::None;
+		let px = if let Val::Px(p) = n.padding.left { p } else { 0.0 };
+		let to = if on { 26.0 } else { 14.0 };
+		if (px - to).abs() > 0.05 {
+			n.padding.left = Val::Px(px + (to - px) * k);
+		}
+		edge.0 = if on { RED } else { Color::srgba(0.9, 0.9, 0.9, 0.16) };
+		bg.0 = if on { Color::srgba(0.5, 0.03, 0.02, 0.28) } else { Color::NONE };
+		for c in kids.iter() {
+			if let Ok(mut t) = inks.get_mut(c) {
+				t.0 = if on { Color::WHITE } else { INK };
+			}
+		}
+	}
+	let t = title.t;
+	// A twitch every few seconds, and hard when the lightning goes.
+	let hash = |x: f32| ((x * 12.9898).sin() * 43758.547).fract().abs();
+	let bad = hash((t * 11.0).floor()) > 0.955 || storm.flash > 0.45;
+	for (g, mut n, mut c) in &mut words {
+		let jump = if bad { (hash((t * 24.0).floor()) - 0.5) * 22.0 } else { 0.0 };
+		n.left = Val::Px(g.x + if g.ghost { jump } else { -jump * 0.25 });
+		c.0 = if g.ghost {
+			RED.with_alpha(if bad { 0.9 } else { 0.55 })
+		} else {
+			INK.with_alpha(if bad { 0.82 } else { 1.0 })
+		};
+	}
+	if let Ok(mut c) = dot.single_mut() {
+		c.0 = Color::srgba(0.95, 0.1, 0.08, if t.fract() < 0.55 { 1.0 } else { 0.0 });
+	}
+	if let Ok(mut c) = clock.single_mut() {
+		let f = (t * 30.0) as u32;
+		c.0 = format!("{:02}:{:02}:{:02}:{:02}", f / 108_000, f / 1800 % 60, f / 30 % 60, f % 30);
+	}
+}
+
+/// The dark behind the words: thick at the left and along the bottom, clear over the building,
+/// with the tape's lines across all of it.
+fn shade(images: &mut Assets<Image>) -> Handle<Image> {
+	const W: usize = 240;
+	const H: usize = 540;
+	let mut px = Vec::with_capacity(W * H * 4);
+	for y in 0..H {
+		for x in 0..W {
+			let (u, v) = (x as f32 / W as f32, y as f32 / H as f32);
+			let left = (1.0 - u / 0.62).clamp(0.0, 1.0).powf(0.85) * 0.93;
+			let ends = ((v - 0.5).abs() * 2.0).powi(4) * 0.6;
+			let right = ((u - 0.7) / 0.3).clamp(0.0, 1.0).powi(2) * 0.2;
+			let line = if y % 3 == 0 { 0.1 } else { 0.0 };
+			let a = 1.0 - (1.0 - left) * (1.0 - ends) * (1.0 - right) * (1.0 - line);
+			px.extend([3, 4, 7, (a * 255.0) as u8]);
+		}
+	}
+	images.add(Image::new(
+		bevy::render::render_resource::Extent3d {
+			width:                 W as u32,
+			height:                H as u32,
+			depth_or_array_layers: 1
+		},
+		bevy::render::render_resource::TextureDimension::D2,
+		px,
+		bevy::render::render_resource::TextureFormat::Rgba8UnormSrgb,
+		bevy::asset::RenderAssetUsages::RENDER_WORLD
+	))
+}
+
 fn spawn_menu(
 	commands: &mut Commands,
-	f: &Form
+	images: &mut Assets<Image>,
+	f: &Form,
+	map: crate::world::MapChoice
 ) {
-	let ink = Color::srgb(0.92, 0.9, 0.86);
-	let dim = Color::srgba(0.92, 0.9, 0.86, 0.7);
-	let button = |p: &mut ChildSpawnerCommands, label: &str, which: MenuButton, w: f32| {
+	use crate::hud::Face;
+	let school = map == crate::world::MapChoice::School;
+	let words = |text: &str, size: f32, face: Face, ink: Color| {
+		(
+			Text::new(text),
+			TextFont {
+				font_size: size,
+				..default()
+			},
+			face,
+			TextColor(ink)
+		)
+	};
+	let fixed = |left: Val, right: Val, top: Val, bottom: Val| Node {
+		position_type: PositionType::Absolute,
+		left,
+		right,
+		top,
+		bottom,
+		..default()
+	};
+	let line = |p: &mut ChildSpawnerCommands, label: &str, which: MenuButton, w: f32, size: f32| {
+		p.spawn((
+			Button,
+			MenuLine,
+			which,
+			Node {
+				width: Val::Px(w),
+				height: Val::Px(size * 1.42),
+				align_items: AlignItems::Center,
+				padding: UiRect::left(Val::Px(14.0)),
+				border: UiRect::left(Val::Px(3.0)),
+				..default()
+			},
+			BorderColor(Color::srgba(0.9, 0.9, 0.9, 0.16)),
+			BackgroundColor(Color::NONE)
+		))
+		.with_children(|b| {
+			b.spawn(words(label, size, Face::Caption, INK));
+		});
+	};
+	let field = |p: &mut ChildSpawnerCommands, which: MenuButton, text: &str, w: f32| {
 		p.spawn((
 			Button,
 			which,
 			Node {
 				width: Val::Px(w),
-				height: Val::Px(40.0),
-				justify_content: JustifyContent::Center,
+				height: Val::Px(38.0),
 				align_items: AlignItems::Center,
-				border: UiRect::all(Val::Px(1.0)),
+				padding: UiRect::horizontal(Val::Px(12.0)),
+				border: UiRect::bottom(Val::Px(2.0)),
+				overflow: Overflow::clip(),
 				..default()
 			},
-			BorderColor(Color::srgba(1.0, 1.0, 1.0, 0.5)),
-			BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.45))
+			BorderColor(Color::srgba(1.0, 1.0, 1.0, 0.35)),
+			BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.5))
 		))
 		.with_children(|b| {
-			b.spawn((
-				Text::new(label),
-				TextFont {
-					font_size: 17.0,
-					..default()
-				},
-				crate::hud::Face::Semibold,
-				TextColor(Color::srgb(0.92, 0.9, 0.86))
-			));
+			b.spawn((FieldText(which), words(text, 19.0, Face::Osd, Color::srgb(0.95, 0.95, 0.9))));
 		});
 	};
-	let field = |p: &mut ChildSpawnerCommands, which: MenuButton, text: &str| {
+	// One of the two places to go: the one that's up is lit.
+	let place = |p: &mut ChildSpawnerCommands, name: &str, what: &str, which: MenuButton, on: bool| {
 		p.spawn((
 			Button,
 			which,
 			Node {
-				width: Val::Px(300.0),
-				height: Val::Px(38.0),
-				align_items: AlignItems::Center,
-				padding: UiRect::horizontal(Val::Px(10.0)),
-				border: UiRect::all(Val::Px(1.0)),
+				width: Val::Px(222.0),
+				height: Val::Px(66.0),
+				flex_direction: FlexDirection::Column,
+				justify_content: JustifyContent::Center,
+				padding: UiRect::left(Val::Px(14.0)),
+				border: UiRect::bottom(Val::Px(3.0)),
 				..default()
 			},
-			BorderColor(Color::srgba(1.0, 1.0, 1.0, 0.35)),
-			BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.55))
+			BorderColor(if on { RED } else { Color::srgba(1.0, 1.0, 1.0, 0.14) }),
+			BackgroundColor(if on { Color::srgba(0.36, 0.03, 0.02, 0.5) } else { Color::srgba(0.0, 0.0, 0.0, 0.4) })
 		))
 		.with_children(|b| {
-			b.spawn((
-				FieldText(which),
-				Text::new(text),
-				TextFont {
-					font_size: 17.0,
-					..default()
-				},
-				crate::hud::Face::Osd,
-				TextColor(Color::srgb(0.95, 0.95, 0.9))
-			));
+			b.spawn(words(name, 27.0, Face::Caption, if on { Color::WHITE } else { DIM }));
+			b.spawn(words(what, 14.0, Face::Osd, if on { Color::srgb(0.95, 0.62, 0.55) } else { DIM }));
 		});
 	};
+	let px = Val::Px;
+	let auto = Val::Auto;
 	commands
-        .spawn((
-            MenuRoot,
-            Node {
-                position_type: PositionType::Absolute,
-                width: Val::Percent(100.0),
-                height: Val::Percent(100.0),
-                flex_direction: FlexDirection::Column,
-                justify_content: JustifyContent::Center,
-                padding: UiRect::left(Val::Percent(8.0)),
-                row_gap: Val::Px(10.0),
-                ..default()
-            },
-            BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.0)),
-            GlobalZIndex(50),
-        ))
-        .with_children(|p| {
-            p.spawn((Text::new("ST. AGNES"), TextFont { font_size: 72.0, ..default() }, crate::hud::Face::Display, TextColor(ink), TextShadow { offset: Vec2::new(2.0, 3.0), color: Color::srgba(0.0, 0.0, 0.0, 0.7) }));
-            p.spawn((Text::new("YOUR NAME"), TextFont { font_size: 13.0, ..default() }, crate::hud::Face::Semibold, TextColor(dim), Node { margin: UiRect::top(Val::Px(22.0)), ..default() }));
-            field(p, MenuButton::Name, &f.name);
-            p.spawn(Node { column_gap: Val::Px(10.0), margin: UiRect::top(Val::Px(14.0)), ..default() }).with_children(|row| {
-                button(row, "PLAY ALONE", MenuButton::Alone, 170.0);
-                button(row, "HOST CO-OP", MenuButton::Host, 170.0);
-                button(row, "CUSTOMIZE", MenuButton::Customize, 130.0);
-                button(row, "QUIT", MenuButton::Quit, 90.0);
-            });
-            p.spawn((Text::new("JOIN WITH A CODE"), TextFont { font_size: 13.0, ..default() }, crate::hud::Face::Semibold, TextColor(dim), Node { margin: UiRect::top(Val::Px(18.0)), ..default() }));
-            p.spawn(Node { column_gap: Val::Px(10.0), ..default() }).with_children(|row| {
-                field(row, MenuButton::Ip, "");
-                button(row, "JOIN", MenuButton::Join, 110.0);
-            });
-            p.spawn((StatusText, Text::new(""), TextFont { font_size: 15.0, ..default() }, crate::hud::Face::Italic, TextColor(Color::srgb(1.0, 0.85, 0.6)), Node { margin: UiRect::top(Val::Px(10.0)), ..default() }));
-            p.spawn((
-                Text::new("Host co-op gives you a 5-letter code (top right, in game): your friends type it here.\nIn co-op your mic is open to anyone nearby (M to mute). B switches your radio on, hold V to talk on it. Its battery lasts about four minutes."),
-                TextFont { font_size: 13.0, ..default() },
-                TextColor(dim),
-                Node { margin: UiRect::top(Val::Px(18.0)), max_width: Val::Px(560.0), ..default() },
-            ));
-        });
+		.spawn((
+			MenuRoot,
+			Node {
+				position_type: PositionType::Absolute,
+				width: Val::Percent(100.0),
+				height: Val::Percent(100.0),
+				..default()
+			},
+			GlobalZIndex(50)
+		))
+		.with_children(|p| {
+			p.spawn((
+				ImageNode::new(shade(images)).with_mode(NodeImageMode::Stretch),
+				Node {
+					position_type: PositionType::Absolute,
+					width: Val::Percent(100.0),
+					height: Val::Percent(100.0),
+					..default()
+				}
+			));
+			// The camcorder's corners and its writing.
+			for (l, t) in [(true, true), (true, false), (false, true), (false, false)] {
+				let side = |on: bool| if on { px(28.0) } else { auto };
+				let w = |on: bool| if on { px(2.0) } else { px(0.0) };
+				p.spawn((
+					Node {
+						width: px(44.0),
+						height: px(44.0),
+						border: UiRect::new(w(l), w(!l), w(t), w(!t)),
+						..fixed(side(l), side(!l), side(t), side(!t))
+					},
+					BorderColor(Color::srgba(1.0, 1.0, 1.0, 0.5))
+				));
+			}
+			p.spawn(Node {
+				column_gap: px(10.0),
+				..fixed(auto, px(52.0), px(46.0), auto)
+			})
+			.with_children(|r| {
+				r.spawn((RecDot, words("O", 24.0, Face::Osd, RED)));
+				r.spawn(words("REC", 24.0, Face::Osd, INK));
+				r.spawn((Clock, words("00:00:00:00", 24.0, Face::Osd, INK)));
+			});
+			p.spawn((words("TAPE 03    SP    BATT 41%", 18.0, Face::Osd, DIM), fixed(auto, px(52.0), auto, px(46.0))));
+			// The menu.
+			p.spawn(Node {
+				position_type: PositionType::Absolute,
+				left: Val::Percent(6.0),
+				height: Val::Percent(100.0),
+				flex_direction: FlexDirection::Column,
+				justify_content: JustifyContent::Center,
+				row_gap: px(4.0),
+				..default()
+			})
+			.with_children(|p| {
+				p.spawn(Node {
+					width: px(760.0),
+					height: px(138.0),
+					..default()
+				})
+				.with_children(|t| {
+					for (x, y, ghost) in [(5.0, 4.0, true), (0.0, 0.0, false)] {
+						t.spawn((
+							Glitch { x, ghost },
+							words("ST. AGNES", 104.0, Face::Display, if ghost { RED.with_alpha(0.55) } else { INK }),
+							TextLayout::new_with_no_wrap(),
+							fixed(px(x), auto, px(y), auto)
+						));
+					}
+				});
+				let tag = if school {
+					"HOLLOWAY HIGH.  EIGHT PAGES.  HE IS ALREADY INSIDE."
+				} else {
+					"EVERY FILE.  ONE NIGHT.  DON'T LET HIM HEAR YOU."
+				};
+				p.spawn((words(tag, 19.0, Face::Osd, Color::srgb(0.88, 0.42, 0.36)), Node {
+					margin: UiRect::bottom(px(16.0)),
+					..default()
+				}));
+				p.spawn(Node {
+					column_gap: px(8.0),
+					margin: UiRect::bottom(px(18.0)),
+					..default()
+				})
+				.with_children(|r| {
+					place(r, "THE HOSPITAL", "Photograph the files", MenuButton::Hospital, !school);
+					place(r, "THE SCHOOL", "Find eight pages", MenuButton::School, school);
+				});
+				line(p, "PLAY ALONE", MenuButton::Alone, 452.0, 36.0);
+				line(p, "HOST CO-OP", MenuButton::Host, 452.0, 36.0);
+				line(p, "CUSTOMIZE", MenuButton::Customize, 452.0, 36.0);
+				line(p, "QUIT", MenuButton::Quit, 452.0, 36.0);
+				p.spawn(Node {
+					column_gap: px(22.0),
+					margin: UiRect::top(px(20.0)),
+					..default()
+				})
+				.with_children(|r| {
+					let col = || Node {
+						flex_direction: FlexDirection::Column,
+						row_gap: px(6.0),
+						..default()
+					};
+					r.spawn(col()).with_children(|c| {
+						c.spawn(words("YOUR NAME", 16.0, Face::Osd, DIM));
+						field(c, MenuButton::Name, &f.name, 196.0);
+					});
+					r.spawn(col()).with_children(|c| {
+						c.spawn(words("GOT A FRIEND'S CODE?", 16.0, Face::Osd, DIM));
+						c.spawn(Node {
+							column_gap: px(8.0),
+							..default()
+						})
+						.with_children(|j| {
+							field(j, MenuButton::Ip, "", 214.0);
+							line(j, "JOIN", MenuButton::Join, 96.0, 27.0);
+						});
+					});
+				});
+				p.spawn((
+					StatusText,
+					words("", 17.0, Face::Osd, Color::srgb(1.0, 0.82, 0.55)),
+					Node {
+						margin: UiRect::top(px(6.0)),
+						min_height: px(22.0),
+						max_width: px(560.0),
+						..default()
+					}
+				));
+				p.spawn((
+					words(
+						"Hosting gives you a 5-letter code, top right in the game. In co-op your mic is open to anyone near you: M mutes it. B turns your radio on, hold V to talk.",
+						15.0,
+						Face::Osd,
+						DIM
+					),
+					Node {
+						max_width: px(520.0),
+						..default()
+					}
+				));
+			});
+		});
 }

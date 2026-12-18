@@ -1,6 +1,8 @@
 //! The shaft's footprint, checked against the map's data: every floor repeats it, the
 //! doors line up with the opening in the hall wall, and nothing is put in the lobby.
 
+use bevy::prelude::*;
+
 use super::{geom::*, logic::Car};
 use crate::maps::extension::{FLOORS, LEVEL, SH_DOOR, SH_X0, SH_X1, SH_Z0, SH_Z1, X0};
 
@@ -113,4 +115,22 @@ fn a_new_car_stands_at_the_ground_floor_with_shut_doors_and_never_traps() {
 	let car = Car::new(FLOORS, 0);
 	assert_eq!((car.at, car.door), (0, 0.0));
 	assert!(!car.passable() && !car.moving());
+}
+
+/// Four people standing anywhere a ride would leave them don't hold the doors.
+#[test]
+fn a_full_car_can_leave_but_not_with_someone_on_the_sill() {
+	let y = floor_y(3);
+	for n in 0..=40 {
+		for m in 0..=40 {
+			let p = Vec3::new(
+				CAB_X0 + (CAB_X1 - CAB_X0) * n as f32 / 40.0,
+				y + 0.08,
+				CAB_Z0 + (CAB_Z1 - CAB_Z0) * m as f32 / 40.0
+			);
+			assert!(!in_doorway(keep_in_cab(p), y), "{p} holds the doors");
+		}
+	}
+	assert!(in_doorway(Vec3::new(CAB_X1, y, 2.6), y));
+	assert!(in_doorway(Vec3::new(X0, y, 2.6), y));
 }

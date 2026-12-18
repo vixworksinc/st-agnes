@@ -94,8 +94,13 @@ pub fn place_pages(
 	rooms: Res<RoomList>,
 	title: Res<crate::title::Title>,
 	world: Res<Backrooms>,
+	there: Query<(), With<Page>>,
 	mut state: Local<(u32, bool)>
 ) {
+	// The world was built again: so are they.
+	if state.0 == 10_000 && there.is_empty() {
+		*state = (0, false);
+	}
 	if state.0 < 10_000 && !rooms.0.is_empty() && !title.on {
 		state.0 += 1;
 	}
@@ -214,6 +219,8 @@ pub fn take(
 		}
 		let line = match count {
 			1 => "Someone scratched this in a hurry.",
+			4 if crate::world::school() => "Four. These corridors weren't this long before.",
+			8 if crate::world::school() => "That's all of them. Now get out.",
 			4 => "Four. It feels like the trees are closer.",
 			7 => "One more. I don't want to find it.",
 			8 => "That's all of them. Something just stopped waiting.",

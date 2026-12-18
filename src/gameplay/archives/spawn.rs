@@ -31,7 +31,8 @@ pub(super) fn spawn(
 	net: Res<crate::net::Net>
 ) {
 	// Wait for the menu (and, joining, for the host's seed) so everyone's files are in the same places.
-	if archives.placed || rooms.0.is_empty() || title.on || (crate::net::is_client() && !net.ready) {
+	// (At the school it's pages on the walls.)
+	if crate::world::school() || archives.placed || rooms.0.is_empty() || title.on || (crate::net::is_client() && !net.ready) {
 		return;
 	}
 	archives.placed = true;
@@ -54,7 +55,7 @@ pub(super) fn spawn(
 }
 
 /// The same seed for everyone in a game, so their files are in the same places.
-fn file_seed() -> u64 {
+pub fn file_seed() -> u64 {
 	if std::env::args().any(|a| a == "--shots") {
 		7
 	} else if crate::net::SEED.load(std::sync::atomic::Ordering::Relaxed) != 0 {

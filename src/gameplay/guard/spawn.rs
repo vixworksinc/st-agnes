@@ -14,20 +14,46 @@ pub(super) fn spawn_guard(
 	if !existing.is_empty() {
 		return;
 	}
-	let mut rng = Rng::new(4242);
-	// He starts at the far end of the top floor, so the way in is quiet.
-	let start = nav.nearest(Vec3::new(-46.0, 3.0 * crate::maps::extension::LEVEL, 0.0));
-	log_reachability(&nav, start);
+	for (id, post) in POSTS.into_iter().enumerate() {
+		if id > 0 && alone() {
+			break;
+		}
+		// At the far end of his floor from the stairs, so the way in is quiet.
+		let start = nav.nearest(Vec3::new(-46.0, post.unwrap_or(3) as f32 * LEVEL, 0.0));
+		if id == 0 {
+			log_reachability(&nav, start);
+		}
+		one(&mut commands, &mut meshes, &mut mats, &mut images, &nav, start, id as u8);
+	}
+}
+
+/// The scripted tests and pictures are about one guard at a time.
+fn alone() -> bool {
+	std::env::args().any(|a| a == "--shots" || a.ends_with("-shot") || a.ends_with("-test") && a != "--alert-test")
+}
+
+fn one(
+	commands: &mut Commands,
+	meshes: &mut Assets<Mesh>,
+	mats: &mut Assets<StandardMaterial>,
+	images: &mut Assets<Image>,
+	nav: &NavGraph,
+	start: usize,
+	id: u8
+) {
 	let pos = nav.nodes[start];
 	let root = commands
 		.spawn((
-			new_guard(pos, start, rng),
+			new_guard(pos, start, id, Rng::new(4242 + id as u64 * 977)),
+			Gait::default(),
 			Transform::from_translation(pos),
 			Visibility::default()
 		))
 		.id();
-	let rig = crate::characters::guard(&mut commands, &mut meshes, &mut mats, &mut images, root);
-	let light = spawn_torch(&mut commands);
+	let rig = crate::characters::guard(commands, meshes, mats, images, root);
+	let baton = acting::baton(commands, meshes, mats);
+	commands.entity(root).add_child(baton);
+	let light = spawn_torch(commands);
 	let _ = rig.torch_hand;
 	commands.entity(root).add_child(light);
 }
@@ -49,12 +75,20 @@ fn log_reachability(
 	);
 }
 
-fn new_guard(
+pub fn new_guard(
 	pos: Vec3,
 	start: usize,
+	id: u8,
 	rng: Rng
 ) -> Guard {
+	let post = POSTS[id as usize];
 	Guard {
+		id,
+		post,
+		eyes: default(),
+		gone: false,
+		errand: None,
+		strayed: false,
 		pos,
 		yaw: 0.0,
 		mode: Mode::Patrol,
@@ -63,7 +97,6 @@ fn new_guard(
 		// A fresh set of batteries: the first trip down is a while off.
 		battery: BATTERY.0,
 		light_on: true,
-		stride: 0.0,
 		look: 0.0,
 		last_seen: None,
 		last_vel: Vec3::ZERO,
@@ -73,19 +106,24 @@ fn new_guard(
 		held: false,
 		hang: false,
 		pinning: false,
+		sunk: 0.0,
 		blind: false,
 		sees: false,
 		sweep: 0.0,
-		stride_speed: 0.0,
 		look_yaw: 0.0,
-		calm: UPSTAIRS_FOR,
+		calm: if post.is_some() { 0.0 } else { UPSTAIRS_FOR },
 		rng,
 		ambush: false,
 		trail: VecDeque::new(),
-		checked_arrival: false,
+		keep_off: default(),
+		called: false,
 		memory: Vec::new(),
 		searched: VecDeque::new(),
-		recheck: None
+		recheck: None,
+		act: default(),
+		killing: None,
+		stunned: 0.0,
+		winded: false
 	}
 }
 

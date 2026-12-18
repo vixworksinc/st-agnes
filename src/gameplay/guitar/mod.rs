@@ -24,6 +24,7 @@ mod bottleneck;
 pub mod chart;
 pub mod judge;
 pub mod score;
+mod song;
 mod synth;
 mod systems;
 mod test;
@@ -38,13 +39,17 @@ impl Plugin for GuitarPlugin {
 		&self,
 		app: &mut App
 	) {
+		bevy::audio::AddAudioSource::add_audio_source::<song::Song>(app);
 		app.init_resource::<Guitar>()
 			.add_systems(Startup, (spawn_prop, systems::load_latency))
 			.add_systems(
 				Update,
 				(
 					test::run.run_if(|| std::env::args().any(|a| a == "--guitar-test")),
-					systems::pickup.after(crate::interact::interact),
+					systems::pickup
+						.after(crate::interact::interact)
+						.run_if(not(crate::world::school)),
+					put_away.run_if(resource_changed::<crate::world::MapChoice>),
 					systems::drive.after(crate::cursor_lock),
 					(
 						ui::gems,
@@ -99,7 +104,7 @@ pub struct Guitar {
 	pub latency_ms: i32,
 	pub run:        Option<Run>,
 	/// Best score per song this session.
-	pub best:       [u32; 3],
+	pub best:       [u32; chart::SONGS.len()],
 	pub root:       Option<Entity>,
 	pub scale:      f32,
 	/// Screen needs rebuilding.
@@ -115,12 +120,19 @@ impl Default for Guitar {
 			sel:        0,
 			latency_ms: 0,
 			run:        None,
-			best:       [0; 3],
+			best:       [0; chart::SONGS.len()],
 			root:       None,
 			scale:      1.0,
 			dirty:      false,
 			age:        0.0
 		}
+	}
+}
+
+/// It stays at the hospital.
+fn put_away(mut prop: Query<&mut Visibility, With<Prop>>) {
+	for mut v in &mut prop {
+		*v = if crate::world::school() { Visibility::Hidden } else { Visibility::default() };
 	}
 }
 

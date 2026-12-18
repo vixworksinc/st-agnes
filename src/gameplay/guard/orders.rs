@@ -21,16 +21,17 @@ pub static ORDERS: std::sync::Mutex<Vec<Order>> = std::sync::Mutex::new(Vec::new
 
 pub(super) fn orders(
 	nav: Option<Res<NavGraph>>,
-	target: Res<crate::net::Target>,
-	net: Res<crate::net::Net>,
 	mut guards: Query<(&mut Guard, &mut Transform)>
 ) {
 	let Some(nav) = nav else { return };
-	let Ok((mut g, mut t)) = guards.single_mut() else {
-		return;
-	};
-	for o in ORDERS.lock().unwrap().drain(..) {
+	let given: Vec<Order> = ORDERS.lock().unwrap().drain(..).collect();
+	for o in given {
 		info!("mods: guard order {o:?}");
+		for (mut g, mut t) in &mut guards {
+		// (Fetching him is about one of them; the rest, all of them.)
+		if g.id != 0 && matches!(o, Order::Bring(_) | Order::SendAway(_)) {
+			continue;
+		}
 		let warp = |g: &mut Guard, n: usize| {
 			g.pos = nav.nodes[n];
 			g.at = n;
@@ -55,7 +56,7 @@ pub(super) fn orders(
 			Order::Firecracker(at) => {
 				// Only while he's got someone pinned, and only if it went off right by him.
 				// (Only he puts people on the floor: anyone struggling is someone he has.)
-				let attacking = g.pinning || target.struggling || net.remotes.iter().any(|r| r.st.struggling);
+				let attacking = g.pinning || g.hang || matches!(g.mode, Mode::Tackle(_));
 				if attacking && g.pos.distance(at) < 4.0 {
 					g.pinning = false;
 					g.stun = 60.0;
@@ -85,5 +86,6 @@ pub(super) fn orders(
 			}
 		}
 		t.translation = g.pos;
+		}
 	}
 }

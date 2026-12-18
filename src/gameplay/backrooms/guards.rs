@@ -17,7 +17,11 @@ use super::{
 };
 use crate::{
 	bhop::{self, Bhopper, Hopper, Sense},
-	characters::Joint,
+	characters::{
+		clips::{stun_at, Act},
+		gait::{self, Gait, Mood},
+		Joint
+	},
 	guard::NavGraph,
 	player::Player,
 	story::{Noise, Outcome, Story},
@@ -100,21 +104,23 @@ pub struct BackNav {
 	pub graph:   NavGraph,
 	/// Node index per grid cell (`usize::MAX` for walls).
 	pub node_of: Vec<usize>,
-	pub origin:  Vec3
+	pub origin:  Vec3,
+	cell:        f32
 }
 
 impl BackNav {
 	/// Nodes on every open cell except the safe room, which nothing walks into.
 	pub fn new(
 		maze: &Maze,
-		origin: Vec3
+		origin: Vec3,
+		cell: f32
 	) -> Self {
 		let mut node_of = vec![usize::MAX; W * H];
 		let mut nodes = Vec::new();
 		for i in 0..W * H {
 			if maze.tiles[i] == Tile::Floor && !maze.in_safe((i % W) as i32, (i / W) as i32) {
 				node_of[i] = nodes.len();
-				nodes.push(origin + Vec3::new(((i % W) as f32 + 0.5) * CELL, 0.0, ((i / W) as f32 + 0.5) * CELL));
+				nodes.push(origin + Vec3::new(((i % W) as f32 + 0.5) * cell, 0.0, ((i / W) as f32 + 0.5) * cell));
 			}
 		}
 		let mut edges = Vec::new();
@@ -133,7 +139,8 @@ impl BackNav {
 		Self {
 			graph: NavGraph::new(nodes, edges, 0, 0),
 			node_of,
-			origin
+			origin,
+			cell
 		}
 	}
 
@@ -142,7 +149,7 @@ impl BackNav {
 		&self,
 		p: Vec3
 	) -> usize {
-		let (cx, cy) = ((p.x - self.origin.x) / CELL, (p.z - self.origin.z) / CELL);
+		let (cx, cy) = ((p.x - self.origin.x) / self.cell, (p.z - self.origin.z) / self.cell);
 		let (x, y) = (
 			cx.floor().clamp(0.0, W as f32 - 1.0) as usize,
 			cy.floor().clamp(0.0, H as f32 - 1.0) as usize
@@ -166,6 +173,7 @@ pub enum StalkMode {
 }
 
 #[derive(Component)]
+#[require(Gait)]
 pub struct Stalker {
 	pub pos:      Vec3,
 	pub yaw:      f32,
@@ -185,8 +193,6 @@ pub struct Stalker {
 	last_seen:    Option<Vec3>,
 	lost:         f32,
 	replan:       f32,
-	stride:       f32,
-	stride_speed: f32,
 	look:         f32,
 	slot:         u32,
 	acc:          f32,
@@ -236,8 +242,6 @@ impl Stalker {
 			last_seen: None,
 			lost: 0.0,
 			replan: 0.0,
-			stride: 0.0,
-			stride_speed: 0.0,
 			look: 0.0,
 			slot: id as u32,
 			acc: 0.0,
@@ -299,7 +303,6 @@ pub fn tick(
 ) -> Event {
 	if s.stun > 0.0 {
 		s.stun -= dt;
-		s.stride_speed = 0.0;
 		s.hop = Hopper::new();
 		return Event::None;
 	}
@@ -443,8 +446,6 @@ fn act(
 	}
 	let rate = if s.mode == StalkMode::Chase { 9.0 } else { 4.0 };
 	s.yaw += wrap(want - s.yaw) * (dt * rate).min(1.0);
-	s.stride += speed * dt * 3.2;
-	s.stride_speed += (speed - s.stride_speed) * (dt * 8.0).min(1.0);
 }
 
 /// After searching: back to his post if he has one, else on his rounds.
@@ -599,7 +600,7 @@ pub fn spawn_stalkers(
 	lv: &Level
 ) {
 	let spec = lv.spec();
-	let posts = place_guards(&lv.maze, lv.seed ^ (lv.id as u64 * 0x77), spec.guards, spec.stationary);
+	let posts = place_guards(&lv.maze, lv.seed ^ (lv.id as u64 * 0x77), lv.guards(), spec.stationary);
 	for (i, post) in posts.into_iter().enumerate() {
 		let s = Stalker::new(lv, post, i);
 		let at = s.pos;
@@ -815,24 +816,33 @@ pub(super) fn tag_joints(
 	}
 }
 
-/// The same walk cycle as the main guard's, driven by each stalker's stride.
+/// The same captured walk as the main guard's, each from how far he has moved.
 pub(super) fn animate(
-	guards: Query<&Stalker>,
+	time: Res<Time>,
+	mut guards: Query<(&Stalker, &mut Gait)>,
 	mut joints: Query<(&Joint, &StalkerJoint, &mut Transform)>
 ) {
-	use crate::characters::JointKind;
+	for (g, mut gait) in &mut guards {
+		if g.rigged {
+			let act = if g.stun > 0.0 {
+				Act::Stun(stun_at(gait.dazed_for(time.delta_secs()), g.stun))
+			} else {
+				gait.undazed();
+				Act::None
+			};
+			gait.act(act, time.delta_secs());
+			let mood = if matches!(g.mode, StalkMode::Search(_)) {
+				Mood::Searching
+			} else {
+				Mood::Normal
+			};
+			gait.step(g.pos, time.delta_secs(), mood);
+		}
+	}
 	for (j, owner, mut t) in &mut joints {
-		let Ok(g) = guards.get(owner.0) else { continue };
-		let m = (g.stride_speed / PATROL).clamp(0.0, 1.8);
-		let p = g.stride + j.phase;
-		let a = match j.kind {
-			JointKind::Hip => p.sin() * 0.42 * m,
-			JointKind::Knee => -((p + 1.3).sin().max(0.0) * 0.85 * m + 0.04),
-			JointKind::Shoulder => p.sin() * 0.32 * m,
-			JointKind::Elbow => 0.12 + (p.sin() * 0.5 + 0.5) * 0.25 * m,
-			JointKind::Held => 0.0
-		};
-		t.rotation = Quat::from_rotation_x(a) * j.rest;
+		if let Ok((_, gait)) = guards.get(owner.0) {
+			gait::apply(&gait.pose(0.0), j, &mut t);
+		}
 	}
 }
 

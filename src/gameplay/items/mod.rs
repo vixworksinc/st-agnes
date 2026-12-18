@@ -57,7 +57,7 @@ impl Plugin for ItemsPlugin {
 					hud,
 					lifetimes
 				)
-					.run_if(resource_equals(MapChoice::Abandoned))
+					.run_if(crate::world::haunted)
 			);
 	}
 }

@@ -1,5 +1,5 @@
 //! The outdoor sky: a dome that follows the camera, drawn by `sky.wgsl`
-//! (gradient, sun disk, raymarched volumetric clouds that drift with the wind).
+//! (thick black storm cloud that rolls with the wind, and far-off lightning).
 
 use bevy::{
 	asset::{weak_handle, RenderAssetUsages},
@@ -42,7 +42,9 @@ impl Plugin for SkyPlugin {
 #[derive(ShaderType, Clone, Copy, Debug)]
 pub struct SkyParams {
 	pub sun:  Vec4,
-	pub wind: Vec4
+	pub wind: Vec4,
+	/// The lightning: how bright, which way (x, z), which bolt (`storm`).
+	pub storm: Vec4
 }
 
 #[derive(Asset, TypePath, AsBindGroup, Clone, Debug)]
@@ -88,7 +90,7 @@ fn setup(
 	mut mats: ResMut<Assets<SkyMaterial>>,
 	map: Res<MapChoice>
 ) {
-	if *map != MapChoice::Abandoned {
+	if !map.haunted() {
 		return;
 	}
 	let _ = shaders.insert(&SKY_SHADER, Shader::from_wgsl(include_str!("sky.wgsl"), "sky.wgsl"));
@@ -98,7 +100,8 @@ fn setup(
 	let mat = mats.add(SkyMaterial {
 		params: SkyParams {
 			sun:  sun_towards().extend(0.0),
-			wind: Vec4::new(9.0, 0.42, 4.0, 0.0)
+			wind: Vec4::new(9.0, 0.0, 4.0, 0.0),
+			storm: Vec4::ZERO
 		},
 		noise
 	});

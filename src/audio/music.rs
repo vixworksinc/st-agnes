@@ -61,6 +61,57 @@ pub(super) fn music(
 	bank.rng.f();
 }
 
+/// How far up the main menu's music is, 0 to 1; everything else sits under it by as much.
+#[derive(Resource, Default)]
+pub struct MenuLevel(pub f32);
+
+/// The main menu's track playing: how long it has been.
+#[derive(Component)]
+pub struct MenuMusic(f32);
+
+/// How long the menu's track is, and how much of its end plays under its own beginning (so
+/// it goes round without a gap).
+const MENU_SECS: f32 = 56.0;
+const MENU_LAP: f32 = 2.5;
+
+/// The main menu's music: round and round while the title's up, through any loading; pressing
+/// play fades it out as the game's own comes in.
+pub(super) fn menu_music(
+	mut commands: Commands,
+	time: Res<Time<Real>>,
+	title: Res<crate::title::Title>,
+	settings: Res<crate::settings::Settings>,
+	bank: Res<Bank>,
+	mut level: ResMut<MenuLevel>,
+	mut tracks: Query<(Entity, &mut MenuMusic, Option<&mut AudioSink>)>
+) {
+	let dt = time.delta_secs();
+	// (A long frame is a level being built: no jump in the fade for it.)
+	let step = dt.min(0.1);
+	level.0 = if title.on { (level.0 + step / 1.5).min(1.0) } else { (level.0 - step / 3.0).max(0.0) };
+	let mut newest = f32::MAX;
+	for (e, mut m, sink) in &mut tracks {
+		m.0 += dt;
+		newest = newest.min(m.0);
+		if level.0 <= 0.0 || m.0 > MENU_SECS + 1.0 {
+			commands.entity(e).despawn();
+		} else if let Some(mut s) = sink {
+			let lap = (m.0 / MENU_LAP).min((MENU_SECS - m.0) / MENU_LAP).clamp(0.0, 1.0);
+			s.set_volume(Volume::Linear(MUSIC_VOLUME * settings.music * 2.0 * level.0 * lap.sqrt()));
+		}
+	}
+	if title.on && newest > MENU_SECS - MENU_LAP {
+		commands.spawn((
+			AudioPlayer::new(bank.menu.clone()),
+			PlaybackSettings::ONCE.with_volume(Volume::Linear(0.0)),
+			MenuMusic(0.0)
+		));
+	}
+}
+
+/// Seconds the chase track takes to die away once you're dead.
+const DEATH_FADE: f32 = 3.0;
+
 /// The chase track. Up fast when the guard has eyes on you and is coming for you
 /// (or jumps you); down within a second once you're out of his sight. Picks up
 /// where it left off if he finds you again soon, else starts again from the top.
@@ -73,7 +124,7 @@ pub(super) fn chase_music(
 	settings: Res<crate::settings::Settings>,
 	bank: Res<Bank>,
 	mut level: ResMut<ChaseLevel>,
-	duck: Res<MusicDuck>,
+	(duck, menu): (Res<MusicDuck>, Res<MenuLevel>),
 	guards: Query<&Guard>,
 	mut chase: Query<(Entity, &mut AudioSink), (With<ChaseMusic>, Without<Ambience>)>,
 	mut ambience: Query<&mut AudioSink, With<Ambience>>,
@@ -83,8 +134,8 @@ pub(super) fn chase_music(
 ) {
 	let dt = time.delta_secs();
 	let hunted = guards
-		.single()
-		.is_ok_and(|g| g.sees && matches!(g.mode, Mode::Chase | Mode::Tackle(_)));
+		.iter()
+		.any(|g| g.sees && matches!(g.mode, Mode::Chase | Mode::Tackle(_)));
 	let playing = story.outcome == Outcome::Playing;
 	// The ambush: a jumpscare as he steps out.
 	let ambushed = story.ambush.is_some();
@@ -104,20 +155,20 @@ pub(super) fn chase_music(
 		}
 	}
 	*was_playing = playing;
-	let target = if (playing && hunted) || (caught && level.0 > 0.0) {
+	let target = if playing && hunted {
 		1.0
 	} else {
 		0.0
 	};
-	if caught && level.0 > 0.0 {
-		// Caught: the chase music keeps going under the jumpscare.
-		level.0 = 1.0;
+	if caught {
+		// Dead: it fades away under the jumpscare.
+		level.0 = (level.0 - dt / DEATH_FADE).max(0.0);
 	} else if target > level.0 {
 		level.0 = (level.0 + dt / 0.25).min(1.0);
 	} else {
 		level.0 = (level.0 - dt / 0.9).max(0.0);
 	}
-	let vol = MUSIC_VOLUME * settings.music * 2.0 * duck.0;
+	let vol = MUSIC_VOLUME * settings.music * 2.0 * duck.0 * (1.0 - menu.0);
 	for mut s in &mut ambience {
 		s.set_volume(Volume::Linear(vol * (1.0 - 0.85 * level.0)));
 	}
@@ -161,7 +212,7 @@ pub(super) fn inside_ambience(
 	bank: Res<Bank>,
 	player: Res<Player>,
 	settings: Res<crate::settings::Settings>,
-	duck: Res<MusicDuck>,
+	(duck, menu): (Res<MusicDuck>, Res<MenuLevel>),
 	mut sinks: Query<&mut AudioSink, With<InsideAmbience>>,
 	spawned: Query<(), With<InsideAmbience>>,
 	mut level: Local<f32>
@@ -187,7 +238,7 @@ pub(super) fn inside_ambience(
 		(*level - step).max(0.0)
 	};
 	for mut s in &mut sinks {
-		s.set_volume(Volume::Linear(INSIDE_AMB * settings.music * 2.0 * duck.0 * *level));
+		s.set_volume(Volume::Linear(INSIDE_AMB * settings.music * 2.0 * duck.0 * (1.0 - menu.0) * *level));
 	}
 }
 

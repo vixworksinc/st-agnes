@@ -40,20 +40,34 @@ impl Plugin for SettingsPlugin {
 					slider_sync,
 					apply,
 					graphics,
+					moon_shadows,
 					show,
 					slider::visuals
 				)
 					.chain()
 					.before(crate::cursor_lock)
 			)
-			.add_systems(Update, restart_in_place.run_if(|m: Res<Menu>| m.restart))
+			// (Between frames: in the middle of one, things already let run would find the level gone.)
+			.add_systems(First, restart_in_place.run_if(|m: Res<Menu>| m.restart))
 			.add_systems(
 				Update,
 				settings_shot.run_if(|| std::env::args().any(|a| a == "--settings-shot"))
 			)
 			.add_systems(
 				Update,
+				reload_test
+					.run_if(|| std::env::args().any(|a| a == "--reload-test"))
+					.before(crate::cursor_lock)
+			)
+			.add_systems(
+				Update,
 				restart_test.run_if(|| std::env::args().any(|a| a == "--restart-test"))
+			)
+			.add_systems(
+				Update,
+				leave_test
+					.run_if(|| std::env::args().any(|a| a == "--leave-test"))
+					.before(crate::cursor_lock)
 			);
 	}
 }
@@ -77,6 +91,12 @@ const QUALITY: [&str; 4] = ["Low", "Medium", "High", "Ultra"];
 pub struct Menu {
 	pub settings_open: bool,
 	pub restart:       bool,
+	/// With `restart`: not straight back in, but out to the title screen.
+	pub to_title:      bool,
+	/// With `restart`: build this level instead, and stay on the title screen.
+	pub level:         Option<crate::world::MapChoice>,
+	/// Frames the loading screen has been up before the level's torn down.
+	pub covered:   u8,
 	/// The settings tab showing (an index into `TABS`).
 	pub tab:           usize
 }
@@ -91,6 +111,7 @@ enum Click {
 	Back,
 	Resume,
 	Restart,
+	Leave,
 	Quit
 }
 
@@ -116,7 +137,7 @@ struct TabLabel(usize);
 #[derive(Component)]
 struct TabLine(usize);
 
-/// The buttons on the pause screen (Resume, Settings, Restart, Quit).
+/// The buttons on the pause screen (Resume, Settings, Restart, Leave, Quit).
 #[derive(Component)]
 pub struct PauseButtons;
 
@@ -179,6 +200,7 @@ fn build_ui(
 			button(p, "Customize", Click::Customize, 16.0, 130.0);
 			button(p, "Journal", Click::Journal, 16.0, 130.0);
 			button(p, "Restart", Click::Restart, 16.0, 130.0);
+			button(p, "Leave to main menu", Click::Leave, 16.0, 190.0);
 			button(p, "Quit", Click::Quit, 16.0, 130.0);
 		});
 
@@ -373,6 +395,10 @@ fn buttons(
 				exit.write(AppExit::Success);
 			}
 			Click::Restart => menu.restart = true,
+			Click::Leave => {
+				menu.restart = true;
+				menu.to_title = true;
+			}
 			Click::Resume => {
 				if let Ok(mut w) = windows.single_mut() {
 					w.cursor_options.grab_mode = CursorGrabMode::Locked;

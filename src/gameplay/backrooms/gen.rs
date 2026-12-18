@@ -222,6 +222,33 @@ impl Maze {
 		m
 	}
 
+	/// One drawn by hand (`real`): which cells are open, and the marked points by slot.
+	pub fn drawn(
+		open: &[bool],
+		points: [(usize, usize); 4],
+		seed: u64
+	) -> Self {
+		Maze {
+			tiles: open.iter().map(|o| if *o { Tile::Floor } else { Tile::Solid }).collect(),
+			rooms: Vec::new(),
+			spawn: points[0],
+			exit: points[1],
+			extra: [points[2], points[3]],
+			safe: None,
+			seed,
+			style: Style::Yellow,
+			par: Params {
+				hall:   0.0,
+				warren: 0.0,
+				closet: 0.0,
+				wide:   0.0,
+				loops:  0,
+				long:   0,
+				dead:   0
+			}
+		}
+	}
+
 	/// The four marked points by slot: arrival, exit, two more.
 	pub fn point(
 		&self,

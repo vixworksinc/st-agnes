@@ -119,7 +119,7 @@ fn driven_back(
 	let x = -10.6 + (DOOR_X + 0.1 - -10.6) * k;
 	let eye = Vec3::new(x, y0 + 1.55 - k * 0.15, DOOR_Z) + shake(t, 0.03);
 	let (yaw, pitch, roll) = (-FRAC_PI_2, 0.05 + k * 0.15, k * 0.12);
-	for mut g in &mut *guards {
+	if let Some(mut g) = crate::guard::yours(guards.iter_mut(), eye) {
 		g.pos = Vec3::new(x + 1.0, y0, DOOR_Z);
 		g.yaw = FRAC_PI_2;
 		g.light_on = true;

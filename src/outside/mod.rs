@@ -58,6 +58,7 @@ pub(crate) fn layout(
 }
 
 /// Scanned surfaces for the outside (see abandoned.rs).
+#[derive(Clone)]
 pub struct Surfaces {
 	pub ground:    Mat,
 	pub dirt:      Mat,

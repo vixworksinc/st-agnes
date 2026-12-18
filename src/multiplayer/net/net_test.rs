@@ -119,9 +119,10 @@ pub(super) fn net_test(
 				.map(|r| (r.name.clone(), r.st.pos))
 				.collect::<Vec<_>>()
 		);
-		if let Ok(g) = guards.single() {
+		for g in &guards {
 			info!(
-				"net-test: guard held {} at {:?}, {:.1} m from me",
+				"net-test: guard {} held {} at {:?}, {:.1} m from me",
+				g.id,
 				g.held,
 				g.pos,
 				g.pos.distance(player.pos)
@@ -160,12 +161,13 @@ fn host_steps(
 	ids: &Query<&crate::pushable::PushId>
 ) {
 	let pinned = net.remotes.iter().any(|r| r.st.struggling);
-	if (pinned || t > 16.0) && step(t, 0, 12.0, steps) {
-		let g = guards.single().map(|g| g.pos).unwrap_or_default();
+	// (The guest's clock can be a couple of seconds ahead: go by what they're seen doing.)
+	if (pinned || t > 16.0) && step(t, 0, 7.0, steps) {
+		let g = guards.iter().find(|g| g.id == 0).map(|g| g.pos).unwrap_or_default();
 		send_order(crate::guard::Order::Firecracker(g + Vec3::X));
 		info!("net-test: host's firecracker goes off by the guard");
 	}
-	if step(t, 1, 14.0, steps) {
+	if step(t, 1, 7.0, steps) {
 		let at = Vec3::new(
 			-30.0,
 			1.25,
@@ -175,10 +177,10 @@ fn host_steps(
 		noise_ev.send(Noise(player.pos, 48.0));
 		info!(
 			"net-test: host shares a pipe burst and a bang; guard stun {:.0}",
-			guards.single().map(|g| g.stun).unwrap_or(-1.0)
+			guards.iter().find(|g| g.id == 0).map(|g| g.stun).unwrap_or(-1.0)
 		);
 	}
-	if step(t, 2, 21.5, steps) {
+	if step(t, 4, 21.5, steps) {
 		info!(
 			"net-test: host sees the guest caught {}; {} chairs numbered",
 			net.remotes.first().is_some_and(|r| r.st.caught),
@@ -188,20 +190,21 @@ fn host_steps(
 			.spawn(bevy::render::view::screenshot::Screenshot::primary_window())
 			.observe(bevy::render::view::screenshot::save_to_disk("shots/net.png"));
 	}
-	if step(t, 3, 17.0, steps) {
+	if step(t, 2, 17.0, steps) {
 		// As if he'd just finished the guest off: he should get up and come for the host.
 		send_order(crate::guard::Order::Hold(false));
-		if let Ok(mut g) = guards.single_mut() {
+		if let Some(mut g) = guards.iter_mut().find(|g| g.id == 0) {
 			g.stun = 0.0;
 			g.mode = crate::guard::Mode::Tackle(0.0);
 		}
 	}
-	if step(t, 4, 20.5, steps) {
+	if step(t, 3, 20.5, steps) {
 		info!(
 			"net-test: guard after the guest died: chasing {}",
 			guards
-				.single()
-				.is_ok_and(|g| matches!(g.mode, crate::guard::Mode::Chase))
+				.iter()
+				.find(|g| g.id == 0)
+				.is_some_and(|g| matches!(g.mode, crate::guard::Mode::Chase))
 		);
 	}
 	if step(t, 5, 23.0, steps) {
@@ -291,6 +294,78 @@ pub(super) fn net3_test(
 		);
 	}
 	if t > 55.0 {
+		exit.write(AppExit::Success);
+	}
+}
+
+/// `--net-school-host --school` and `--net-school-join` (started at the hospital): the guest
+/// follows the host to the school, both find the same pages in the same places, and a page
+/// either of them takes is taken for both.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn school_test(
+	mut commands: Commands,
+	time: Res<Time>,
+	map: Res<crate::world::MapChoice>,
+	mut net: ResMut<Net>,
+	mut player: ResMut<Player>,
+	mut story: ResMut<Story>,
+	mut controls: ResMut<crate::Controls>,
+	mut menu: ResMut<crate::settings::Menu>,
+	mut slender: ResMut<crate::slender::Slender>,
+	pages: Query<(Entity, &crate::slender::spawn::Page, &GlobalTransform)>,
+	mut st: Local<(bool, Option<f32>, u32)>,
+	mut exit: EventWriter<AppExit>
+) {
+	let host = std::env::args().any(|a| a == "--net-school-host");
+	let t = time.elapsed_secs();
+	story.intro_done = true;
+	story.intro_t = 10.0;
+	controls.locked = true;
+	if !st.0 && t > if host { 2.0 } else { 5.0 } {
+		st.0 = true;
+		let r = if host { net.host("Host").map(|_| ()) } else { net.join("Guest", "127.0.0.1") };
+		// (From the menu nothing is placed until after this.)
+		for (e, ..) in &pages {
+			commands.entity(e).despawn();
+		}
+		info!("net-school: start {r:?}");
+	}
+	if t > 75.0 {
+		warn!("net-school: FAILED, gave up at step {}", st.2);
+		exit.write(AppExit::Success);
+	}
+	if !net.ready {
+		return;
+	}
+	if !host && *map != net.level() {
+		if !menu.restart {
+			info!("net-school: guest at {:?}, host at {:?}: following", *map, net.level());
+			menu.level = Some(net.level());
+			menu.restart = true;
+		}
+		return;
+	}
+	player.pos = Vec3::new(if host { 0.0 } else { 1.5 }, 0.0, -18.0);
+	player.vel = Vec3::ZERO;
+	let met = net.remotes.iter().any(|r| (r.st.pos.z + 18.0).abs() < 0.5);
+	if !met || pages.iter().count() < 8 {
+		return;
+	}
+	let t0 = *st.1.get_or_insert(t);
+	let t = t - t0;
+	if step(t, 0, 0.5, &mut st.2) {
+		let mut at: Vec<_> = pages.iter().map(|(_, p, g)| (p.index, (g.translation() * 10.0).round().as_ivec3())).collect();
+		at.sort_by_key(|p| p.0);
+		info!("net-school: map {:?} pages {at:?}", *map);
+	}
+	if step(t, 1, 2.0, &mut st.2) {
+		slender.got[if host { 1 } else { 6 }] = true;
+	}
+	if step(t, 2, 9.0, &mut st.2) {
+		let got: Vec<usize> = (0..8).filter(|i| slender.got[*i]).collect();
+		info!("net-school: {} has pages {got:?} (want [1, 6])", if host { "host" } else { "guest" });
+	}
+	if t > 12.0 {
 		exit.write(AppExit::Success);
 	}
 }

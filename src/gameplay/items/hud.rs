@@ -27,7 +27,7 @@ pub(super) fn setup_hud(
 	mut commands: Commands,
 	map: Res<MapChoice>
 ) {
-	if *map != MapChoice::Abandoned {
+	if !map.haunted() {
 		return;
 	}
 	let font = |s: f32| TextFont {

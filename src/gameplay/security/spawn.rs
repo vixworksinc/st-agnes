@@ -6,8 +6,7 @@ type Mat = Handle<StandardMaterial>;
 
 /// What the security office adds to the `Security` resource.
 struct Office {
-	screens: Vec<Entity>,
-	feed:    Mat,
+	screens: Vec<screens::Screen>,
 	dead:    Mat,
 	panel:   Entity,
 	buttons: Mat,
@@ -70,8 +69,8 @@ pub(super) fn spawn(
 		&mut mats,
 		&mut images,
 		&mut cols,
-		&mut rng,
 		&surfaces,
+		&cams,
 		&dark,
 		&steel
 	);
@@ -81,7 +80,6 @@ pub(super) fn spawn(
 		cams,
 		powered: true,
 		screens: office.screens,
-		feed: office.feed,
 		dead: office.dead,
 		panel: Some(office.panel),
 		buttons: office.buttons,
@@ -207,8 +205,8 @@ fn spawn_office(
 	mats: &mut Assets<StandardMaterial>,
 	images: &mut Assets<Image>,
 	cols: &mut Colliders,
-	rng: &mut Rng,
 	surfaces: &Option<Res<crate::photo::Surfaces>>,
+	cams: &[Cam],
 	dark: &Mat,
 	steel: &Mat
 ) -> Office {
@@ -227,7 +225,17 @@ fn spawn_office(
 		..default()
 	});
 	spawn_desk(commands, meshes, cols, y0, desk, &wood);
-	let (screens, feed, dead) = spawn_monitors(commands, meshes, mats, images, cols, rng, desk, &beige);
+	let screens = screens::spawn_screens(commands, meshes, mats, images, desk, &beige, cams);
+	cols.0.push(Aabb::new(
+		Vec3::new(desk.0.x, desk.1.y, -7.9),
+		Vec3::new(desk.1.x, desk.1.y + 1.45, -7.46)
+	));
+	let dead = mats.add(StandardMaterial {
+		base_color: Color::srgb(0.02, 0.02, 0.025),
+		emissive: LinearRgba::rgb(0.2, 0.5, 2.2),
+		perceptual_roughness: 0.15,
+		..default()
+	});
 	// Their glow on the room.
 	let glow = commands
 		.spawn((
@@ -266,7 +274,6 @@ fn spawn_office(
 	);
 	Office {
 		screens,
-		feed,
 		dead,
 		panel,
 		buttons,
@@ -307,74 +314,6 @@ fn spawn_desk(
 		);
 	}
 	cols.0.push(Aabb::new(desk.0, desk.1));
-}
-
-/// The wall of monitors: two rows of three CRTs.
-fn spawn_monitors(
-	commands: &mut Commands,
-	meshes: &mut Assets<Mesh>,
-	mats: &mut Assets<StandardMaterial>,
-	images: &mut Assets<Image>,
-	cols: &mut Colliders,
-	rng: &mut Rng,
-	desk: (Vec3, Vec3),
-	beige: &Mat
-) -> (Vec<Entity>, Mat, Mat) {
-	let feed_img = images.add(feed_image(rng));
-	let feed = mats.add(StandardMaterial {
-		base_color: Color::BLACK,
-		emissive: LinearRgba::rgb(9.0, 11.0, 9.0),
-		emissive_texture: Some(feed_img),
-		perceptual_roughness: 0.15,
-		..default()
-	});
-	let dead = mats.add(StandardMaterial {
-		base_color: Color::srgb(0.02, 0.02, 0.025),
-		emissive: LinearRgba::rgb(0.2, 0.5, 2.2),
-		perceptual_roughness: 0.15,
-		..default()
-	});
-	let mut screens = Vec::new();
-	for row in 0..2 {
-		for i in 0..3 {
-			let c = Vec3::new(
-				-27.0 + i as f32 * 2.0 + if row == 1 { 0.0 } else { 0.0 },
-				desk.1.y + 0.22 + row as f32 * 0.45,
-				-7.58
-			);
-			boxy(
-				commands,
-				meshes,
-				c - Vec3::new(0.27, 0.21, 0.24),
-				c + Vec3::new(0.27, 0.22, 0.2),
-				beige
-			);
-			// The screen, a little proud of the bezel, offset so each shows a different bit of the feed.
-			let mut mesh = Mesh::from(Rectangle::new(0.44, 0.33));
-			if let Some(bevy::render::mesh::VertexAttributeValues::Float32x2(uv)) =
-				mesh.attribute_mut(Mesh::ATTRIBUTE_UV_0)
-			{
-				let (ox, oy) = ((row * 3 + i) as f32 % 3.0 * 0.33, row as f32 * 0.5);
-				for p in uv.iter_mut() {
-					p[0] = ox + p[0] * 0.33;
-					p[1] = oy + p[1] * 0.5;
-				}
-			}
-			let e = commands
-				.spawn((
-					Mesh3d(meshes.add(mesh)),
-					MeshMaterial3d(feed.clone()),
-					Transform::from_translation(c + Vec3::new(0.0, 0.0, 0.205))
-				))
-				.id();
-			screens.push(e);
-		}
-	}
-	cols.0.push(Aabb::new(
-		Vec3::new(-27.4, desk.1.y, -7.85),
-		Vec3::new(-22.6, desk.1.y + 0.9, -7.35)
-	));
-	(screens, feed, dead)
 }
 
 /// The control panel on the desk: a sloped board with a row of lit buttons.
@@ -450,57 +389,4 @@ fn spawn_vent_prompts(
 			));
 		}
 	}
-}
-
-/// A grainy grey CCTV picture: a corridor in perspective, a time bar along the top.
-fn feed_image(rng: &mut Rng) -> Image {
-	let (w, h) = (192usize, 128usize);
-	let mut data = vec![0u8; w * h * 4];
-	for y in 0..h {
-		for x in 0..w {
-			// Three tiles across, two down: each a slightly different corridor.
-			let (tx, ty) = (x % 64, y % 64);
-			let (u, v) = (tx as f32 / 64.0 - 0.5, ty as f32 / 64.0 - 0.45);
-			let vanish = 0.08 + (x / 64 + y / 64 * 3) as f32 * 0.015;
-			let depth = (v.abs().max(u.abs() * 0.7) / 0.5).clamp(0.0, 1.0);
-			let mut l = 0.12 + depth * 0.35;
-			if u.abs() * 0.7 > v.abs() {
-				l *= 0.8; // the walls
-			}
-			if v > vanish && u.abs() * 0.7 < v {
-				l *= 1.1; // the floor
-			}
-			if depth < 0.12 {
-				l = 0.05;
-			}
-			l += (rng.f() - 0.5) * 0.12;
-			if ty % 2 == 0 {
-				l *= 0.85;
-			}
-			if ty < 6 {
-				l = if tx > 4 && tx < 30 && ty > 1 && ty < 5 && (tx / 2) % 3 != 0 {
-					0.85
-				} else {
-					0.03
-				};
-			}
-			let c = (l.clamp(0.0, 1.0) * 255.0) as u8;
-			let i = (y * w + x) * 4;
-			data[i] = (c as f32 * 0.9) as u8;
-			data[i + 1] = c;
-			data[i + 2] = (c as f32 * 0.92) as u8;
-			data[i + 3] = 255;
-		}
-	}
-	Image::new(
-		Extent3d {
-			width:                 w as u32,
-			height:                h as u32,
-			depth_or_array_layers: 1
-		},
-		TextureDimension::D2,
-		data,
-		TextureFormat::Rgba8UnormSrgb,
-		RenderAssetUsages::default()
-	)
 }

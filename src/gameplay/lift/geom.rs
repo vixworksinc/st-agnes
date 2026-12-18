@@ -49,12 +49,13 @@ pub fn in_cab(
 }
 
 /// Someone standing where the doors would shut on them: the doorway of the floor at `y0`,
-/// from just inside the car to just outside the landing doors.
+/// from just inside the car to just outside the landing doors. (Inside, only where the
+/// ride would have to pull them back from the doors: a full car must still leave.)
 pub fn in_doorway(
 	p: Vec3,
 	y0: f32
 ) -> bool {
-	p.x > CAB_X1 - 0.5
+	p.x > CAB_X1 - 0.12 - RADIUS + 0.01
 		&& p.x < X0 + 0.6
 		&& p.z > SH_DOOR.0 - RADIUS
 		&& p.z < SH_DOOR.1 + RADIUS

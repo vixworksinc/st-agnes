@@ -3,7 +3,7 @@
 use super::*;
 
 /// Who the guard is after: on the host, whichever player is nearest him.
-#[derive(Resource, Default, Clone)]
+#[derive(Default, Clone, Copy)]
 pub struct Target {
 	pub pos:        Vec3,
 	pub vel:        Vec3,
@@ -20,6 +20,10 @@ pub struct Target {
 	/// Mod menu: invisible to him.
 	pub ghost:      bool
 }
+
+/// One for each guard, by his number.
+#[derive(Resource, Default)]
+pub struct Targets(pub [Target; crate::guard::COUNT]);
 
 impl Target {
 	/// Whether they're free to be tackled.
@@ -61,7 +65,7 @@ pub(super) fn target(
 	guards: Query<&Guard>,
 	story: Res<Story>,
 	controls: Res<crate::Controls>,
-	mut t: ResMut<Target>
+	mut all: ResMut<Targets>
 ) {
 	let eye = cam
 		.single()
@@ -81,14 +85,26 @@ pub(super) fn target(
 		struggling: false,
 		ghost: crate::mods::invisible() || crate::tv::watching()
 	};
-	let Ok(g) = guards.single() else {
-		*t = mine;
-		return;
-	};
 	if !is_host() {
-		*t = mine;
+		all.0 = [mine; crate::guard::COUNT];
 		return;
 	}
+	for g in &guards {
+		let t = &mut all.0[g.id as usize];
+		*t = nearest(g, t.remote, &mine, &player, &net, &story, &controls);
+	}
+}
+
+/// Whoever's nearest this guard.
+fn nearest(
+	g: &Guard,
+	had: Option<u8>,
+	mine: &Target,
+	player: &Player,
+	net: &Net,
+	story: &Story,
+	controls: &crate::Controls
+) -> Target {
 	// Nearest player still in the game (staying on the current one unless someone's much closer).
 	// With others still playing, the host is left alone once caught or out, and
 	// while paused (the guard keeps going for everyone else).
@@ -97,15 +113,15 @@ pub(super) fn target(
 		if mine.ghost || sit_out {
 			f32::MAX
 		} else {
-			g.pos.distance(player.pos) - if t.remote.is_none() { 3.0 } else { 0.0 }
+			g.pos.distance(player.pos) - if had.is_none() { 3.0 } else { 0.0 }
 		},
-		mine
+		*mine
 	);
 	for x in &net.remotes {
 		if x.st.caught || x.st.ghost || x.st.escaped {
 			continue;
 		}
-		let d = g.pos.distance(x.st.pos) - if t.remote == Some(x.id) { 3.0 } else { 0.0 };
+		let d = g.pos.distance(x.st.pos) - if had == Some(x.id) { 3.0 } else { 0.0 };
 		if d < best.0 {
 			let s = x.st;
 			best = (
@@ -136,5 +152,5 @@ pub(super) fn target(
 			);
 		}
 	}
-	*t = best.1;
+	best.1
 }

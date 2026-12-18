@@ -25,7 +25,7 @@ impl Plugin for MinimapPlugin {
 		app: &mut App
 	) {
 		app.add_systems(Startup, setup)
-			.add_systems(Update, draw.run_if(resource_equals(MapChoice::Abandoned)));
+			.add_systems(Update, draw.run_if(crate::world::haunted));
 	}
 }
 
@@ -49,7 +49,7 @@ fn setup(
 	mut images: ResMut<Assets<Image>>,
 	map: Res<MapChoice>
 ) {
-	if *map != MapChoice::Abandoned {
+	if !map.haunted() {
 		return;
 	}
 	let img = Image::new_fill(
@@ -183,9 +183,18 @@ fn draw(
 		return;
 	};
 	let mut pix = base.clone();
+	// The floor that isn't there: nothing but snow.
+	let lost = player.pos.y > crate::severed::TOP - 1.2;
+	if lost {
+		for (i, p) in pix.iter_mut().enumerate() {
+			let n = ((i as f32 * 12.9898 + *frame as f32 * 78.233).sin() * 43_758.547).fract().abs();
+			let v = (n * n * 110.0) as u8;
+			*p = [v, v, v, 190];
+		}
+	}
 
 	// The security office, outlined on its floor.
-	let office_here = k == 2;
+	let office_here = k == 2 && !crate::world::school();
 	for mut v in &mut office {
 		*v = if office_here {
 			Visibility::Inherited
@@ -197,7 +206,7 @@ fn draw(
 		paint_office(&mut pix);
 	}
 
-	if let Some(vents) = &vents {
+	if let Some(vents) = vents.as_ref().filter(|_| !lost) {
 		paint_vents(&mut pix, vents, k);
 	}
 
@@ -205,12 +214,15 @@ fn draw(
 	let mut on = false;
 	if let Some(sec) = &sec {
 		on = sec.powered;
-		paint_cameras(&mut pix, wall, sec, k);
+		if !lost {
+			paint_cameras(&mut pix, wall, sec, k);
+		}
 	}
 
-	paint_guards(&mut pix, wall, &guards, k, &time);
-
-	paint_player(&mut pix, &player);
+	if !lost {
+		paint_guards(&mut pix, wall, &guards, k, &time);
+		paint_player(&mut pix, &player);
+	}
 
 	if let Some(img) = images.get_mut(&image.0) {
 		if let Some(data) = img.data.as_mut() {
@@ -221,6 +233,8 @@ fn draw(
 	}
 	let name = if player.pos.y < -0.6 {
 		"BASEMENT"
+	} else if lost {
+		"NO SUCH FLOOR"
 	} else {
 		[
 			"GROUND FLOOR",

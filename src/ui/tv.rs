@@ -52,6 +52,11 @@ pub fn focus() -> Option<f32> {
 	(b != 0).then(|| f32::from_bits(b))
 }
 
+/// Another scene's focus (the stand-off's); `None` gives it back to the crosshair.
+pub fn set_focus(d: Option<f32>) {
+	FOCUS.store(d.map_or(0, f32::to_bits), Ordering::Relaxed);
+}
+
 /// The set's screen (the world builder places it; this module lights it).
 #[derive(Component)]
 pub struct TvScreen {

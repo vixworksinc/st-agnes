@@ -94,6 +94,9 @@ pub fn near_road(
 	p: Vec2,
 	margin: f32
 ) -> bool {
+	if crate::world::school() && crate::maps::school::yard::inside(p.x, p.y, margin.min(1.5)) {
+		return true;
+	}
 	let reach = ROAD_HALF + margin;
 	if p.y < -40.0 && centreline().iter().any(|s| s.0.distance(p) < reach) {
 		return true;

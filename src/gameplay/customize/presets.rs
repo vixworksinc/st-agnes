@@ -10,7 +10,8 @@ pub const PRESETS: &[&str] = &[
 	"Hiker",
 	"Medic",
 	"Punk",
-	"Big Nose"
+	"Big Nose",
+	"Black Tee"
 ];
 
 pub fn preset(index: usize) -> Appearance {
@@ -88,6 +89,12 @@ pub fn preset(index: usize) -> Appearance {
 			a.face.nose_size = 4.0;
 			a.face.nose_width = 1.3;
 			a.hair.style = 4;
+		}
+		"Black Tee" => {
+			wear(&mut a, Slot::Jacket, 0, [0.2, 0.2, 0.2], [0.1, 0.1, 0.1], 0.0);
+			wear(&mut a, Slot::Shirt, 1, [0.015, 0.015, 0.017], [0.02, 0.02, 0.02], 0.05);
+			wear(&mut a, Slot::Trousers, 0, [0.1, 0.16, 0.28], [0.3, 0.24, 0.14], 0.2);
+			wear(&mut a, Slot::Shoes, 1, [0.85, 0.85, 0.83], [0.2, 0.2, 0.2], 0.15);
 		}
 		_ => {}
 	}

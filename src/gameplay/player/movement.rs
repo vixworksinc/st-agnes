@@ -23,7 +23,7 @@ pub(super) fn movement(
 	}
 	let on_ladder = ladders.is_some_and(|l| l.0.iter().any(|z| z.contains(p.pos + Vec3::Y * 0.4)));
 	let dt = time.delta_secs().min(0.05);
-	let active = controls.locked && !controls.frozen;
+	let active = controls.locked && !controls.frozen && controls.held.is_none();
 	let key = |k: KeyCode| active && keys.pressed(k);
 	let cols = &cols.0;
 
@@ -33,7 +33,7 @@ pub(super) fn movement(
 	let input = Vec2::new(strafe, fwd);
 	p.wish = input;
 	let moving = input.length_squared() > 0.0;
-	let want_crouch = key(KeyCode::KeyC) || key(KeyCode::ControlLeft);
+	let want_crouch = key(KeyCode::KeyC) || key(KeyCode::ControlLeft) || controls.held == Some(true);
 	let in_air = !p.on_ground && !on_ladder;
 
 	update_stance(&mut p, cols, want_crouch, mods.fly, in_air, dt);
@@ -66,6 +66,12 @@ pub(super) fn movement(
 	// --- mod menu: fly through everything --------------------------------
 	if mods.fly {
 		fly(&mut p, &key, strafe, fwd, mods.speed_mult(), dt);
+	}
+	// Held where they are: feet planted, whatever was pushing them.
+	if controls.held.is_some() {
+		p.vel.x = 0.0;
+		p.vel.z = 0.0;
+		p.sprinting = false;
 	}
 	move_with_collision(&mut p, cols, mods.fly, dt);
 
@@ -311,7 +317,7 @@ pub(super) fn fall_hint(
 			if missing {
 				"[The game's files weren't found. Extract the WHOLE zip into a new, empty folder and run St. Agnes.exe from there - not from inside the zip.]"
 			} else {
-				"[You keep falling out of the world: the game's files are missing or mixed with an old version. Delete the game folder, extract the zip into a new, empty folder, and run it from there.]"
+				"[You keep falling out of the world: the game's files are missing or mixed with an old version. Close it and start it with the St. Agnes launcher, which puts them right.]"
 			},
 			10.0
 		);

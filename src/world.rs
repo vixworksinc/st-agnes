@@ -21,7 +21,8 @@ impl Plugin for WorldPlugin {
 			(
 				maps::test::build.run_if(|m: Res<MapChoice>| *m == MapChoice::Test),
 				custom_map.run_if(|m: Res<MapChoice>| *m == MapChoice::Custom),
-				maps::abandoned::build.run_if(|m: Res<MapChoice>| *m == MapChoice::Abandoned)
+				maps::abandoned::build.run_if(|m: Res<MapChoice>| *m == MapChoice::Abandoned),
+				maps::school::build.run_if(|m: Res<MapChoice>| *m == MapChoice::School)
 			)
 				.after(spawn_camera)
 		);
@@ -68,7 +69,33 @@ fn custom_map(
 pub enum MapChoice {
 	Test,
 	Custom,
-	Abandoned
+	Abandoned,
+	/// Holloway High (maps/school).
+	School
+}
+
+impl MapChoice {
+	/// One of the game's own levels: guards, files and all.
+	pub fn haunted(&self) -> bool {
+		matches!(self, MapChoice::Abandoned | MapChoice::School)
+	}
+}
+
+/// Runs on the game's own levels, whichever it is.
+pub fn haunted(map: Res<MapChoice>) -> bool {
+	map.haunted()
+}
+
+static SCHOOL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Is the level the school? (For code that has no `MapChoice` at hand.)
+pub fn school() -> bool {
+	SCHOOL.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Keep `school()` in step with the map that's about to be built.
+pub fn note_level(map: MapChoice) {
+	SCHOOL.store(map == MapChoice::School, std::sync::atomic::Ordering::Relaxed);
 }
 
 #[derive(Clone, Copy, Debug)]

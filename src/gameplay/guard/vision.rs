@@ -7,44 +7,70 @@ use super::{think::go_near, *};
 #[allow(clippy::too_many_arguments)]
 pub(super) fn vision(
 	time: Res<Time>,
-	player: Res<crate::net::Target>,
+	targets: Res<crate::net::Targets>,
 	cols: Res<Colliders>,
 	mut story: ResMut<Story>,
 	nav: Option<Res<NavGraph>>,
-	flashlight: Option<Res<crate::viewmodel::FlashlightState>>,
-	cam: Query<&Transform, (With<WorldCamera>, Without<Guard>)>,
 	mut detection: ResMut<Detection>,
-	mut guards: Query<&mut Guard>,
-	mut torch: Query<(&mut SpotLight, &mut Visibility, &mut Transform), (With<GuardTorch>, Without<WorldCamera>)>
+	mut guards: Query<(Entity, &mut Guard)>,
+	mut torch: Query<
+		(&mut SpotLight, &mut Visibility, &mut Transform, &ChildOf),
+		(With<GuardTorch>, Without<WorldCamera>)
+	>
 ) {
-	let Ok(mut g) = guards.single_mut() else { return };
 	let dt = time.delta_secs().min(0.05);
-
-	update_torch(&mut g, &mut torch);
+	// Who already has one of them after him: the others leave that one to it.
+	let mut after: Vec<(u8, Option<u8>)> = guards
+		.iter()
+		.filter(|(_, g)| matches!(g.mode, Mode::Chase | Mode::Tackle(_)))
+		.map(|(_, g)| (g.id, targets.0[g.id as usize].remote))
+		.collect();
+	for (e, mut g) in &mut guards {
+	if g.gone {
+		g.sees = false;
+		continue;
+	}
+	let player = &targets.0[g.id as usize];
+	if let Some((l, v, t, _)) = torch.iter_mut().find(|(.., of)| of.parent() == e) {
+		update_torch(&mut g, l, v, t);
+	}
 	// Done for us here. In co-op he keeps going for whoever's still in the building.
 	if story.outcome != Outcome::Playing && player.remote.is_none() {
 		g.sees = false;
-		return;
+		continue;
 	}
-	release_after_tackle(&mut g, &player, &story);
+	release_after_tackle(&mut g, player, &story);
 
-	let best = sight(&g, &player, &cols);
+	let best = sight(&g, player, &cols).filter(|_| !super::think::just_come(&g, player.pos));
 	g.sees = best.is_some();
-	detection.seen = g.sees;
+	let mut eyes = std::mem::take(&mut g.eyes);
+	eyes.seen = g.sees;
+	let free = !after.iter().any(|(id, who)| *id != g.id && *who == player.remote);
+	let chased = matches!(g.mode, Mode::Chase);
 
 	if let Some((near, angle)) = best {
-		notice_you(&mut g, &player, &mut story, &mut detection, near, angle, dt);
+		notice_you(&mut g, player, &mut story, &mut eyes, near, angle, free, dt);
 	} else {
-		lose_track(&mut g, nav.as_deref(), &mut detection, dt);
+		lose_track(&mut g, nav.as_deref(), &mut eyes, dt);
 	}
+	g.eyes = eyes;
+	if !chased && matches!(g.mode, Mode::Chase) {
+		after.push((g.id, player.remote));
+	}
+	}
+	// The meter on screen: whoever's nearest to having you.
+	detection.seconds = guards.iter().map(|(_, g)| g.eyes.seconds).fold(0.0, f32::max);
+	detection.seen = guards.iter().any(|(_, g)| g.sees);
 }
 
 /// Torch: flickers in its last seconds, dark while dead; it follows his sweep.
 fn update_torch(
 	g: &mut Guard,
-	torch: &mut Query<(&mut SpotLight, &mut Visibility, &mut Transform), (With<GuardTorch>, Without<WorldCamera>)>
+	mut l: Mut<SpotLight>,
+	mut v: Mut<Visibility>,
+	mut tt: Mut<Transform>
 ) {
-	if let Ok((mut l, mut v, mut tt)) = torch.single_mut() {
+	{
 		let flicker = g.light_on && g.battery < 5.0 && g.rng.chance(0.25);
 		*v = if g.light_on && !flicker {
 			Visibility::Inherited
@@ -68,7 +94,7 @@ fn release_after_tackle(
 	story: &Story
 ) {
 	if let Mode::Tackle(tt) = g.mode {
-		if tt > 1.5 && player.free(story) && g.stun <= 0.0 {
+		if tt > 1.5 && player.free(story) && g.stun <= 0.0 && g.killing.is_none() {
 			g.mode = Mode::Chase;
 			g.hunt = 60.0;
 			g.last_seen = Some(player.pos);
@@ -76,6 +102,7 @@ fn release_after_tackle(
 			g.pinning = false;
 			// Gets his breath back first: 4 s before he can go for anyone else.
 			g.stun = 4.0;
+			g.winded = true;
 			info!("guard: done with that one - after the next");
 		}
 	}
@@ -154,6 +181,7 @@ fn twig_rate(
 	rate
 }
 
+#[allow(clippy::too_many_arguments)]
 /// He can see you: the meter fills, he stares, then chases, then tackles.
 fn notice_you(
 	g: &mut Guard,
@@ -162,6 +190,7 @@ fn notice_you(
 	detection: &mut Detection,
 	near: f32,
 	angle: f32,
+	free: bool,
 	dt: f32
 ) {
 	let hidden = player.hide;
@@ -188,7 +217,7 @@ fn notice_you(
 				}
 			);
 		}
-	} else if detection.seconds >= DETECT_LIMIT || (g.hunt > 0.0 && dist < 5.0) {
+	} else if free && (detection.seconds >= DETECT_LIMIT || (g.hunt > 0.0 && dist < 5.0)) {
 		// That's someone. He goes for you.
 		g.mode = Mode::Chase;
 		g.hunt = 60.0;

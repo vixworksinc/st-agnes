@@ -22,13 +22,13 @@ pub fn with_mips(
 		RenderAssetUsages::default()
 	);
 	let srgb = format.is_srgb();
-	let to_lin = |b: u8| {
-		if srgb {
-			(b as f32 / 255.0).powf(2.2)
-		} else {
-			b as f32 / 255.0
-		}
-	};
+	let lin: Vec<f32> = (0..256)
+		.map(|b| {
+			let v = b as f32 / 255.0;
+			if srgb { v.powf(2.2) } else { v }
+		})
+		.collect();
+	let to_lin = |b: u8| lin[b as usize];
 	let to_byte = |f: f32| {
 		if srgb {
 			(f.powf(1.0 / 2.2) * 255.0 + 0.5) as u8

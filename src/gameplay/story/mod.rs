@@ -20,7 +20,7 @@ use crate::{
 mod actions;
 mod elevator;
 mod scenes;
-mod ui;
+pub mod ui;
 
 use actions::{actions, check_end, door_trap};
 use elevator::elevator;
@@ -51,15 +51,15 @@ impl Plugin for StoryPlugin {
 					check_end,
 					objective_ui,
 					restart,
-					intro,
 					subtitles,
 					look_at,
-					opening_ui,
-					elevator,
-					stairs_blocked,
-					edge_of_woods
+					opening_ui
 				)
-					.run_if(resource_equals(MapChoice::Abandoned))
+					.run_if(crate::world::haunted)
+			)
+			.add_systems(
+				Update,
+				(intro, elevator, stairs_blocked, edge_of_woods).run_if(resource_equals(MapChoice::Abandoned))
 			);
 	}
 }
@@ -75,7 +75,11 @@ pub enum Shared {
 	/// A power box that's been switched on (power/).
 	Power(usize),
 	/// How far the endgame has got (1 police outside, 2 back door open): see endgame/.
-	Endgame(u8)
+	Endgame(u8),
+	/// The light put on in the room at the top (severed/).
+	TopLights,
+	/// One of the school's pages.
+	Page(usize)
 }
 
 impl StoryAction {
@@ -91,7 +95,9 @@ impl StoryAction {
 					Shared::CamerasOff => StoryAction::CamerasOff,
 					Shared::Shed => StoryAction::OpenShed,
 					Shared::Power(i) => StoryAction::Power(*i),
-					Shared::Endgame(n) => StoryAction::Endgame(*n)
+					Shared::Endgame(n) => StoryAction::Endgame(*n),
+					Shared::TopLights => StoryAction::TopLights,
+					Shared::Page(i) => StoryAction::Page(*i)
 				},
 				true
 			),
@@ -133,6 +139,10 @@ pub enum StoryAction {
 	Lift(u8),
 	/// A power box: handled in power/.
 	Power(usize),
+	/// The light switch on the floor above the top one: handled in severed/.
+	TopLights,
+	/// A page another player took at the school: handled in maps/school/tallman.rs.
+	Page(usize),
 	/// Something a teammate did on their machine (co-op), done here too.
 	Teammate(Shared)
 }
@@ -231,8 +241,6 @@ pub struct Story {
 	pub fall:              Option<f32>,
 	/// The run ended in the shaft and the police lights.
 	pub fell:              bool,
-	/// The true ending: you came up out of the backrooms into the dawn.
-	pub dawn:              bool,
 	/// The police got you (the end card says ARRESTED).
 	pub arrested:          bool
 }
@@ -264,7 +272,6 @@ impl Default for Story {
 			all_files:         false,
 			fall:              None,
 			fell:              false,
-			dawn:              false,
 			arrested:          false
 		}
 	}

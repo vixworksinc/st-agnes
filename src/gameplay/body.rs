@@ -28,8 +28,12 @@ impl Plugin for BodyPlugin {
 		app: &mut App
 	) {
 		app.add_systems(Startup, spawn)
+			.init_resource::<HandsUp>()
 			.add_systems(Update, rebuild)
-			.add_systems(PostUpdate, pose.before(TransformSystem::TransformPropagate));
+			.add_systems(
+				PostUpdate,
+				(pose, on_film).before(TransformSystem::TransformPropagate)
+			);
 	}
 }
 
@@ -54,6 +58,10 @@ pub(crate) enum Part {
 	HandRoot(bool),
 	FootRoot(bool)
 }
+
+/// How far your hands are up above your head: 0 no, 1 all the way.
+#[derive(Resource, Default)]
+pub struct HandsUp(pub f32);
 
 #[derive(Component)]
 struct BodyPart(Part);
@@ -140,11 +148,35 @@ fn bone(
 		.with_scale(Vec3::new(1.0, sy, 1.0))
 }
 
+/// Killed by the guard: your own body is in the picture your dropped phone goes on taking.
+fn on_film(
+	story: Res<crate::story::Story>,
+	parts: Query<Entity, With<BodyPart>>,
+	kids: Query<&Children>,
+	mut layers: Query<&mut RenderLayers>,
+	mut was: Local<(bool, usize)>
+) {
+	let now = (story.tackled, parts.iter().len());
+	if *was == now {
+		return;
+	}
+	*was = now;
+	let layer = if now.0 { shadow_layers() } else { RenderLayers::layer(BODY_LAYER) };
+	for e in &parts {
+		for e in std::iter::once(e).chain(kids.iter_descendants(e)) {
+			if let Ok(mut l) = layers.get_mut(e) {
+				*l = layer.clone();
+			}
+		}
+	}
+}
+
 fn pose(
 	time: Res<Time>,
+	story: Res<crate::story::Story>,
 	player: Res<Player>,
 	mut gait: ResMut<Gait>,
-	look: Res<Look>,
+	(look, hands, shot): (Res<Look>, Res<HandsUp>, Res<crate::blood::Shot>),
 	colliders: Option<Res<Colliders>>,
 	cam: Query<&Transform, (With<WorldCamera>, Without<BodyPart>)>,
 	mut parts: Query<(&BodyPart, &mut Transform)>
@@ -170,15 +202,64 @@ fn pose(
 		dims:      look.dims(),
 		ground:    &ground,
 		head_look: None,
-		off_hand:  None
+		off_hand:  None,
+		hands_up:  hands.0
 	};
-	for (part, t) in solve_with(cam, &p, &mut gait, dt, &rig) {
+	let all = if story.tackled {
+		dying(&crate::characters::clips::dying(story.ended), player.pos, player.yaw, &rig.dims)
+	} else {
+		solve_with(cam, &p, &mut gait, dt, &rig)
+	};
+	let all = match shot.0 {
+		Some((t, ..)) => fall_shot(all, t, player.pos, player.yaw, &rig.dims),
+		None => all
+	};
+	for (part, t) in all {
 		for (bp, mut tr) in parts.iter_mut() {
 			if bp.0 == part {
 				*tr = t;
 			}
 		}
 	}
+}
+
+/// Shot in the head, `t` ago: it snaps back, the legs go, and you're on your knees and tipping
+/// forward. (The acted death, without the while it spends standing and then kneeling there.)
+fn fall_shot(
+	was: Vec<(Part, Transform)>,
+	t: f32,
+	at: Vec3,
+	yaw: f32,
+	d: &Dims
+) -> Vec<(Part, Transform)> {
+	const BUCKLE: (f32, f32) = (1.55, 2.05);
+	let knees = (BUCKLE.1 - BUCKLE.0) / 0.95;
+	let clip = if t < knees { BUCKLE.0 + t * 0.95 } else { 3.36 + (t - knees) * 0.9 };
+	let mut p = crate::characters::clips::dying(clip);
+	let kick = (t / 0.04).min(1.0) * (-t / 0.2).exp();
+	p.head *= Quat::from_rotation_x(0.75 * kick);
+	p.torso *= Quat::from_rotation_x(0.16 * kick);
+	let to = dying(&p, at, yaw, d);
+	let k = (t / 0.26).clamp(0.0, 1.0);
+	let arms = (t / 0.42).clamp(0.0, 1.0);
+	was.into_iter()
+		.map(|(part, a)| {
+			let Some((_, b)) = to.iter().find(|(q, _)| *q == part) else { return (part, a) };
+			let k = match part {
+				// (It's on the ground already.)
+				Part::Torch => return (part, a),
+				Part::Head | Part::HeadRoot | Part::Neck => (t / 0.05).min(1.0),
+				Part::UpperArm(_) | Part::Forearm(_) | Part::Hand(_) | Part::HandRoot(_) => arms,
+				_ => k
+			};
+			let k = k * k * (3.0 - 2.0 * k);
+			(part, Transform {
+				translation: a.translation.lerp(b.translation, k),
+				rotation:    a.rotation.slerp(b.rotation, k),
+				scale:       a.scale.lerp(b.scale, k)
+			})
+		})
+		.collect()
 }
 
 /// The surface under a point: the highest box top there that a step could reach
@@ -217,7 +298,9 @@ pub(crate) struct Rig<'a> {
 	/// Where the head looks, if not where the camera does.
 	pub head_look: Option<Quat>,
 	/// Where the free hand goes (to steady the torch, say) instead of swinging.
-	pub off_hand:  Option<Vec3>
+	pub off_hand:  Option<Vec3>,
+	/// Both hands going up above the head, 0..1 (the torch is let go of).
+	pub hands_up:  f32
 }
 
 impl Default for Rig<'_> {
@@ -226,7 +309,8 @@ impl Default for Rig<'_> {
 			dims:      Dims::default(),
 			ground:    &|_| None,
 			head_look: None,
-			off_hand:  None
+			off_hand:  None,
+			hands_up:  0.0
 		}
 	}
 }
@@ -329,6 +413,169 @@ pub(crate) fn solve_with(
 		[ph, amp, air, sprint, crouch],
 		rig.off_hand
 	);
+	if rig.hands_up > 0.0 {
+		raise(&mut out, d, chest, feet, [fwd, right], rig.hands_up.min(1.0));
+	}
+	out
+}
+
+/// Both arms from wherever they are to straight up, palms out in front; the torch falls.
+fn raise(
+	out: &mut [(Part, Transform)],
+	d: &Dims,
+	chest: Vec3,
+	feet: Vec3,
+	[fwd, right]: [Vec3; 2],
+	k: f32
+) {
+	let up = Vec3::Y;
+	let was = |out: &[(Part, Transform)], p: Part| out.iter().find(|(q, _)| *q == p).map(|(_, t)| *t);
+	for (side, sgn) in [(false, -1.0f32), (true, 1.0)] {
+		let Some(hand) = was(out, Part::Hand(side)) else { continue };
+		let shoulder = chest + right * sgn * d.shoulder_half + up * (0.04 + 0.05 * k);
+		let top = shoulder + up * 0.5 * d.scale + right * sgn * 0.13 + fwd * 0.05;
+		// (Out in front on the way, not through the chest; the left a touch behind the right.)
+		let arc = (k * std::f32::consts::PI).sin();
+		let target = hand.translation.lerp(top, k) + fwd * 0.2 * arc + right * sgn * 0.12 * arc;
+		let bend = (-up * (1.0 - k) - fwd * 0.3 * (1.0 - k) + right * sgn * (0.4 + 0.6 * k)).normalize();
+		let (elbow, wrist) = two_bone(shoulder, target, d.upper_arm, d.forearm, bend);
+		// Fingers along the arm, palm to the front.
+		let y = -(wrist - elbow).normalize_or(up);
+		let x = -fwd * sgn;
+		let x = (x - y * x.dot(y)).normalize_or(right);
+		let open = Quat::from_mat3(&Mat3::from_cols(x, y, x.cross(y)));
+		let t = Transform::from_translation(hand.translation.lerp(wrist - y * 0.05, (k * 4.0).min(1.0)))
+			.with_rotation(hand.rotation.slerp(open, (k * 1.6).min(1.0)))
+			.with_scale(hand.scale);
+		for (p, o) in out.iter_mut() {
+			if *p == Part::UpperArm(side) {
+				*o = bone(shoulder, elbow, d.upper_arm_r);
+			} else if *p == Part::Forearm(side) {
+				*o = bone(elbow, wrist, d.forearm_r);
+			} else if *p == Part::Hand(side) || *p == Part::HandRoot(side) {
+				*o = t;
+			}
+		}
+	}
+	if let Some((_, t)) = out.iter_mut().find(|(p, _)| *p == Part::Torch) {
+		let f = (k * 3.0).min(1.0);
+		let floor = feet + right * 0.5 + fwd * 0.25;
+		t.translation = t.translation.lerp(floor, f).with_y(t.translation.y + (feet.y + 0.03 - t.translation.y) * f * f);
+		t.rotation = t.rotation.slerp(
+			Quat::from_rotation_arc(up, (fwd + right * 0.6).normalize()),
+			f
+		);
+	}
+}
+
+/// The front of a dying neck, -Z pointing out of it; and the chest under it.
+pub(crate) fn throat(
+	p: &crate::characters::clips::Dying,
+	at: Vec3,
+	yaw: f32,
+	d: &Dims
+) -> (Transform, Transform) {
+	let rot = Quat::from_rotation_y(yaw);
+	let k = (d.thigh + d.shin) / (THIGH + SHIN);
+	let pelvis = at + rot * Vec3::new(p.root.x * k, (p.root.y * k).max(0.14), p.root.z * k);
+	let torso = rot * p.torso;
+	let top = pelvis + torso * Vec3::Y * (d.torso_len - 0.06);
+	(
+		Transform::from_translation(top + torso * Vec3::new(0.0, 0.0, -d.neck_r - 0.01)).with_rotation(torso),
+		Transform::from_translation(top + torso * Vec3::new(0.0, -0.16, -0.116 * d.torso_xz.1)).with_rotation(torso)
+	)
+}
+
+/// Every part of somebody dying: feet at `at` when it began, facing `yaw`.
+pub(crate) fn dying(
+	p: &crate::characters::clips::Dying,
+	at: Vec3,
+	yaw: f32,
+	d: &Dims
+) -> Vec<(Part, Transform)> {
+	use std::f32::consts::FRAC_PI_2;
+	let rot = Quat::from_rotation_y(yaw);
+	let mut out = Vec::with_capacity(26);
+	let k = (d.thigh + d.shin) / (THIGH + SHIN);
+	let pelvis = at + rot * Vec3::new(p.root.x * k, (p.root.y * k).max(0.14), p.root.z * k);
+	let torso = rot * p.torso;
+	let neck_top = pelvis + torso * Vec3::Y * (d.torso_len - 0.06);
+	let chest = neck_top - torso * Vec3::Y * 0.1;
+	let head_rot = rot * p.head;
+	let head_t = Transform::from_translation(neck_top + head_rot * Vec3::new(0.0, 0.09 * d.neck, -0.01))
+		.with_rotation(head_rot)
+		.with_scale(d.head);
+	out.push((Part::Head, head_t));
+	out.push((Part::HeadRoot, head_t));
+	out.push((
+		Part::Hood,
+		Transform::from_translation(neck_top + torso * Vec3::new(0.0, -0.02, 0.1))
+			.with_rotation(torso)
+			.with_scale(Vec3::new(1.15, 0.65, 0.8) * d.head.x / 0.85)
+	));
+	out.push((Part::Neck, bone(neck_top, chest + torso * Vec3::Y * 0.08, d.neck_r)));
+	let mid = (chest + pelvis + torso * Vec3::Y * 0.12) * 0.5;
+	out.push((
+		Part::Torso,
+		Transform::from_translation(mid).with_rotation(torso).with_scale(Vec3::new(
+			d.torso_xz.0,
+			((chest - pelvis).length() - 0.12).max(0.2) / 0.5 + 0.2,
+			0.62 * d.torso_xz.1
+		))
+	));
+	out.push((
+		Part::ChestRoot,
+		Transform::from_translation(mid)
+			.with_rotation(torso)
+			.with_scale(Vec3::new(d.torso_xz.0, 1.0, 0.62 * d.torso_xz.1))
+	));
+	out.push((
+		Part::Pelvis,
+		Transform::from_translation(pelvis)
+			.with_rotation(torso * Quat::from_rotation_z(FRAC_PI_2))
+			.with_scale(Vec3::new(1.0, d.pelvis_x, 0.7 * d.torso_xz.1))
+	));
+	// Nothing goes through the floor, whatever their build.
+	let floor = |p: Vec3, r: f32| Vec3::new(p.x, p.y.max(at.y + r), p.z);
+	for (i, side) in [false, true].into_iter().enumerate() {
+		let sx = if side { 1.0 } else { -1.0 };
+		let hip = pelvis + torso * Vec3::new(sx * d.hip_half, 0.0, 0.0);
+		let knee = floor(hip + rot * p.thigh[i] * d.thigh, d.shin_r);
+		let ankle = floor(knee + rot * p.shin[i] * d.shin, 0.05);
+		out.push((Part::Thigh(side), bone(hip, knee, d.thigh_r)));
+		out.push((Part::Shin(side), bone(knee, ankle, d.shin_r)));
+		let foot = rot * p.foot[i];
+		let at_foot = floor(ankle + foot * Vec3::new(0.0, -0.03, -0.07 * d.foot), 0.04);
+		out.push((
+			Part::Foot(side),
+			Transform::from_translation(at_foot)
+				.with_rotation(foot * Quat::from_rotation_x(-FRAC_PI_2))
+				.with_scale(Vec3::new(1.05, 1.0, 0.85) * d.foot)
+		));
+		out.push((
+			Part::FootRoot(side),
+			Transform::from_translation(at_foot)
+				.with_rotation(foot)
+				.with_scale(Vec3::splat(d.foot))
+		));
+		let shoulder = chest + torso * Vec3::new(sx * d.shoulder_half, 0.04, 0.0);
+		let elbow = floor(shoulder + rot * p.upper[i] * d.upper_arm, d.upper_arm_r);
+		let wrist = floor(elbow + rot * p.fore[i] * d.forearm, d.forearm_r);
+		out.push((Part::UpperArm(side), bone(shoulder, elbow, d.upper_arm_r)));
+		out.push((Part::Forearm(side), bone(elbow, wrist, d.forearm_r)));
+		let along = (wrist - elbow).normalize_or(Vec3::NEG_Y);
+		let hand = Transform::from_translation(wrist + along * 0.05)
+			.with_rotation(Quat::from_rotation_arc(Vec3::NEG_Y, along) * rot)
+			.with_scale(Vec3::splat(d.hand));
+		out.push((Part::Hand(side), hand));
+		out.push((Part::HandRoot(side), hand));
+	}
+	// The torch, dropped beside them.
+	out.push((
+		Part::Torch,
+		Transform::from_translation(at + rot * Vec3::new(0.55, 0.03, 0.1))
+			.with_rotation(rot * Quat::from_rotation_z(FRAC_PI_2) * Quat::from_rotation_x(0.5))
+	));
 	out
 }
 

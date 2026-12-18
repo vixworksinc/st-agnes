@@ -1,6 +1,7 @@
 pub mod archives;
 pub mod backrooms;
 pub mod bhop;
+pub mod blood;
 pub mod body;
 pub mod characters;
 pub mod customize;
@@ -18,7 +19,9 @@ pub mod player;
 pub mod power;
 pub mod pushable;
 pub mod security;
+pub mod severed;
 pub mod slender;
+pub mod smile;
 pub mod story;
 pub mod struggle;
 pub mod viewmodel;

@@ -156,16 +156,10 @@ pub(super) fn count_active(
 	// Flecks fall in a 7 m box around the player, at most.
 	let area = room.map_or(0.0, |a| ((a.max.x - a.min.x).min(7.0)) * ((a.max.z - a.min.z).min(7.0)));
 	active.fleck = params::density_count(area, Kind::Fleck.per_m2(), pool(Kind::Fleck));
-	active.rain = if room.is_none() {
-		params::density_count(16.0 * 16.0, Kind::Rain.per_m2(), pool(Kind::Rain))
-	} else {
-		0
-	};
-	active.firefly = if room.is_none() {
-		params::density_count(24.0 * 24.0, Kind::Firefly.per_m2(), pool(Kind::Firefly))
-	} else {
-		0
-	};
+	// (The real rain's `render::storm`.)
+	active.rain = 0;
+	// (Nothing flies in this weather.)
+	active.firefly = 0;
 }
 
 fn respawn(

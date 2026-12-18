@@ -332,7 +332,7 @@ fn flow(
 					pitch: player.pitch
 				});
 				// The guard stays where he is, doing nothing, while you are away.
-				if let Ok(mut g) = guards.single_mut() {
+				for mut g in &mut guards {
 					party.guard_held = Some(g.held);
 					g.held = true;
 				}
@@ -390,8 +390,10 @@ fn flow(
 					player.pitch = s.pitch;
 					player.vel = Vec3::ZERO;
 				}
-				if let (Some(held), Ok(mut g)) = (party.guard_held.take(), guards.single_mut()) {
-					g.held = held;
+				if let Some(held) = party.guard_held.take() {
+					for mut g in &mut guards {
+						g.held = held;
+					}
 				}
 				for mut v in &mut stage {
 					*v = Visibility::Hidden;
@@ -1156,7 +1158,8 @@ fn dancers_joints(
 				Quat::from_rotation_z(side * p.arm_raise[i]) * Quat::from_rotation_x(p.arm_swing[i]) * j.rest
 			}
 			JointKind::Elbow => Quat::from_rotation_x(p.elbow[i]) * j.rest,
-			JointKind::Held => Quat::from_rotation_z(side * p.arm_raise[1].abs()) * j.rest
+			JointKind::Held | JointKind::Grip => Quat::from_rotation_z(side * p.arm_raise[1].abs()) * j.rest,
+			JointKind::Pelvis | JointKind::Spine | JointKind::Neck | JointKind::Head | JointKind::Ankle => j.rest
 		};
 	}
 	let base = siren_pose(&frame(0.0), 0.0, 0.0, 0.0, t);

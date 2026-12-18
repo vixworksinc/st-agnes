@@ -538,6 +538,17 @@ fn marker_light(kind: Kind) -> (Color, f32) {
 	}
 }
 
+/// The modelled rooms have doors of their own for two of the ways on: the one out gets its
+/// green light, the one down needs nothing.
+pub fn markers(
+	commands: &mut Commands,
+	meshes: &mut Assets<Mesh>,
+	lv: &Level,
+	looks: &Looks
+) {
+	portals(commands, meshes, lv, looks);
+}
+
 /// Build every transition of a level at its marked point.
 fn portals(
 	commands: &mut Commands,
@@ -547,8 +558,13 @@ fn portals(
 ) {
 	let ceil = lv.ceil();
 	for k in levels::links(lv.id) {
+		// (Under the school there's only the one way on: up.)
+		if lv.plan.is_some() && crate::world::school() && k.slot != 1 {
+			continue;
+		}
 		let mid = lv.point_pos(k.slot);
 		match k.kind {
+			_ if lv.plan.is_some() && k.slot == 2 => {}
 			Kind::Exit => {
 				bx(
 					commands,

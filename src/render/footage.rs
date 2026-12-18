@@ -32,7 +32,7 @@ impl Plugin for FootagePlugin {
 			.add_systems(Startup, setup)
 			.add_systems(
 				Update,
-				(drive_vhs, osd, end_screen).run_if(resource_equals(MapChoice::Abandoned))
+				(drive_vhs, osd, end_screen).run_if(crate::world::haunted)
 			)
 			.add_systems(
 				Update,
@@ -47,10 +47,13 @@ impl Plugin for FootagePlugin {
 				tackle_cam
 					.in_set(TackleCam)
 					.before(TransformSystem::TransformPropagate)
-					.run_if(resource_equals(MapChoice::Abandoned))
+					.run_if(crate::world::haunted)
 			);
 	}
 }
+
+/// Seconds from losing the struggle to the end card: long enough to see it all.
+pub const CARD: f32 = 5.4;
 
 /// Interference: bumps up on a hit, dies away.
 #[derive(Resource, Default)]
@@ -80,7 +83,7 @@ fn setup(
 	mut commands: Commands,
 	map: Res<MapChoice>
 ) {
-	if *map != MapChoice::Abandoned {
+	if !map.haunted() {
 		return;
 	}
 	spawn_viewfinder(&mut commands);
@@ -310,7 +313,7 @@ fn drive_vhs(
 	};
 	// The tape ending: static fills the screen as the end card comes up.
 	let ending = if story.outcome != Outcome::Playing {
-		let start = if story.tackled { 1.45 } else { 0.1 };
+		let start = if story.tackled { CARD - 0.15 } else { 0.1 };
 		let e = story.ended - start;
 		if (0.0..0.5).contains(&e) {
 			1.0 - e / 0.5
@@ -382,21 +385,67 @@ fn osd(
 	}
 }
 
-/// Tackled: the camera goes flying and lands on its side on the floor, the guard
-/// standing over it.
-#[allow(clippy::type_complexity)]
+/// The little light your dropped phone gives off.
+#[derive(Component)]
+struct Fallen;
+
+/// Where the phone lands: off to the side of the two of them, as far back as the room
+/// allows (at most a few metres), and what it's left pointing at.
+fn landing(
+	victim: Vec3,
+	guard: Vec3,
+	boxes: &[crate::world::Aabb]
+) -> Transform {
+	let to = Vec3::new(guard.x - victim.x, 0.0, guard.z - victim.z).normalize_or(Vec3::X);
+	let scene = victim + to * 0.45;
+	let from = scene + Vec3::Y * 0.5;
+	const FAR: f32 = 2.9;
+	let (mut best, mut score) = ((to.cross(Vec3::Y), 1.0), f32::MIN);
+	for i in 0..24 {
+		let a = i as f32 / 24.0 * std::f32::consts::TAU;
+		let dir = Quat::from_rotation_y(a) * to;
+		let clear = boxes
+			.iter()
+			.filter_map(|b| b.ray(from, dir))
+			.fold(FAR + 0.25, f32::min)
+			- 0.25;
+		// From the side is best; a little behind you, so he's facing it, is nearly as good.
+		let s = clear - dir.dot(to).abs() * 1.3 - dir.dot(to).max(0.0) * 0.5;
+		if s > score {
+			(best, score) = ((dir, clear.max(0.5)), s);
+		}
+	}
+	let (dir, d) = best;
+	// In a tight spot it ends up propped higher, or it would see only legs.
+	let up = 0.34 + (FAR - d) * 0.3;
+	let at = scene + dir * d + Vec3::Y * up;
+	let mut t = Transform::from_translation(at).looking_at(scene + Vec3::Y * 0.92, Vec3::Y);
+	t.rotate_local_z(0.16);
+	t
+}
+
+/// He's beaten you: the phone is knocked out of your hand, lands on the floor and goes
+/// on filming him and you.
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn tackle_cam(
+	mut commands: Commands,
 	time: Res<Time>,
 	story: Res<Story>,
 	player: Res<Player>,
+	cols: Res<crate::world::Colliders>,
 	mut glitch: ResMut<Glitch>,
 	guards: Query<&crate::guard::Guard>,
 	mut cam: Query<&mut Transform, With<WorldCamera>>,
 	mut vm: Query<&mut Visibility, With<crate::viewmodel::ViewmodelRoot>>,
-	mut state: Local<Option<(Transform, f32, bool)>>
+	lamp: Query<Entity, With<Fallen>>,
+	mut state: Local<Option<(Transform, Transform, f32, bool)>>
 ) {
 	if !story.tackled {
-		*state = None;
+		if state.take().is_some() {
+			for e in &lamp {
+				commands.entity(e).despawn();
+			}
+		}
 		for mut v in &mut vm {
 			if *v == Visibility::Hidden {
 				*v = Visibility::Inherited;
@@ -405,31 +454,37 @@ fn tackle_cam(
 		return;
 	}
 	let Ok(mut t) = cam.single_mut() else { return };
-	let Ok(g) = guards.single() else { return };
-	let (start, ref mut el, ref mut landed) = *state.get_or_insert((*t, 0.0, false));
+	let Some(g) = crate::guard::yours(guards.iter(), player.pos) else { return };
+	if state.is_none() {
+		let end = landing(player.pos, g.pos, &cols.0);
+		commands.spawn((
+			Fallen,
+			PointLight {
+				color: Color::srgb(0.85, 0.92, 1.0),
+				intensity: 230_000.0,
+				range: 9.0,
+				radius: 0.05,
+				shadows_enabled: true,
+				..default()
+			},
+			Transform::from_translation(end.translation + Vec3::Y * 0.45)
+		));
+		*state = Some((*t, end, 0.0, false));
+	}
+	let Some((start, end, el, landed)) = state.as_mut() else { return };
 	*el += time.delta_secs();
 	let e = *el;
-	// The flashlight goes too.
 	// (Only the hands and torch: the UI draws through the viewmodel camera.)
 	for mut v in &mut vm {
 		*v = Visibility::Hidden;
 	}
-	let from_guard = Vec3::new(player.pos.x - g.pos.x, 0.0, player.pos.z - g.pos.z).normalize_or(Vec3::X);
-	let rest = player.pos + from_guard * 0.5 + Vec3::Y * 0.11;
-	let look_at = g.pos + Vec3::Y * 1.45;
-	let side = from_guard.cross(Vec3::Y);
-	let end_rot = Transform::from_translation(rest)
-		.looking_at(look_at + side * 0.6, Vec3::Y)
-		.rotation
-		* Quat::from_rotation_z(1.32);
-
-	const FALL: f32 = 0.5;
+	const FALL: f32 = 0.42;
 	let k = (e / FALL).clamp(0.0, 1.0);
-	let drop = k * k;
-	let mut pos = start.translation.lerp(rest, drop);
-	// Tumbling on the way down.
-	let tumble = Quat::from_rotation_x(-(k * 3.0).sin() * 0.9) * Quat::from_rotation_z(k * 2.2);
-	let mut rot = start.rotation.slerp(end_rot, (k * 1.2).min(1.0)) * Quat::IDENTITY.slerp(tumble, (1.0 - k) * k * 2.0);
+	// Thrown out flat and dropping faster and faster, tumbling.
+	let mut pos = start.translation.lerp(end.translation, k);
+	pos.y = start.translation.y + (end.translation.y - start.translation.y) * k * k;
+	let spin = Quat::from_rotation_x(-(k * 3.0).sin() * 0.9) * Quat::from_rotation_z(k * 2.2);
+	let mut rot = start.rotation.slerp(end.rotation, (k * 1.2).min(1.0)) * Quat::IDENTITY.slerp(spin, (1.0 - k) * k * 2.0);
 	if e >= FALL {
 		if !*landed {
 			*landed = true;
@@ -438,7 +493,7 @@ fn tackle_cam(
 		// Bounce and settle.
 		let b = e - FALL;
 		pos.y += (b * 18.0).sin().abs() * 0.05 * (-b * 7.0).exp();
-		rot = end_rot * Quat::from_rotation_x((b * 23.0).sin() * 0.04 * (-b * 5.0).exp());
+		rot = end.rotation * Quat::from_rotation_x((b * 23.0).sin() * 0.04 * (-b * 5.0).exp());
 	}
 	t.translation = pos;
 	t.rotation = rot;
@@ -450,6 +505,7 @@ fn end_screen(
 	time: Res<Time>,
 	story: Res<Story>,
 	archives: Res<crate::archives::Archives>,
+	pages: Res<crate::slender::Slender>,
 	mut root: Query<(&mut Visibility, &mut BackgroundColor), With<EndRoot>>,
 	mut titles: Query<(&EndTitle, &mut Text, &mut TextColor, &mut Node), Without<EndLine>>,
 	mut lines: Query<(&EndLine, &mut Text, &mut TextColor), Without<EndTitle>>
@@ -459,7 +515,7 @@ fn end_screen(
 		*v = Visibility::Hidden;
 		return;
 	}
-	let start = if story.tackled { 1.6 } else { 0.25 };
+	let start = if story.tackled { CARD } else { 0.25 };
 	let e = story.ended - start;
 	if e < 0.0 {
 		*v = Visibility::Hidden;
@@ -468,17 +524,23 @@ fn end_screen(
 	*v = Visibility::Inherited;
 	bg.0 = Color::srgba(0.0, 0.0, 0.0, (e * 2.0).min(0.9));
 
-	let (done, total) = (archives.photographed(), archives.total());
+	let school = crate::world::school();
+	let (done, total) = if school {
+		(pages.count(), crate::slender::PAGES)
+	} else {
+		(archives.photographed(), archives.total())
+	};
 	let caught = matches!(story.outcome, Outcome::Caught(_));
 	let why = match &story.outcome {
         Outcome::Caught(w) => w.clone(),
-        _ if story.dawn => "The police chased you into the trees and the ground gave way. You came up out of the dark, with every file on your phone, into the morning.".into(),
+        _ if story.fell && crate::world::school() => "There was a body under one of the pages, and its blood was all over you. You put your hands up. One of them fired anyway. Nobody went in to look for the tall man.".into(),
+        _ if story.arrested => "You put your hands up. One of them fired anyway. The phone went into an evidence bag, and the bag went missing.".into(),
         _ if story.fell => "You fell seven floors down the lift shaft with every file on your phone. The police found you crawling out of it.".into(),
         _ if story.ambush.is_some() => "You didn't stop running until the building was gone behind the trees. He stopped at the treeline.".into(),
         _ => "You walked out with every file on your phone. Nobody saw a thing.".into(),
     };
 	let title = if story.arrested {
-		"ARRESTED"
+		"DECEASED"
 	} else if caught {
 		"SIGNAL LOST"
 	} else {
@@ -494,7 +556,8 @@ fn end_screen(
 	let bar: String = (0..total).map(|i| if i < done { '#' } else { '.' }).collect();
 	let mins = (story.run_time / 60.0) as u32;
 	let secs = story.run_time as u32 % 60;
-	let stats = format!("FILES  [{bar}]  {done}/{total}      TIME  {mins}:{secs:02}");
+	let what = if school { "PAGES" } else { "FILES" };
+	let stats = format!("{what}  [{bar}]  {done}/{total}      TIME  {mins}:{secs:02}");
 	let hint = "<< PRESS R TO REWIND";
 
 	// Typewriter: characters revealed over time.
@@ -605,7 +668,9 @@ fn update_lines(
 }
 
 /// `--tackle-test`: stand in a ward, have the guard take you down, screenshot
-/// the fall and the end card into `shots/tackle_N.png`, then quit.
+/// the fall and the end card into `shots/tackle_N.png`, then quit. Before that, he is
+/// thrown off once and shakes it off in front of you (`shots/stun_N.png`).
+#[allow(clippy::too_many_arguments)]
 fn tackle_test(
 	mut commands: Commands,
 	time: Res<Time>,
@@ -613,11 +678,24 @@ fn tackle_test(
 	mut story: ResMut<Story>,
 	mut guards: Query<&mut crate::guard::Guard>,
 	mut taken: Local<usize>,
+	mut controls: ResMut<crate::Controls>,
+	mut lamp: Query<&mut PointLight>,
 	mut frames: Local<u32>,
 	mut since: Local<f32>,
 	mut exit: EventWriter<AppExit>
 ) {
 	*frames += 1;
+	controls.locked = true;
+	if *frames == 1 {
+		commands.spawn((
+			PointLight {
+				intensity: 90_000.0,
+				range: 8.0,
+				..default()
+			},
+			Transform::from_xyz(-30.3, 4.95 + 2.1, 4.2)
+		));
+	}
 	if *frames < 300 {
 		story.intro_done = true;
 		story.intro_t = 10.0;
@@ -626,15 +704,44 @@ fn tackle_test(
 		return;
 	}
 	*since += time.delta_secs();
-	let t = *since;
+	let t = *since - 5.0;
+	if t < 0.0 {
+		let s = *since;
+		player.yaw = std::f32::consts::FRAC_PI_2;
+		player.pitch = -0.1;
+		player.pos = Vec3::new(-28.4, 4.95, 5.0);
+		if let Ok(mut g) = guards.single_mut() {
+			g.pos = Vec3::new(-30.5, 4.95, 5.0);
+			g.yaw = -std::f32::consts::FRAC_PI_2;
+			g.blind = true;
+			if s < 0.5 {
+				g.stun = 4.0;
+			}
+		}
+		let n = *frames as usize;
+		if s > 0.5 && (s * 2.0).floor() != ((s - time.delta_secs()) * 2.0).floor() {
+			commands
+				.spawn(bevy::render::view::screenshot::Screenshot::primary_window())
+				.observe(bevy::render::view::screenshot::save_to_disk(format!("shots/stun_{}.png", (s * 2.0) as usize)));
+			info!("tackle-test: dazed, frame {n}");
+		}
+		return;
+	}
 	if story.outcome == Outcome::Playing {
+		player.pos = Vec3::new(-30.0, 4.95, 5.0);
+		// (From here on, only the light the game gives it.)
+		for mut l in &mut lamp {
+			if l.range == 8.0 {
+				l.intensity = 0.0;
+			}
+		}
 		if let Ok(mut g) = guards.single_mut() {
 			g.pos = player.pos + Vec3::new(-1.0, 0.0, 0.0);
 		}
 		story.outcome = Outcome::Caught("He came out of the dark and put you on the floor.".into());
 		story.tackled = true;
 	}
-	let marks = [0.15, 0.4, 0.75, 1.1, 1.4, 4.5];
+	let marks = [0.25, 0.7, 1.0, 1.3, 1.7, 2.1, 2.6, 3.1, 3.6, 3.8, 4.2, 5.2, 6.6];
 	if *taken < marks.len() && t > marks[*taken] {
 		std::fs::create_dir_all("shots").ok();
 		commands
@@ -645,7 +752,7 @@ fn tackle_test(
 			)));
 		*taken += 1;
 	}
-	if t > 5.5 {
+	if t > 7.4 {
 		exit.write(AppExit::Success);
 	}
 }

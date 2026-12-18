@@ -187,8 +187,14 @@ fn the_shell_is_what_the_rust_code_built() {
 			})
 		})
 	};
-	let got_boxes: Vec<_> = boxes(&got).into_iter().filter(|b| !in_a_vent(b)).collect();
-	if let Err(e) = same_volume(&got_boxes, &boxes(want)) {
+	let mut got_boxes: Vec<_> = boxes(&got).into_iter().filter(|b| !in_a_vent(b)).collect();
+	let mut want_boxes = boxes(want);
+	// The stairs go up through the roof now (`severed`): the top of their well isn't compared.
+	let top = FLOORS as f32 * LEVEL;
+	let well = (Vec3::new(-18.5, top - LEVEL - 0.01, -8.3), Vec3::new(-12.3, top + 0.01, -1.2));
+	got_boxes.push(well);
+	want_boxes.push(well);
+	if let Err(e) = same_volume(&got_boxes, &want_boxes) {
 		panic!("solid space differs from the original: {e}");
 	}
 	// Rods (the handrails) one by one.
@@ -203,6 +209,15 @@ fn the_shell_is_what_the_rust_code_built() {
 					.and_then(|t| t.split_whitespace().nth(2))
 					.and_then(|z| z.trim_end_matches(')').parse::<f32>().ok());
 				!z.is_some_and(|z| (z.abs() - 1.09).abs() < 0.005)
+			})
+			// The flight above the top floor, up through the roof (see `well` above).
+			.filter(|l| {
+				let y = l
+					.split("t=(")
+					.nth(1)
+					.and_then(|t| t.split_whitespace().nth(1))
+					.and_then(|y| y.parse::<f32>().ok());
+				!y.is_some_and(|y| y > (FLOORS - 1) as f32 * LEVEL + 0.3)
 			})
 			.collect::<Vec<_>>()
 			.join("\n")

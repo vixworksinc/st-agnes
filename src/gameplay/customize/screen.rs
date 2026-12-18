@@ -252,7 +252,8 @@ fn preview(
 		ground: &|_| Some(0.0),
 		head_look: Some(super::ik::look_rotation(yaw, pitch)),
 		// Both hands on the torch, the way you hold it filming.
-		off_hand: Some(torch.transform_point(Vec3::new(-0.02, -0.22, -0.36)))
+		off_hand: Some(torch.transform_point(Vec3::new(-0.02, -0.22, -0.36))),
+		hands_up: 0.0
 	};
 	let p = PoseIn {
 		pos: Vec3::ZERO,

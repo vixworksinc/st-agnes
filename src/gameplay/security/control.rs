@@ -6,7 +6,6 @@ use super::*;
 #[allow(clippy::too_many_arguments)]
 pub(super) fn control(
 	mut commands: Commands,
-	time: Res<Time>,
 	player: Res<Player>,
 	mut events: EventReader<StoryAction>,
 	sec: Option<ResMut<Security>>,
@@ -27,8 +26,9 @@ pub(super) fn control(
 			c.tripped = 0.0;
 		}
 		let dead = sec.dead.clone();
-		for e in sec.screens.clone() {
-			commands.entity(e).insert(MeshMaterial3d(dead.clone()));
+		for s in &sec.screens {
+			commands.entity(s.glass).insert(MeshMaterial3d(dead.clone()));
+			commands.entity(s.over).insert(Visibility::Hidden);
 		}
 		if let Some(p) = sec.panel.take() {
 			commands.entity(p).remove::<Interactable>();
@@ -56,13 +56,6 @@ pub(super) fn control(
 			subs.say("If I kill the feeds from that panel, they're blind.", 3.0);
 		}
 	}
-	// A live picture flickers.
-	if sec.powered {
-		if let Some(m) = mats.get_mut(&sec.feed) {
-			let k = 0.9 + ((time.elapsed_secs() * 37.0).sin() * 0.5 + 0.5) * 0.15;
-			m.emissive = LinearRgba::rgb(9.0, 11.0, 9.0) * k;
-		}
-	}
 }
 
 /// In and out of the vents.
@@ -88,8 +81,8 @@ pub(super) fn vents(
 		let Some(v) = vents.0.get(*i) else { continue };
 		// He saw you go in if he's got eyes on you right now and isn't far off.
 		let seen = guards
-			.single()
-			.is_ok_and(|g| g.sees && g.pos.distance(player.pos) < 16.0);
+			.iter()
+			.any(|g| g.sees && g.pos.distance(player.pos) < 16.0);
 		player.hide = Some(Hide {
 			vent: *i,
 			eye: v.eye,

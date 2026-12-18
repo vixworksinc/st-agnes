@@ -26,6 +26,7 @@ use crate::{
 
 mod cameras;
 mod control;
+mod screens;
 mod spawn;
 
 use cameras::cameras;
@@ -43,6 +44,7 @@ impl Plugin for SecurityPlugin {
 			Update,
 			(
 				spawn,
+				screens::film.after(cameras),
 				(cameras, control, vents.after(crate::interact::interact)).run_if(resource_exists::<Security>)
 			)
 				.run_if(resource_equals(MapChoice::Abandoned))
@@ -79,8 +81,7 @@ pub struct Cam {
 pub struct Security {
 	pub cams:    Vec<Cam>,
 	pub powered: bool,
-	screens:     Vec<Entity>,
-	feed:        Handle<StandardMaterial>,
+	screens:     Vec<screens::Screen>,
 	dead:        Handle<StandardMaterial>,
 	panel:       Option<Entity>,
 	buttons:     Handle<StandardMaterial>,

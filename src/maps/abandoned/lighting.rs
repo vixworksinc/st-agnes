@@ -19,11 +19,8 @@ fn sun_dir() -> Vec3 {
 	-crate::sky::sun_towards()
 }
 
-/// Moonlight and the fake bounce lights.
-pub(super) fn light(mut b: &mut Builder) {
-	let windows = WINDOWS;
-	let sill = SILL;
-	let head = HEAD;
+/// Moonlight.
+pub(super) fn moon(b: &mut Builder) {
 	let sun = sun_dir();
 
 	// ========================================================================
@@ -54,6 +51,15 @@ pub(super) fn light(mut b: &mut Builder) {
 		}
 		.build()
 	));
+}
+
+/// Moonlight and the fake bounce lights.
+pub(super) fn light(mut b: &mut Builder) {
+	let windows = WINDOWS;
+	let sill = SILL;
+	let head = HEAD;
+	let sun = sun_dir();
+	moon(b);
 	// Fake bounce: warm light just above each sunlit patch, cool skylight inside each opening.
 	let bounce = |b: &mut Builder, p: Vec3, color: Color, intensity: f32, range: f32| {
 		// Night: moonlight bounce is a whisper of what sunlight was, and blue.

@@ -12,7 +12,8 @@
 //! * `music` and `sfx`: the synthesised elevator music and the chime, door and motor sounds.
 //! * `test`: `--lift-test`.
 //!
-//! The car is local to each machine (in co-op a teammate's rides are not shown to you).
+//! * `shared`: co-op: one lift for everyone, run by the host.
+//! * `ride_test`: `--ride-test`: two copies in one car.
 
 use std::sync::{Arc, Mutex};
 
@@ -36,7 +37,9 @@ pub mod build;
 pub mod geom;
 pub mod logic;
 pub mod music;
+mod ride_test;
 pub mod sfx;
+pub mod shared;
 mod stuck;
 mod test;
 
@@ -117,6 +120,11 @@ pub struct LiftState {
 	parked:     bool,
 	/// You were in the car when it set off: you go with it until it stops.
 	riding:     bool,
+	/// How the car carries you right now, for the others' screens.
+	pub rides:  Rides,
+	/// Seconds to the next message to the guests, and the phase they were last told.
+	tell_in:    f32,
+	told:       Option<logic::Phase>,
 	/// Stuck between floors (stuck.rs): the ride waits.
 	pub stuck:  bool,
 	/// The working car's roof hatch is open.
@@ -131,11 +139,14 @@ impl LiftState {
 			built:      None,
 			shown:      0,
 			selected:   0,
-			last_y:     0.0,
+			last_y:     floor_y(LOWEST + 1),
 			slot:       Arc::new(Mutex::new(None)),
 			tune_ready: false,
 			parked:     false,
 			riding:     false,
+			rides:      Rides::No,
+			tell_in:    0.0,
+			told:       None,
 			stuck:      false,
 			hatch_open: false
 		}
@@ -145,6 +156,30 @@ impl LiftState {
 impl Default for LiftState {
 	fn default() -> Self {
 		Self::new()
+	}
+}
+
+/// Whether the car has someone, and where.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Rides {
+	#[default]
+	No,
+	Inside,
+	Roof
+}
+
+impl LiftState {
+	/// Where the feet of someone carried by the car are, on this machine's car.
+	pub fn feet(
+		&self,
+		r: Rides
+	) -> Option<f32> {
+		let y = self.car.pos * LEVEL + 0.081;
+		match r {
+			Rides::No => None,
+			Rides::Inside => Some(y),
+			Rides::Roof => Some(y + CAB_TOP)
+		}
 	}
 }
 
@@ -160,7 +195,7 @@ pub fn testing() -> bool {
 
 /// The mains is live: the generator runs (always, in the test).
 pub fn powered(power: &PowerState) -> bool {
-	testing() || stuck::testing() || (power.total() > 0 && power.count() * 2 >= power.total())
+	testing() || ride_test::testing() || stuck::testing() || (power.total() > 0 && power.count() * 2 >= power.total())
 }
 
 pub struct LiftPlugin;
@@ -188,6 +223,9 @@ impl Plugin for LiftPlugin {
 			);
 		if testing() {
 			app.add_systems(Update, test::run.before(drive));
+		}
+		if ride_test::testing() {
+			app.add_systems(Update, ride_test::run.before(drive));
 		}
 		stuck::add(app);
 	}
@@ -295,6 +333,7 @@ fn drive(
 	mut player: ResMut<Player>,
 	story: Res<Story>,
 	power: Res<PowerState>,
+	net: Res<crate::net::Net>,
 	sounds: Option<Res<LiftSounds>>,
 	settings: Res<Settings>,
 	mut subs: ResMut<Subtitles>,
@@ -315,7 +354,8 @@ fn drive(
 	}
 	let powered = powered(&power);
 	// The ending takes the shaft: the car goes up out of the way, doors shut.
-	if story.fall.is_some() || story.outcome != Outcome::Playing {
+	// (Dead in a co-op game is not the end of it: the others still need the lift.)
+	if story.fall.is_some() || (story.outcome != Outcome::Playing && !crate::net::others()) {
 		if !state.parked {
 			state.parked = true;
 			state.car.park(FLOORS - 1, 0.0);
@@ -329,8 +369,12 @@ fn drive(
 	let vol = settings.master * settings.effects;
 	let car_y = state.car.pos * LEVEL;
 	let mut ev: Vec<Event> = Vec::new();
+	let guest = crate::net::is_client();
 	for code in presses.iter().copied() {
 		if code == HATCH_CODE {
+			if guest && !state.hatch_open {
+				shared::press(code);
+			}
 			hatch_press(state, &mut player, &mut subs);
 			continue;
 		}
@@ -338,28 +382,63 @@ fn drive(
 			ev.push(Event::Dead);
 			continue;
 		}
-		let e = match code {
-			8 => state.car.open_button(powered),
-			9 => state.car.close_button(),
-			f if (f as usize) < LOWEST => Vec::new(),
-			f => state.car.press(f as usize, powered)
+		let e = if guest {
+			shared::press(code);
+			Vec::new()
+		} else {
+			button(&mut state.car, code, powered)
 		};
 		if let Some(s) = &sounds {
 			play(&mut commands, s.click.clone(), 0.7 * vol, ear + Vec3::Y * 0.1, ear, 3.0);
 		}
 		ev.extend(e);
 	}
-	let inside = in_cab(player.pos, car_y);
-	let y0 = floor_y(state.car.at);
-	let blocked = !state.car.moving() && (in_doorway(player.pos, y0) || (inside && in_doorway(player.pos, car_y)));
-	ev.extend(state.car.step(
-		if state.stuck { 0.0 } else { time.delta_secs().min(0.1) },
-		Input {
-			powered,
-			inside,
-			blocked
+	// What the guests pressed (nothing arrives but on the host).
+	for code in shared::take_presses() {
+		if code == HATCH_CODE {
+			state.hatch_open = true;
+		} else if powered {
+			ev.extend(button(&mut state.car, code, powered));
 		}
-	));
+	}
+	let dt = if state.stuck { 0.0 } else { time.delta_secs().min(0.1) };
+	if guest {
+		state.car.glide(dt);
+		if let Some(n) = shared::take_news() {
+			ev.extend(state.car.follow(&n.snap));
+			state.stuck = n.stuck;
+			state.hatch_open |= n.hatch;
+		}
+	} else {
+		// Everyone on their feet counts: the doors wait for whoever is in the doorway.
+		let y0 = floor_y(state.car.at);
+		let everyone: Vec<Vec3> = net
+			.remotes
+			.iter()
+			.filter(|r| !r.st.caught && !r.st.escaped)
+			.map(|r| r.st.pos)
+			.chain((story.outcome == Outcome::Playing).then_some(player.pos))
+			.collect();
+		let inside = everyone.iter().any(|p| in_cab(*p, car_y));
+		let blocked = !state.car.moving() && everyone.iter().any(|p| in_doorway(*p, y0));
+		ev.extend(state.car.step(
+			dt,
+			Input {
+				powered,
+				inside,
+				blocked
+			}
+		));
+		state.tell_in -= time.delta_secs();
+		if crate::net::is_host()
+			&& crate::net::others()
+			&& (state.tell_in <= 0.0 || state.told != Some(state.car.phase))
+		{
+			state.tell_in = if state.car.phase == logic::Phase::Idle { 0.5 } else { 0.05 };
+			state.told = Some(state.car.phase);
+			shared::tell(&state.car, state.stuck, state.hatch_open);
+		}
+	}
 	if let Some(s) = &sounds {
 		let door_at = if state.car.moving() {
 			cab_point(state.car.pos * LEVEL)
@@ -445,6 +524,20 @@ fn drive(
 				};
 			}
 		}
+	}
+}
+
+/// A panel or landing button: the doors, or a floor.
+fn button(
+	car: &mut Car,
+	code: u8,
+	powered: bool
+) -> Vec<Event> {
+	match code {
+		8 => car.open_button(powered),
+		9 => car.close_button(),
+		f if (f as usize) < LOWEST => Vec::new(),
+		f => car.press(f as usize, powered)
 	}
 }
 
@@ -617,11 +710,14 @@ fn carry(
 	// The frame it arrives counts too: its floor still rises those last centimetres.
 	let riding = state.riding;
 	state.riding = false;
+	state.rides = Rides::No;
 	let car = &state.car;
-	if car.moving() || riding {
+	let was = state.last_y;
+	// (However far it went since the last frame: where you stood on it then is what counts.)
+	if car.moving() || riding || ((y - was).abs() > 1e-4 && !state.parked) {
 		let p = player.pos;
-		let was = state.last_y;
-		if riding || in_cab(Vec3::new(p.x, p.y - (y - was), p.z), was) {
+		if riding || in_cab(p, was) {
+			state.rides = Rides::Inside;
 			state.riding = state.car.moving();
 			let kept = keep_in_cab(p);
 			player.pos = Vec3::new(kept.x, y + 0.081, kept.z);
@@ -634,6 +730,7 @@ fn carry(
 			&& p.y > was + CAB_TOP - 0.2
 			&& p.y < was + CAB_TOP + 1.5
 		{
+			state.rides = Rides::Roof;
 			player.pos.y = y + CAB_TOP + 0.081;
 			player.vel = Vec3::ZERO;
 			player.on_ground = true;

@@ -9,9 +9,13 @@ fn main() {
 	if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
 		return;
 	}
-	let ico = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap())
-		.join("assets")
-		.join("icon.ico");
+	let here = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
+	// (The launcher, a folder down, builds with this too.)
+	let ico = [here.join("assets"), here.join("..").join("assets")]
+		.map(|d| d.join("icon.ico"))
+		.into_iter()
+		.find(|p| p.is_file())
+		.unwrap_or_default();
 	if !ico.is_file() {
 		return;
 	}

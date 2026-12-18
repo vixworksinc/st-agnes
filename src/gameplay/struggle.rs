@@ -5,7 +5,7 @@
 use bevy::prelude::*;
 
 use crate::{
-	guard::Guard,
+	guard::{yours, Guard},
 	hud::Face,
 	player::Player,
 	story::{Noise, Outcome, Story, Subtitles},
@@ -64,6 +64,11 @@ fn freed(
 	story.struggle = None;
 	controls.frozen = false;
 	subs.say("He let go - RUN!", 2.0);
+}
+
+/// Is he the host's to move? (Never at the school: there he's each player's own.)
+fn told() -> bool {
+	crate::net::is_client() && !crate::world::school()
 }
 
 /// He's got you. Starts the struggle (or, in the automated tests, it's over).
@@ -148,12 +153,6 @@ fn struggle(
 	if s.t == 0.0 {
 		// The hit.
 		noise.write(Noise(player.pos, 31.0));
-		if crate::net::is_client() {
-			crate::net::emit(vec![
-				crate::net::ESCAPE,
-				crate::net::MY_ID.load(std::sync::atomic::Ordering::Relaxed),
-			]);
-		}
 	}
 	s.t += dt;
 	let kick = mash(&mut s, &keys, story.escapes, &player, &mut noise, dt);
@@ -223,11 +222,11 @@ fn face_him(
 	dt: f32
 ) {
 	// (On a co-op client his position is the host's, so only the view follows.)
-	if let Some(mut g) = guards.iter_mut().next() {
+	if let Some(mut g) = yours(guards.iter_mut(), player.pos) {
 		let away = Vec2::new(g.pos.x - player.pos.x, g.pos.z - player.pos.z).normalize_or(Vec2::new(0.0, -1.0));
-		if !crate::net::is_client() && g.hang {
+		if !told() && g.hang {
 			g.pinning = true;
-		} else if !crate::net::is_client() {
+		} else if !told() {
 			g.pinning = true;
 			// Bent down over you: his face level with yours, close enough to fill the view.
 			let eye = player.pos.y + player.height - 0.12;
@@ -237,6 +236,8 @@ fn face_him(
 			g.pos = cur + (want - cur) * k;
 			// Facing you.
 			g.yaw = away.x.atan2(away.y);
+			g.look_yaw = g.yaw;
+			g.sunk = player.pos.y - g.pos.y;
 		}
 		let to = g.pos - player.pos;
 		let want_yaw = (-to.x).atan2(-to.z);
@@ -275,7 +276,13 @@ fn throw_off(
 	story.escapes += 1;
 	controls.frozen = false;
 	noise.write(Noise(player.pos, 31.0));
-	for mut g in guards.iter_mut() {
+	if told() {
+		crate::net::emit(vec![
+			crate::net::ESCAPE,
+			crate::net::MY_ID.load(std::sync::atomic::Ordering::Relaxed),
+		]);
+	}
+	if let Some(mut g) = yours(guards.iter_mut(), player.pos) {
 		let away = Vec3::new(g.pos.x - player.pos.x, 0.0, g.pos.z - player.pos.z).normalize_or_zero();
 		g.pos += away * 0.8;
 		// Dazed for 4 s: he can't attack, you get a head start.
@@ -466,7 +473,7 @@ fn face_light(
 	let Ok((mut l, mut t)) = light.single_mut() else { return };
 	let on = story.struggle.is_some();
 	l.intensity = if on { 2500.0 } else { 0.0 };
-	if let (true, Some(g)) = (on, guards.iter().next()) {
+	if let (true, Some(g)) = (on, yours(guards.iter(), player.pos)) {
 		let eye = player.pos + Vec3::Y * (player.height - 0.12);
 		let face = face_of(g);
 		// Low, between you, a little to the side: under-lit, the way a torch held low lights a face.

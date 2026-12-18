@@ -22,8 +22,8 @@ use bevy::{
 	window::{CursorGrabMode, PrimaryWindow}
 };
 use gameplay::{
-	archives, backrooms, bhop, body, characters, customize, endgame, ending, escape, guard, hazards, interact, items,
-	lift, party, player, power, pushable, security, slender, story, struggle, viewmodel
+	archives, backrooms, bhop, blood, body, characters, customize, endgame, ending, escape, guard, hazards, interact, items,
+	lift, party, player, power, pushable, security, severed, slender, story, struggle, viewmodel
 };
 use multiplayer::{lobby, net, spectate, voice};
 use render::{antitile, envmap, facade, film, footage, overgrowth, parallax, sky, textures};
@@ -37,7 +37,11 @@ pub struct Controls {
 	/// Set when the run is over (caught or escaped): no moving, looking or interacting.
 	pub frozen:      bool,
 	/// The opening scene: walking only, no sprint.
-	pub walk_only:   bool
+	pub walk_only:   bool,
+	/// Told to stay where you are (and, if so, down on your knees): looking only.
+	pub held:        Option<bool>,
+	/// And made to look this way (a yaw), give or take.
+	pub gaze:        Option<f32>
 }
 
 impl Default for Controls {
@@ -46,12 +50,28 @@ impl Default for Controls {
 			locked:      false,
 			sensitivity: 0.0022,
 			frozen:      false,
-			walk_only:   false
+			walk_only:   false,
+			held:        None,
+			gaze:        None
 		}
 	}
 }
 
+/// Building a level can hold the window up for some seconds; Windows mustn't grey it out as
+/// "not responding" meanwhile (a click would offer to close the game).
+#[cfg(windows)]
+fn no_ghosting() {
+	#[link(name = "user32")]
+	extern "system" {
+		fn DisableProcessWindowsGhosting();
+	}
+	// SAFETY: takes nothing, returns nothing, and may be called at any time.
+	unsafe { DisableProcessWindowsGhosting() }
+}
+
 fn main() {
+	#[cfg(windows)]
+	no_ghosting();
 	// `--acoustics-test`: print what the sound model computes for a hall, a closet and a doorway.
 	if std::env::args().any(|a| a == "--acoustics-test") {
 		println!("{}", audio::acoustics::report());
@@ -64,6 +84,7 @@ fn main() {
 			|| a == "--tackle-test"
 			|| a == "--ambush-test"
 			|| a == "--struggle-test"
+			|| a == "--alert-test"
 			|| a == "--burst-test"
 			|| a == "--title-shot"
 			|| a == "--climb-test"
@@ -74,6 +95,11 @@ fn main() {
 			|| a == "--tp-shot"
 			|| a == "--net-host"
 			|| a == "--net-join"
+			|| a == "--ride-test"
+			|| a == "--witness-test"
+			|| a == "--leave-test" || a == "--reload-test"
+			|| a == "--severed-test"
+			|| a == "--school-test"
 			|| a == "--power-test"
 			|| a == "--escape-test"
 			|| a == "--guitar-test"
@@ -93,6 +119,8 @@ fn main() {
 					primary_window: Some(Window {
 						title: "St. Agnes".into(),
 						present_mode: boot.present_mode(),
+						// One frame waiting for the screen, not two: what you do shows sooner.
+						desired_maximum_frame_latency: std::num::NonZero::new(1),
 						mode: if shots {
 							bevy::window::WindowMode::Windowed
 						} else {
@@ -116,7 +144,7 @@ fn main() {
 		.add_plugins(film::FilmPlugin)
 		.add_systems(
 			Update,
-			render::darkness::follow_ambient.run_if(resource_equals(world::MapChoice::Abandoned))
+			render::darkness::follow_ambient.run_if(world::haunted)
 		)
 		.add_plugins(mods::ModsPlugin)
 		.add_plugins(credits::CreditsPlugin)
@@ -128,23 +156,31 @@ fn main() {
 		.add_systems(Update, fps_probe.run_if(|| std::env::args().any(|a| a == "--fps")))
 		.add_systems(Update, fps_strip.run_if(|| std::env::args().any(|a| a == "--fps")))
 		.add_systems(Update, window_icon)
+		.add_plugins(|app: &mut App| {
+			if std::env::args().any(|a| a == "--fps") {
+				app.add_plugins(bevy::render::diagnostic::RenderDiagnosticsPlugin);
+			}
+		})
 		.insert_resource(bevy::pbr::DefaultOpaqueRendererMethod::deferred())
 		.init_resource::<Controls>()
 		.insert_resource(if maps::data::map_arg().is_some() {
 			world::MapChoice::Custom
 		} else if std::env::args().any(|a| a == "--test") {
 			world::MapChoice::Test
+		} else if std::env::args().any(|a| a == "--school") {
+			world::note_level(world::MapChoice::School);
+			world::MapChoice::School
 		} else {
 			world::MapChoice::Abandoned
 		})
 		.add_plugins((
-			world::WorldPlugin,
+			(world::WorldPlugin, maps::school::SchoolPlugin),
 			player::PlayerPlugin,
 			viewmodel::ViewmodelPlugin,
 			body::BodyPlugin,
 			story::StoryPlugin,
 			guard::GuardPlugin,
-			sky::SkyPlugin,
+			(sky::SkyPlugin, render::storm::StormPlugin),
 			facade::FacadePlugin,
 			archives::ArchivesPlugin,
 			items::ItemsPlugin,
@@ -156,12 +192,12 @@ fn main() {
 				settings::SettingsPlugin,
 				footage::FootagePlugin,
 				antitile::AntiTilePlugin,
-				security::SecurityPlugin,
+				(security::SecurityPlugin, severed::SeveredPlugin),
 				minimap::MinimapPlugin,
 				pushable::PushablePlugin,
 				struggle::StrugglePlugin,
 				hazards::HazardsPlugin,
-				title::TitlePlugin,
+				(title::TitlePlugin, ui::notes::NotesPlugin),
 				lore::LorePlugin,
 				loading::LoadingPlugin,
 				net::NetPlugin,
@@ -180,10 +216,12 @@ fn main() {
 		.add_plugins(customize::CustomizePlugin)
 		.add_plugins(readables::ReadablesPlugin)
 		.add_plugins(slender::SlenderPlugin)
+		.add_plugins(gameplay::smile::SmilePlugin)
+		.add_plugins(gameplay::blood::BloodPlugin)
 		.add_plugins(gameplay::guitar::GuitarPlugin)
 		.init_resource::<spectate::Watching>()
 		.add_plugins(spectate::SpectatePlugin)
-		.add_plugins(render::vfx::VfxPlugin)
+		.add_plugins((render::vfx::VfxPlugin, render::gloss::plugin))
 		.add_plugins(maps::editor::EditorPlugin)
 		.add_plugins(render::zfight::ZFightPlugin)
 		.add_systems(Update, cursor_lock)
@@ -214,6 +252,11 @@ pub fn cursor_lock(
 			|| a == "--tp-shot"
 			|| a == "--net-host"
 			|| a == "--net-join"
+			|| a == "--ride-test"
+			|| a == "--witness-test"
+			|| a == "--leave-test" || a == "--reload-test"
+			|| a == "--severed-test"
+			|| a == "--school-test"
 			|| a == "--power-test"
 			|| a == "--escape-test"
 			|| a == "--guitar-test"
@@ -249,13 +292,13 @@ pub fn cursor_lock(
 }
 
 /// `--fps`: average frame rate outside at the start (4-9 s), then in the floor-2
-/// hall (12-17 s), logged; then quits.
+/// hall (12-17 s), then at the guard room's monitors (20-25 s), logged; then quits.
 fn fps_probe(
 	time: Res<Time>,
 	diag: Res<bevy::diagnostic::DiagnosticsStore>,
 	mut player: ResMut<player::Player>,
 	mut story: ResMut<story::Story>,
-	mut acc: Local<(f32, u32, f32, u32)>,
+	mut acc: Local<(f32, u32, f32, u32, f32, u32)>,
 	mut exit: EventWriter<AppExit>
 ) {
 	let t = time.elapsed_secs();
@@ -269,6 +312,14 @@ fn fps_probe(
 		player.pos = Vec3::new(-8.0, maps::extension::LEVEL * 2.0, -6.0);
 		player.yaw = -2.5;
 	}
+	if t > 17.0 {
+		player.pos = Vec3::new(-25.0, maps::extension::LEVEL * 2.0, -3.6);
+		player.yaw = 0.0;
+	}
+	if (20.0..25.0).contains(&t) {
+		acc.4 += fps;
+		acc.5 += 1;
+	}
 	if (4.0..9.0).contains(&t) {
 		acc.0 += fps;
 		acc.1 += 1;
@@ -277,12 +328,23 @@ fn fps_probe(
 		acc.2 += fps;
 		acc.3 += 1;
 	}
-	if t > 17.0 {
+	if t > 25.0 {
 		info!(
-			"fps-probe outside {:.0} inside {:.0}",
+			"fps-probe outside {:.0} inside {:.0} at the monitors {:.0}",
 			acc.0 / acc.1.max(1) as f32,
-			acc.2 / acc.3.max(1) as f32
+			acc.2 / acc.3.max(1) as f32,
+			acc.4 / acc.5.max(1) as f32
 		);
+		// What each pass costs the graphics card, dearest first.
+		let mut passes: Vec<(f64, String)> = diag
+			.iter()
+			.filter(|d| d.path().as_str().ends_with("elapsed_gpu"))
+			.filter_map(|d| Some((d.average()?, d.path().to_string())))
+			.collect();
+		passes.sort_by(|a, b| b.0.total_cmp(&a.0));
+		for (ms, pass) in passes.iter().take(30) {
+			info!("fps-probe {ms:.2} ms {pass}");
+		}
 		exit.write(AppExit::Success);
 	}
 }

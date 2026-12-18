@@ -17,6 +17,7 @@
 //!   (veil, eyelids, wind, heartbeat, hums) and `materials::atmosphere` (fog, grading) play it.
 //! * `guards`: the wardens: patrols, senses, chases, time-sliced.
 //! * `siren`: Siren Head (see `siren` and `characters::siren`).
+//! * `gentleman`: the rare one, who comes faster while you are not looking.
 //! * `audio`: each level's hum, drips, and what is far away.
 //! * `test`: `--backrooms-test`.
 //!
@@ -33,10 +34,12 @@ pub mod audio;
 pub mod build;
 pub mod fx;
 pub mod gen;
+pub mod gentleman;
 pub mod goober;
 pub mod guards;
 pub mod levels;
 pub mod materials;
+pub mod real;
 mod photos;
 pub mod siren;
 pub mod spawn;
@@ -57,6 +60,10 @@ pub struct Level {
 	pub nav:    guards::BackNav,
 	pub origin: Vec3,
 	pub seed:   u64,
+	/// Metres a grid cell.
+	pub cell:   f32,
+	/// It's the modelled one (`real`), not generated.
+	pub plan:   Option<real::Plan>,
 	pub looks:  Option<materials::Looks>,
 	pub panels: Vec<build::Panel>
 }
@@ -69,16 +76,45 @@ impl Level {
 	) -> Self {
 		let maze = gen::Maze::generate_style(levels::spec(id).style, levels::level_seed(seed, id));
 		let origin = levels::origin(id);
-		let nav = guards::BackNav::new(&maze, origin);
+		let nav = guards::BackNav::new(&maze, origin, gen::CELL);
 		Level {
 			id,
 			maze,
 			nav,
 			origin,
 			seed,
+			cell: gen::CELL,
+			plan: None,
 			looks: None,
 			panels: Vec::new()
 		}
+	}
+
+	/// The level the game uses: the modelled rooms for level 0 if they're there, else `new`.
+	pub fn make(
+		id: usize,
+		seed: u64
+	) -> Self {
+		let Some(plan) = (id == 0).then(real::load).flatten() else {
+			return Level::new(id, seed);
+		};
+		let maze = plan.maze(levels::level_seed(seed, id));
+		let origin = levels::origin(id);
+		Level {
+			id,
+			nav: guards::BackNav::new(&maze, origin, plan.cell),
+			maze,
+			origin,
+			seed,
+			cell: plan.cell,
+			plan: Some(plan),
+			looks: None,
+			panels: Vec::new()
+		}
+	}
+
+	pub fn guards(&self) -> usize {
+		if self.plan.is_some() { real::GUARDS } else { self.spec().guards }
 	}
 
 	pub fn spec(&self) -> &'static levels::Spec {
@@ -86,7 +122,7 @@ impl Level {
 	}
 
 	pub fn ceil(&self) -> f32 {
-		self.maze.style.ceil()
+		if self.plan.is_some() { real::CEIL } else { self.maze.style.ceil() }
 	}
 
 	/// The world position of the middle of a grid cell.
@@ -95,7 +131,7 @@ impl Level {
 		x: usize,
 		y: usize
 	) -> Vec3 {
-		self.origin + Vec3::new((x as f32 + 0.5) * gen::CELL, 0.0, (y as f32 + 0.5) * gen::CELL)
+		self.origin + Vec3::new((x as f32 + 0.5) * self.cell, 0.0, (y as f32 + 0.5) * self.cell)
 	}
 
 	/// Where marked point `slot` is.
@@ -112,7 +148,7 @@ impl Level {
 		&self,
 		p: Vec3
 	) -> (f32, f32) {
-		((p.x - self.origin.x) / gen::CELL, (p.z - self.origin.z) / gen::CELL)
+		((p.x - self.origin.x) / self.cell, (p.z - self.origin.z) / self.cell)
 	}
 
 	/// Whether a world position is in the safe room.
@@ -130,6 +166,8 @@ impl Level {
 		slot: usize
 	) -> Vec3 {
 		let (px, py) = self.maze.point(slot);
+		// Three metres off, whatever the cells.
+		let off = (gen::CELL / self.cell).round() as i32;
 		for (dx, dy) in [
 			(1i32, 0i32),
 			(-1, 0),
@@ -140,7 +178,7 @@ impl Level {
 			(1, -1),
 			(-1, 1)
 		] {
-			let (x, y) = (px as i32 + dx, py as i32 + dy);
+			let (x, y) = (px as i32 + dx * off, py as i32 + dy * off);
 			if self.maze.is_floor(x, y) {
 				return self.cell_pos(x as usize, y as usize) + Vec3::Y * 0.05;
 			}
@@ -196,6 +234,11 @@ fn abandoned(map: Res<MapChoice>) -> bool {
 	*map == MapChoice::Abandoned
 }
 
+/// The school has the yellow rooms under it too, and only those (see `links`).
+fn under(map: Res<MapChoice>) -> bool {
+	map.haunted()
+}
+
 pub struct BackroomsPlugin;
 
 impl Plugin for BackroomsPlugin {
@@ -209,7 +252,7 @@ impl Plugin for BackroomsPlugin {
 			.init_resource::<Seed>()
 			.init_resource::<Backrooms>()
 			.add_event::<guards::Scream>()
-			.add_systems(Startup, (audio::setup, fx::setup_veil).run_if(abandoned))
+			.add_systems(Startup, (audio::setup, fx::setup_veil).run_if(under))
 			.add_systems(
 				Update,
 				(
@@ -220,7 +263,7 @@ impl Plugin for BackroomsPlugin {
 					spawn::falling
 				)
 					.chain()
-					.run_if(abandoned)
+					.run_if(under)
 			)
 			.add_systems(
 				Update,
@@ -233,7 +276,7 @@ impl Plugin for BackroomsPlugin {
 					fx::audio
 				)
 					.after(spawn::falling)
-					.run_if(abandoned)
+					.run_if(under)
 			)
 			.add_systems(
 				Update,
@@ -246,16 +289,20 @@ impl Plugin for BackroomsPlugin {
 					guards::hop_sounds,
 					siren::run,
 					siren::animate,
-					siren::woods,
+					siren::woods.run_if(abandoned),
 					siren::bodies,
-					goober::run
+					goober::run,
+					(gentleman::run, gentleman::animate).chain()
 				)
-					.run_if(abandoned)
+					.run_if(under)
 			)
 			.add_systems(
 				PostUpdate,
 				spawn::camera_sink.before(bevy::transform::TransformSystem::TransformPropagate)
 			);
+		if gentleman::testing() {
+			app.add_systems(Update, gentleman::test.before(gentleman::run));
+		}
 		if std::env::args().any(|a| a == "--backrooms-test") {
 			app.add_systems(Update, test::run);
 		}
