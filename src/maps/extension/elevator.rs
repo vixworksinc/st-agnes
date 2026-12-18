@@ -60,7 +60,8 @@ pub(super) fn elevator(
 		ladder_prompt,
 		car_floor: Vec3::new((hx0 + hx1) * 0.5, 0.08, (hz0 + hz1) * 0.5),
 		roof: Vec3::new(-14.45, top + 0.09, 1.75),
-		ladder_top: Vec3::new(SH_X0 + 0.35, LEVEL - 0.1, (lz0 + lz1) * 0.5),
+		// Low on the ladder: the working car (once the power's on) can stand just above.
+		ladder_top: Vec3::new(SH_X0 + 0.35, LEVEL - 2.0, (lz0 + lz1) * 0.5),
 		landing: Vec3::new(X0 + 0.9, LEVEL, (SH_DOOR.0 + SH_DOOR.1) * 0.5)
 	});
 }
@@ -217,7 +218,8 @@ fn shaft_ladder(
 	// Service ladder on the back (west) wall, from the car roof to just above the first floor.
 	let lx = SH_X0 + 0.06;
 	let (lz0, lz1) = (2.3, 2.76);
-	let ladder_top = LEVEL + 1.45;
+	// The rails end just under the first floor: the working car (from floor 1 up) stops above.
+	let ladder_top = LEVEL - 0.15;
 	for z in [lz0, lz1] {
 		junk.push(b.rod(
 			Vec3::new(lx, top + 0.08, z),
@@ -241,16 +243,16 @@ fn shaft_ladder(
 	// A length of the old ladder still hangs from one bolt much higher up.
 	let hang = Vec3::new(lx + 0.1, LEVEL * 2.0 + 1.2, 2.53);
 	for (dz, tilt) in [(-0.23, 0.25), (0.23, 0.25)] {
-		b.rod(
+		junk.push(b.rod(
 			hang + Vec3::new(0.0, 0.0, dz),
 			hang + Vec3::new(0.5 * tilt, -1.6, dz + 0.1),
 			0.016,
 			&kit.rust.handle
-		);
+		));
 	}
 	let zone = Aabb::new(
 		Vec3::new(SH_X0, top - 0.4, lz0 - 0.15),
-		Vec3::new(SH_X0 + 0.7, ladder_top - 0.55, lz1 + 0.15)
+		Vec3::new(SH_X0 + 0.7, ladder_top - 0.2, lz1 + 0.15)
 	);
 	b.commands.insert_resource(crate::world::Ladders(vec![zone]));
 	(lz0, lz1)

@@ -7,21 +7,21 @@
 (
 	materials: {
 		// The clearing's soil: the leaf-litter scan, a little darker, every 7 m a repeat.
-		"soil": (base: "ground_scan", keep_rough: true, color: (0.66, 0.62, 0.56), tile: 7),
+		"earth": (base: "ground_scan", keep_rough: true, color: (0.66, 0.62, 0.56), tile: 7),
 	},
 	prefabs: {
 		// Two cinder blocks and a crate on them, against the south wall (z = 8.3).
 		"cinder_stack": [
 			Wall(min: (-0.45, -0.02, 8.35), max: (0.45, 0.42, 8.9), mat: "raw"),    // the blocks, 0.9 m wide
-			Wall(min: (-0.2, 0.42, 8.4), max: (0.25, 0.62, 8.8), mat: "raw"),        // the crate on them
+			Wall(min: (-0.5, 0.42, 8.4), max: (-0.05, 0.62, 8.8), mat: "raw"),        // the crate on them
 		],
 	},
 	items: [
 		// ---- The ground.
-		Wall(min: (-160, -1, -160), max: (160, -0.02, -8.3), mat: "soil"),          // north of the building
-		Wall(min: (-160, -1, 8.3), max: (160, -0.02, 160), mat: "soil"),            // south
-		Wall(min: (-160, -1, -8.3), max: (-52.3, -0.02, 8.3), mat: "soil"),         // west
-		Wall(min: (12.3, -1, -8.3), max: (160, -0.02, 8.3), mat: "soil"),           // east
+		Wall(min: (-160, -1, -160), max: (160, -0.02, -8.3), mat: "earth"),          // north of the building
+		Wall(min: (-160, -1, 8.3), max: (160, -0.02, 160), mat: "earth"),            // south
+		Wall(min: (-160, -1, -8.3), max: (-52.3, -0.02, 8.3), mat: "earth"),         // west
+		Wall(min: (12.3, -1, -8.3), max: (160, -0.02, 8.3), mat: "earth"),           // east
 
 		// ---- The edge of the world: invisible walls 1 m thick, 30 m high.
 		Invisible(min: (-141, -1, -141), max: (141, 30, -140)),                     // north

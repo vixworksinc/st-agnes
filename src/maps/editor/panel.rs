@@ -245,6 +245,10 @@ fn build(
 			}
 		});
 	}
+	if ed.item_text(i).is_some_and(|t| edit::yaw_of(t).is_some()) {
+		section(p, "Angle");
+		row(p, |r| field_box(r, Field::Angle));
+	}
 	if ed.item_text(i).is_some_and(|t| edit::rotate_deg(t, 90.0).is_some()) {
 		section(p, "Turn");
 		row(p, |r| {

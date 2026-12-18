@@ -1,4 +1,4 @@
-//! `--lift-test`: stand in the ground floor lobby, call the lift, step in, ride to the top
+//! `--lift-test`: stand in the first floor lobby (the lowest the working car serves), call the lift, step in, ride to the top
 //! floor and back, and save a screenshot at each stop to `shots/lift/*.png`. Then shut
 //! yourself in and check the doors open again by themselves. Quits when done.
 
@@ -79,25 +79,25 @@ pub(super) fn run(
 	let mut next = false;
 	match bot.step {
 		0 => {
-			lobby(&mut player, 0);
+			lobby(&mut player, 1);
 			face(&mut player, std::f32::consts::FRAC_PI_2, 0.0);
 			next = snap(&mut bot, &mut commands, "1_lobby_closed", 1.2);
 		}
 		1 => {
 			if t < 0.05 {
-				events.write(StoryAction::Lift(0));
+				events.write(StoryAction::Lift(1));
 			}
-			lobby(&mut player, 0);
+			lobby(&mut player, 1);
 			face(&mut player, std::f32::consts::FRAC_PI_2, 0.0);
 			next = state.car.phase == Phase::Open && snap(&mut bot, &mut commands, "2_lobby_open", 0.0);
 		}
 		2 => {
-			player.pos = Vec3::new(-13.7, 0.082, 2.2);
+			player.pos = Vec3::new(-13.7, LEVEL + 0.082, 2.2);
 			face(&mut player, -std::f32::consts::FRAC_PI_2, 0.12);
 			next = snap(&mut bot, &mut commands, "3_car_open", 0.6);
 		}
 		3 => {
-			player.pos = Vec3::new(-13.0, 0.082, 3.3);
+			player.pos = Vec3::new(-13.0, LEVEL + 0.082, 3.3);
 			face(&mut player, std::f32::consts::PI, 0.1);
 			if t > 0.3 && t < 0.4 {
 				events.write(StoryAction::Lift(7));
@@ -106,6 +106,7 @@ pub(super) fn run(
 		}
 		4 => {
 			face(&mut player, -std::f32::consts::FRAC_PI_2, 0.0);
+			if std::env::var("LIFTDBG").is_ok() { info!("lift-dbg: t {t:.2} car {:.3} player {:.3} vel {:.2} ground {}", state.car.pos * LEVEL, player.pos.y, player.vel.y, player.on_ground); }
 			next = state.car.progress() > 0.5 && snap(&mut bot, &mut commands, "5_riding", 0.0);
 			if t > 40.0 {
 				error!("lift-test: FAIL the ride never got half way");
@@ -155,14 +156,14 @@ pub(super) fn run(
 		}
 		9 => {
 			// Shut in on purpose: the doors must open again by themselves after ten seconds.
-			state.car.park(0, 0.0);
-			player.pos = Vec3::new(-13.7, 0.082, 2.2);
+			state.car.park(1, 0.0);
+			player.pos = Vec3::new(-13.7, LEVEL + 0.082, 2.2);
 			face(&mut player, -std::f32::consts::FRAC_PI_2, 0.0);
 			next = t > 0.1;
 			bot.shot = false;
 		}
 		10 => {
-			player.pos = Vec3::new(-13.7, 0.082, 2.2);
+			player.pos = Vec3::new(-13.7, LEVEL + 0.082, 2.2);
 			face(&mut player, -std::f32::consts::FRAC_PI_2, 0.0);
 			if t > 9.0 {
 				let opened = state.car.passable() || state.car.phase == Phase::Opening;
@@ -181,7 +182,7 @@ pub(super) fn run(
 			}
 		}
 		11 => {
-			player.pos = Vec3::new(-13.7, 0.082, 2.2);
+			player.pos = Vec3::new(-13.7, LEVEL + 0.082, 2.2);
 			face(&mut player, -std::f32::consts::FRAC_PI_2, 0.0);
 			next = snap(&mut bot, &mut commands, "8_failsafe_open", 2.0);
 		}

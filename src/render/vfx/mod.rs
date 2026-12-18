@@ -30,7 +30,7 @@ impl Plugin for VfxPlugin {
 					systems::spawn_pool,
 					systems::count_active,
 					systems::move_motes,
-					systems::breath,
+					// No breath puffs: the puff was a solid ball floating in front of your face.
 					systems::strip_sync,
 					systems::fog_banks
 				)

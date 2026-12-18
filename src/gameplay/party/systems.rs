@@ -176,7 +176,7 @@ fn eat_patches(
 		if p.eaten || !looking_at(cam, at.translation() + Vec3::Y * 0.2, 2.4, 0.8) {
 			continue;
 		}
-		state.prompt = Some("Eat the glowing mushrooms".into());
+		state.prompt = Some("Eat the mushrooms".into());
 		if keys.just_pressed(KeyCode::KeyE) {
 			p.eaten = true;
 			commands.entity(e).despawn_related::<Children>();

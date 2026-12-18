@@ -34,6 +34,9 @@ pub struct SongDef {
 	pub speed:      f32,
 	/// How much a miss hurts the crowd (1.0 is normal).
 	pub harsh:      f32,
+	/// A recorded song: the folder under assets/ holding `band.wav` and `lead.wav` (the lead is
+	/// what drops out on a miss), already padded with `LEAD` seconds of silence. None: synthesised.
+	pub recording:  Option<&'static str>,
 	pub bars:       &'static [Bar]
 }
 
@@ -126,6 +129,7 @@ pub const HAUNTED: SongDef = SongDef {
 	bass_every: 2,
 	speed:      250.0,
 	harsh:      0.7,
+	recording:  None,
 	bars:       &[
 		HH_INTRO, HH_A, HH_A, HH_B, HH_A, HH_A, HH_B, HH_D, HH_C, HH_C, HH_D, HH_C, HH_A, HH_B, HH_E, HH_F, HH_A, HH_B,
 		HH_END
@@ -151,6 +155,7 @@ pub const NIGHT_SHIFT: SongDef = SongDef {
 	bass_every: 2,
 	speed:      310.0,
 	harsh:      1.0,
+	recording:  None,
 	bars:       &[
 		NS_INTRO, NS_1, NS_1, NS_2, NS_2, NS_3, NS_3, NS_4, NS_1, NS_1, NS_2, NS_2, NS_5, NS_5, NS_3, NS_4, NS_1, NS_2,
 		NS_5, NS_4, NS_END
@@ -177,13 +182,14 @@ pub const SHREDDER: SongDef = SongDef {
 	bass_every: 2,
 	speed:      380.0,
 	harsh:      1.25,
+	recording:  None,
 	bars:       &[
 		FS_INTRO, FS_1, FS_2, FS_1, FS_3, FS_4, FS_5, FS_2, FS_1, FS_3, FS_6, FS_4, FS_5, FS_6, FS_1, FS_3, FS_2, FS_5,
 		FS_6, FS_4, FS_6, FS_5, FS_1, FS_END
 	]
 };
 
-pub const SONGS: [&SongDef; 3] = [&HAUNTED, &NIGHT_SHIFT, &SHREDDER];
+pub const SONGS: [&SongDef; 4] = [&HAUNTED, &NIGHT_SHIFT, &SHREDDER, &super::bottleneck::BOTTLENECK];
 
 #[cfg(test)]
 mod tests {
@@ -205,7 +211,8 @@ mod tests {
 			let notes = s.notes();
 			assert!(notes.len() > 50, "{}: {}", s.title, notes.len());
 			assert!(notes.windows(2).all(|w| w[0].t < w[1].t));
-			assert!(s.length() > 30.0 && s.length() < 60.0, "{} {}", s.title, s.length());
+			let max = if s.recording.is_some() { 180.0 } else { 60.0 };
+			assert!(s.length() > 30.0 && s.length() < max, "{} {}", s.title, s.length());
 		}
 	}
 

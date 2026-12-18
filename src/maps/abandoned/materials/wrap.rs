@@ -338,5 +338,6 @@ pub(super) fn register_wall_swap(
 			assets.load_with_settings("textures/brick_wall_13/brick_wall_13_nor_gl_2k.jpg", repeat(false))
 		);
 	}
+	crate::antitile::remember(&wall_swap);
 	commands.insert_resource(wall_swap);
 }

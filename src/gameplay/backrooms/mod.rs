@@ -33,6 +33,7 @@ pub mod audio;
 pub mod build;
 pub mod fx;
 pub mod gen;
+pub mod goober;
 pub mod guards;
 pub mod levels;
 pub mod materials;
@@ -246,7 +247,8 @@ impl Plugin for BackroomsPlugin {
 					siren::run,
 					siren::animate,
 					siren::woods,
-					siren::bodies
+					siren::bodies,
+					goober::run
 				)
 					.run_if(abandoned)
 			)

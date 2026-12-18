@@ -351,9 +351,14 @@ pub(super) fn objective_ui(
 		None if eg.phase == crate::endgame::Phase::Dawn => ("It's morning.".to_string(), String::new()),
 		None => (goal, more)
 	};
-	// The building's dead: how many of the power boxes you've brought back.
-	if eg.phase == crate::endgame::Phase::Free && story.been_inside && !archives.all_done() && power.total() > 0 {
-		more = format!("{more}\nPower restored: {} / {}", power.count(), power.total());
+	// The building's dead until the generator in the basement runs.
+	if eg.phase == crate::endgame::Phase::Free
+		&& story.been_inside
+		&& !archives.all_done()
+		&& power.total() > 0
+		&& power.count() < power.total()
+	{
+		more = format!("{more}\nPower: off. The generator's in the basement.");
 	}
 	if let Ok(mut tt) = text.single_mut() {
 		if tt.0 != goal {

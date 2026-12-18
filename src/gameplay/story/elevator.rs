@@ -26,9 +26,12 @@ pub(super) fn elevator(
 	mut noise: EventWriter<Noise>,
 	mut subs: ResMut<Subtitles>,
 	mut transforms: Query<&mut Transform>,
-	mut prompts: Query<&mut crate::interact::Interactable>
+	mut prompts: Query<&mut crate::interact::Interactable>,
+	car: Option<Res<crate::lift::LiftState>>
 ) {
 	let Some(mut lift) = lift else { return };
+	// The working car standing at the first floor fills the doorway: no way down past it.
+	let car_here = car.is_some_and(|c| c.built.is_some() && (c.car.at == 1 || c.car.moving()));
 	for ev in events.read() {
 		let (ev, mate) = ev.split();
 		match ev {
@@ -65,7 +68,7 @@ pub(super) fn elevator(
 			_ => {}
 		}
 	}
-	update_prompts(&lift, &player, &mut prompts);
+	update_prompts(&lift, &player, &mut prompts, car_here);
 }
 
 fn open_hatch(
@@ -153,7 +156,8 @@ fn open_lift_doors(
 fn update_prompts(
 	lift: &Elevator,
 	player: &Player,
-	prompts: &mut Query<&mut crate::interact::Interactable>
+	prompts: &mut Query<&mut crate::interact::Interactable>,
+	car_here: bool
 ) {
 	if lift.doors_open {
 		if let Ok(mut p) = prompts.get_mut(lift.door_prompt) {
@@ -180,6 +184,14 @@ fn update_prompts(
 		};
 		if p.prompt != want {
 			p.prompt = want.into();
+		}
+		// Parked out of reach while the car's in the way (and back when it's gone).
+		let off = car_here && !in_shaft(player.pos);
+		let parked = p.bounds.min.x < -5000.0;
+		if off && !parked {
+			p.bounds = Aabb::new(p.bounds.min - Vec3::splat(20000.0), p.bounds.max - Vec3::splat(20000.0));
+		} else if !off && parked {
+			p.bounds = Aabb::new(p.bounds.min + Vec3::splat(20000.0), p.bounds.max + Vec3::splat(20000.0));
 		}
 	}
 }

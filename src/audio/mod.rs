@@ -46,6 +46,7 @@ impl Plugin for AudioPlugin {
 					flicker_buzz,
 					world_sounds,
 					guard_sounds,
+					sounds::guard_steps,
 					clips,
 					inside_ambience,
 					screamer
@@ -80,6 +81,12 @@ struct StepLoop {
 	indoor: bool
 }
 
+/// The guard's looping footsteps.
+#[derive(Component)]
+struct GuardSteps;
+/// How loud his steps are right beside you.
+const GUARD_STEPS: f32 = 0.5;
+
 /// The looping buzz-and-crackle of the nearest flickering strip light.
 #[derive(Component)]
 struct FlickerBuzz;
@@ -95,7 +102,7 @@ const WALKIE: f32 = 0.7;
 const WALKIE_CLOSE: f32 = 1.6;
 const WALKIE_FAR: f32 = 1.4;
 // The flicker recording is quiet (about -35 dB), so it needs a big lift.
-const FLICKER: f32 = 2.6;
+const FLICKER: f32 = 0.6;
 const POLICE: f32 = 0.9;
 const CRASH: f32 = 0.9;
 const LIFT_DOORS: f32 = 0.9;

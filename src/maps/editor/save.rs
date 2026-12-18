@@ -244,7 +244,7 @@ impl Doc {
 				};
 				let (set, mut e) = parse::load(&src, &self.root);
 				if e.is_empty() {
-					e = validate(&set, &HashSet::new());
+					e = validate(&set, &crate::maps::data::host_material_names());
 				}
 				e.iter().map(|e| e.to_string()).collect()
 			};
@@ -254,7 +254,7 @@ impl Doc {
 			};
 			let (set, mut e) = parse::load(&src, &self.root);
 			if e.is_empty() {
-				e = validate(&set, &HashSet::new());
+				e = validate(&set, &crate::maps::data::host_material_names());
 			}
 			if let Some(new) = e.iter().find(|e| !before.contains(&e.to_string())) {
 				return Err(refuse(problems::explain(&new.to_string())));

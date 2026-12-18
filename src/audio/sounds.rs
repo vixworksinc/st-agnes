@@ -86,9 +86,8 @@ pub(super) fn noise_sound(
 	} else if (r - 27.5).abs() < 0.01 {
 		play(commands, bank, Sfx::Hiss, 0.7, Some((*at, ear, 6.0)));
 	} else if (r - 0.31).abs() < 0.001 {
-		// A strip light stuttering: over the recorded buzz looping on it (`flicker_buzz`),
-		// the crack of the tube striking.
-		play(commands, bank, Sfx::Zap, 0.55, Some((*at, ear, 12.0)));
+		// A strip light stuttering: only the recorded buzz looping on it (`flicker_buzz`);
+		// the synthesised crack on top was a harsh burst of static.
 	} else if (r - LADDER_NOISE).abs() < 0.001 {
 		// Up or down the shaft ladder: the start of the recording, as long as the climb.
 		let v = LADDER * bank.gain;
@@ -118,13 +117,9 @@ pub(super) fn noise_sound(
 		// Forcing the rusted hatch in the lift car roof open, just overhead.
 		let h = bank.files.lift_hatch.clone();
 		play_handle(commands, bank, h, LIFT_HATCH, here(*at));
-	} else if (19.0..19.5).contains(&r) {
-		// A power box minigame slipping up (power/): a clank and a spark.
-		play(commands, bank, Sfx::Clank, 0.7, here(*at));
-		play(commands, bank, Sfx::Zap, 0.6, here(*at));
-	} else if (r - 6.5).abs() < 0.01 {
-		// A breaker slamming home (power/).
-		play(commands, bank, Sfx::Clank, 0.8, here(*at));
+	} else if (19.0..19.5).contains(&r) || (r - 6.5).abs() < 0.01 {
+		// The generator slipping up or catching (power/): its own recordings play those
+		// (power::systems::generator_sound); the guard still hears the noise.
 	} else if (r - 48.0).abs() < 0.3 {
 		play(commands, bank, Sfx::Bang, 1.0, Some((*at, ear, 18.0)));
 	}
@@ -253,16 +248,8 @@ pub(super) fn guard_sounds(
 	let (prev, walked, light, investigating) = last.unwrap_or((g.pos, 0.0, g.light_on, false));
 	let mut walked = walked + Vec2::new(g.pos.x - prev.x, g.pos.z - prev.z).length();
 	if walked > 0.72 {
+		// (His steps are the footsteps recording, looping in `guard_steps`.)
 		walked = 0.0;
-		// Loud enough to hear him coming down the corridor, louder when he runs.
-		let running = matches!(g.mode, Mode::Chase);
-		play(
-			&mut commands,
-			&mut bank,
-			Sfx::BootStep,
-			if running { 1.5 } else { 1.15 },
-			Some((g.pos, ear, 11.0))
-		);
 	}
 	if g.light_on != light {
 		play(
@@ -276,6 +263,63 @@ pub(super) fn guard_sounds(
 	let now = matches!(g.mode, Mode::Investigate);
 	let _ = investigating; // (No extra walkie when he heads for a noise: it's on its 30-50 s timer.)
 	*last = Some((g.pos, walked, g.light_on, now));
+}
+
+/// The guard's footsteps: the indoor footsteps recording looping, a little slower and deeper
+/// than yours, panned toward him and fading with distance (and through floors) while he moves.
+pub(super) fn guard_steps(
+	mut commands: Commands,
+	time: Res<Time>,
+	bank: Res<Bank>,
+	player: Res<Player>,
+	story: Res<Story>,
+	guards: Query<&Guard>,
+	mut sinks: Query<(&mut SpatialAudioSink, &mut Transform), With<super::GuardSteps>>,
+	spawned: Query<(), With<super::GuardSteps>>,
+	mut last: Local<Option<Vec3>>,
+	mut level: Local<f32>
+) {
+	let Ok(g) = guards.single() else { return };
+	let dt = time.delta_secs().max(1e-4);
+	let speed = last.map(|p| Vec2::new(g.pos.x - p.x, g.pos.z - p.z).length() / dt).unwrap_or(0.0);
+	*last = Some(g.pos);
+	let ear = player.pos + Vec3::Y * 1.6;
+	let d = g.pos - ear;
+	let mut v = super::GUARD_STEPS * bank.gain / (1.0 + (d.length() / 9.0).powi(2));
+	if d.y.abs() > 2.5 {
+		v *= 0.3;
+	}
+	let running = matches!(g.mode, Mode::Chase);
+	let moving = speed > 0.4 && story.outcome == Outcome::Playing;
+	let target = if moving { 1.0 } else { 0.0 };
+	*level = if target > *level {
+		(*level + dt / 0.08).min(1.0)
+	} else {
+		(*level - dt / 0.15).max(0.0)
+	};
+	let v = v * *level * if running { 1.3 } else { 1.0 };
+	let pos = ear + d.normalize_or_zero();
+	if spawned.is_empty() {
+		if v > 0.0 {
+			commands.spawn((
+				AudioPlayer::new(bank.files.steps_indoor.clone()),
+				PlaybackSettings::LOOP.with_volume(Volume::Linear(0.0)).with_spatial(true),
+				Transform::from_translation(pos),
+				super::GuardSteps
+			));
+		}
+		return;
+	}
+	for (mut sink, mut t) in &mut sinks {
+		t.translation = pos;
+		sink.set_volume(Volume::Linear(v));
+		sink.set_speed(if running { 1.15 } else { 0.85 });
+		if v > 0.001 && sink.is_paused() {
+			sink.play();
+		} else if v <= 0.001 && !sink.is_paused() {
+			sink.pause();
+		}
+	}
 }
 
 /// Is the guard near enough for the close walkie take: on your floor, within 12 m.
@@ -379,7 +423,7 @@ pub(super) fn flicker_buzz(
 	// from a couple of metres below it; muffled only when it's on another floor.
 	let storey = |y: f32| ((y + 0.6) / crate::maps::extension::LEVEL).floor();
 	let loudness = |at: Vec3| {
-		let mut v = FLICKER * bank.gain / (1.0 + ((at - ear).length() / 5.0).powi(2));
+		let mut v = FLICKER * bank.gain / (1.0 + ((at - ear).length() / 3.5).powi(2));
 		if storey(at.y - 2.0) != storey(player.pos.y) {
 			v *= 0.15;
 		}

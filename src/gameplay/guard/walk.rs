@@ -61,7 +61,12 @@ fn stands_still(
 		// Frozen, or holding you (struggle.rs puts him in your face and turns him to you).
 		g.stride_speed = 0.0;
 		t.translation = g.pos;
-		t.rotation = Quat::from_rotation_y(g.yaw);
+		t.rotation = if g.hang {
+			// Head first down through the hatch: feet up at his position, face below.
+			Quat::from_rotation_y(g.yaw) * Quat::from_rotation_x(std::f32::consts::PI)
+		} else {
+			Quat::from_rotation_y(g.yaw)
+		};
 		return true;
 	}
 	if g.stun > 0.0 {

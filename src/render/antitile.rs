@@ -50,12 +50,26 @@ impl MaterialExtension for AntiTile {
 }
 
 /// Materials to upgrade: (plain, grime strength), and their upgraded twins once made.
-#[derive(Resource, Default)]
+#[derive(Resource, Default, Clone)]
 pub struct WallSwap {
 	pub from:  Vec<(Handle<StandardMaterial>, f32)>,
 	to:        Vec<Handle<WallMaterial>>,
 	/// The brick under the plaster: colour and normal map.
 	pub brick: (Handle<Image>, Handle<Image>)
+}
+
+/// The last upgrade list made, so a rebuild that keeps its materials (the editor's) can put it back:
+/// a restart removes the resource.
+static LAST: std::sync::Mutex<Option<WallSwap>> = std::sync::Mutex::new(None);
+
+/// Remember `w` as the upgrade list of the materials just made.
+pub fn remember(w: &WallSwap) {
+	*LAST.lock().unwrap_or_else(|e| e.into_inner()) = Some(w.clone());
+}
+
+/// The upgrade list last remembered.
+pub fn remembered() -> Option<WallSwap> {
+	LAST.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 impl WallSwap {

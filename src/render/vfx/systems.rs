@@ -286,6 +286,8 @@ pub(super) fn move_motes(
 }
 
 /// Breath fog: a puff in front of the face every few seconds, only out in the cold.
+/// Not run (see mod.rs): it read as a solid bubble in front of your face.
+#[allow(dead_code)]
 pub(super) fn breath(
 	time: Res<Time>,
 	active: Res<Active>,
@@ -335,14 +337,17 @@ pub(super) fn breath(
 /// The nearest working tube: its level, distance, and the frame it strikes.
 pub(super) fn strip_sync(
 	player: Res<Player>,
-	lights: Query<(&PointLight, &GlobalTransform), With<Flicker>>,
+	lights: Query<(&SpotLight, &Flicker, &GlobalTransform)>,
 	mut sync: ResMut<StripSync>,
 	mut fog: Query<&mut VolumetricFog>
 ) {
 	let ear = player.pos + Vec3::Y * 1.6;
+	// Only a tube on your own floor counts: one through the slab or far down the
+	// building should not make the whole picture pulse.
 	let nearest = lights
 		.iter()
-		.map(|(l, t)| (l.intensity / 9_000.0, t.translation().distance(ear)))
+		.filter(|(_, _, t)| (t.translation().y - ear.y).abs() < 3.2)
+		.map(|(l, f, t)| (l.intensity / f.base.max(1.0), t.translation().distance(ear)))
 		.min_by(|a, b| a.1.total_cmp(&b.1));
 	let (level, dist) = nearest.unwrap_or((0.0, 99.0));
 	sync.strike = dist < 14.0 && params::strike(sync.level, level);
@@ -351,7 +356,7 @@ pub(super) fn strip_sync(
 	// The haze glows with the tube, so the buzz is something you also see.
 	let glow = params::tube_glow(level, dist);
 	for mut f in &mut fog {
-		f.ambient_intensity = 0.03 * glow;
+		f.ambient_intensity = 0.015 * glow;
 	}
 }
 
@@ -381,7 +386,7 @@ pub(super) fn torch(
 	let shown = if stress > 0.0 { charge.level } else { 1.0 };
 	for (e, mut spot, _) in &mut beam {
 		spot.intensity *= sag * (0.25 + 0.75 * shown);
-		spot.inner_angle = params::hotspot_inner(spot.outer_angle, 0.8);
+		spot.inner_angle = params::hotspot_inner(spot.outer_angle, 0.5);
 		// The shaft is its own dim twin of the beam (see `SHAFT_FRACTION`).
 		if q.0.beam_shaft() {
 			let twin = SpotLight {

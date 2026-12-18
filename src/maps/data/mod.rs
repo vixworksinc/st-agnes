@@ -111,6 +111,47 @@ pub fn build_area(
 	Some(built)
 }
 
+/// Materials the other parts of the story map get from the game (the wing, the grounds, the car
+/// park, the shed), and the hall material that stands in for each in the editor.
+const STAND_INS: &[(&str, &str)] = &[
+	("metal", "galv"),
+	("duct", "galv"),
+	("gravel", "raw"),
+	("ground_scan", "floor_back"),
+	("planks", "wood"),
+	("roof", "rust"),
+	("door", "desk_wood")
+];
+/// The wing's interior walls (`wall_0` .. `wall_13`), shown with the hall's wall surfaces.
+const WALLS: [&str; 6] = ["wall_hall", "wall_office", "wall_back", "wall_white", "wall_grey", "dado"];
+const WALL_COUNT: usize = 14;
+
+fn with_stand_ins(mut lib: std::collections::HashMap<String, crate::world::Mat>) -> std::collections::HashMap<String, crate::world::Mat> {
+	let extra: Vec<(String, &str)> = STAND_INS
+		.iter()
+		.map(|(n, s)| (n.to_string(), *s))
+		.chain((0..WALL_COUNT).map(|i| (format!("wall_{i}"), WALLS[i % WALLS.len()])))
+		.collect();
+	for (name, src) in extra {
+		if let Some(m) = lib.get(src).cloned() {
+			lib.entry(name).or_insert(m);
+		}
+	}
+	lib
+}
+
+/// Every material name the game supplies to some part of the story map: what the editor's save
+/// check accepts besides a file's own materials.
+pub fn host_material_names() -> HashSet<String> {
+	super::abandoned::LIBRARY_NAMES
+		.iter()
+		.copied()
+		.chain(STAND_INS.iter().map(|(n, _)| *n))
+		.map(str::to_string)
+		.chain((0..WALL_COUNT).map(|i| format!("wall_{i}")))
+		.collect()
+}
+
 /// Build a whole level from one file: spawn point, sky, fog, items, sun. The test level and `--map`.
 #[allow(clippy::too_many_arguments)]
 pub fn build_level(
@@ -131,8 +172,21 @@ pub fn build_level(
 		.map(|f| f.to_string_lossy().to_string())
 		.unwrap_or_default();
 	// The building's file names the game's own materials; give it them (a plain map needs none).
-	let lib = if root == "abandoned.ron" {
-		super::abandoned::editor_library(commands, mats, images, assets)
+	// Baked once and kept: the textures never change between rebuilds, and baking them is most
+	// of a rebuild's time (the editor rebuilds on every save).
+	let lib = if root == "abandoned.ron" || root == "whole.ron" {
+		static LIB: std::sync::Mutex<Option<std::collections::HashMap<String, crate::world::Mat>>> =
+			std::sync::Mutex::new(None);
+		let mut cache = LIB.lock().unwrap_or_else(|e| e.into_inner());
+		if cache.is_some() {
+			// Kept materials: the walls' upgrade (tiles, brick, grime) was removed by the restart.
+			if let Some(w) = crate::antitile::remembered() {
+				commands.insert_resource(w);
+			}
+		}
+		cache
+			.get_or_insert_with(|| with_stand_ins(super::abandoned::editor_library(commands, mats, images, assets)))
+			.clone()
 	} else {
 		Default::default()
 	};
@@ -247,5 +301,20 @@ fn watch(
 		w.seen = now;
 		info!("maps changed under {}: rebuilding", w.dir.display());
 		menu.restart = true;
+	}
+}
+
+#[cfg(test)]
+mod whole_map {
+	use super::*;
+
+	/// The editor's whole-map file loads and passes every check with the game's materials.
+	#[test]
+	fn the_whole_map_loads_and_checks_clean() {
+		let set = load_checked(&maps_dir(), "whole.ron", &host_material_names());
+		if let Err(e) = &set {
+			panic!("{e:#?}");
+		}
+		assert!(set.unwrap().files.len() > 40);
 	}
 }

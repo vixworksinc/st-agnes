@@ -137,10 +137,10 @@ pub fn make_kit(
 			14
 		)),
 		dot: meshes.add(Sphere::new(1.0).mesh().ico(1).unwrap()),
-		stem_mat: m(Color::srgb(0.9, 0.85, 0.75), 0.8, 0.0, LinearRgba::rgb(0.8, 0.7, 0.5)),
-		cap_red: m(Color::srgb(0.9, 0.08, 0.06), 0.45, 0.0, LinearRgba::rgb(5.0, 0.25, 0.2)),
-		cap_blue: m(Color::srgb(0.1, 0.4, 1.0), 0.4, 0.0, LinearRgba::rgb(0.6, 5.0, 14.0)),
-		dot_mat: m(Color::WHITE, 0.6, 0.0, LinearRgba::rgb(6.0, 6.0, 6.0)),
+		stem_mat: m(Color::srgb(0.78, 0.73, 0.64), 0.8, 0.0, LinearRgba::BLACK),
+		cap_red: m(Color::srgb(0.55, 0.07, 0.05), 0.5, 0.0, LinearRgba::BLACK),
+		cap_blue: m(Color::srgb(0.12, 0.25, 0.5), 0.5, 0.0, LinearRgba::BLACK),
+		dot_mat: m(Color::srgb(0.85, 0.83, 0.78), 0.6, 0.0, LinearRgba::BLACK),
 		white: m(Color::srgb(0.98, 0.98, 1.0), 0.3, 0.0, LinearRgba::rgb(9.0, 9.0, 9.0)),
 		dark: m(Color::srgb(0.02, 0.02, 0.03), 0.4, 0.0, LinearRgba::BLACK),
 		gold: m(Color::srgb(1.0, 0.8, 0.2), 0.25, 1.0, LinearRgba::rgb(3.0, 2.0, 0.3)),
@@ -227,24 +227,8 @@ pub fn spawn_patch(
 		}
 		commands.entity(root).add_child(m);
 	}
-	// The faint glow that lets you find it in the dark.
-	let (color, lumens) = if blue {
-		(Color::srgb(0.3, 0.6, 1.0), 40_000.0)
-	} else {
-		(Color::srgb(1.0, 0.25, 0.3), 26_000.0)
-	};
-	let light = commands
-		.spawn((
-			PointLight {
-				color,
-				intensity: lumens,
-				range: 6.0,
-				..default()
-			},
-			Transform::from_xyz(0.0, 0.45, 0.0)
-		))
-		.id();
-	commands.entity(root).add_child(light);
+	// No glow: they are an easter egg, found by whoever looks closely in the grass.
+	let _ = blue;
 	root
 }
 

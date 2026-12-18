@@ -150,6 +150,8 @@ pub struct Guard {
 	/// Mod menu: stood still where he is / sees no one.
 	pub held:        bool,
 	/// Pinning you in a struggle (struggle.rs moves him): he doesn't walk meanwhile.
+	/// Hanging head-first through the lift car's roof hatch (lift/stuck.rs).
+	pub hang:        bool,
 	pub pinning:     bool,
 	pub blind:       bool,
 	/// Where you went since (and how fast you were going there).

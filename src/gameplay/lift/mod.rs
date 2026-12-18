@@ -29,7 +29,7 @@ use crate::{
 	power::PowerState,
 	settings::Settings,
 	story::{Outcome, Story, StoryAction, Subtitles},
-	world::{Aabb, Colliders, Ladders, MapChoice}
+	world::{Aabb, Colliders, MapChoice}
 };
 
 pub mod build;
@@ -37,6 +37,7 @@ pub mod geom;
 pub mod logic;
 pub mod music;
 pub mod sfx;
+mod stuck;
 mod test;
 
 use build::{gone, CarBound};
@@ -77,7 +78,15 @@ pub struct Landing {
 
 pub struct Built {
 	pub mats:       Mats,
-	pub landings:   Vec<Landing>,
+	/// The working car (the wreck stays at the ground floor) and its colliders, car-local.
+	pub car:        Entity,
+	pub car_cols:   Vec<(usize, Aabb)>,
+	/// Its hoist cables: entity and mesh length.
+	pub cables:     Vec<(Entity, f32)>,
+	/// The roof hatch: its hinge, and the lid's collider.
+	pub hatch:      (Entity, usize),
+	/// (floor, its doors): floor 1 and up.
+	pub landings:   Vec<(usize, Landing)>,
 	pub car_leaves: [Entity; 2],
 	pub car_gate:   (usize, Aabb),
 	/// The floor indicators: one per floor, then the one in the car.
@@ -105,20 +114,30 @@ pub struct LiftState {
 	slot:       TuneSlot,
 	tune_ready: bool,
 	/// The ending has the car for itself.
-	parked:     bool
+	parked:     bool,
+	/// You were in the car when it set off: you go with it until it stops.
+	riding:     bool,
+	/// Stuck between floors (stuck.rs): the ride waits.
+	pub stuck:  bool,
+	/// The working car's roof hatch is open.
+	pub hatch_open: bool
 }
 
 impl LiftState {
 	fn new() -> Self {
 		LiftState {
-			car:        Car::new(FLOORS, 0),
+			// Waits at floor 2; it serves floor 1 and up (the ground floor's car is the wreck).
+			car:        Car::new(FLOORS, LOWEST + 1),
 			built:      None,
 			shown:      0,
 			selected:   0,
 			last_y:     0.0,
 			slot:       Arc::new(Mutex::new(None)),
 			tune_ready: false,
-			parked:     false
+			parked:     false,
+			riding:     false,
+			stuck:      false,
+			hatch_open: false
 		}
 	}
 }
@@ -129,13 +148,19 @@ impl Default for LiftState {
 	}
 }
 
+/// The car panel's code for the roof hatch (8 and 9 are the door buttons).
+pub const HATCH_CODE: u8 = 10;
+
+/// The lowest floor the working car serves: the ground floor's is the wreck you climb out of.
+pub const LOWEST: usize = 1;
+
 pub fn testing() -> bool {
 	std::env::args().any(|a| a == "--lift-test")
 }
 
-/// The mains is live: at least half of the power boxes are on (always, in the test).
+/// The mains is live: the generator runs (always, in the test).
 pub fn powered(power: &PowerState) -> bool {
-	testing() || (power.total() > 0 && power.count() * 2 >= power.total())
+	testing() || stuck::testing() || (power.total() > 0 && power.count() * 2 >= power.total())
 }
 
 pub struct LiftPlugin;
@@ -164,6 +189,7 @@ impl Plugin for LiftPlugin {
 		if testing() {
 			app.add_systems(Update, test::run.before(drive));
 		}
+		stuck::add(app);
 	}
 }
 
@@ -188,21 +214,27 @@ fn live(
 	mut materials: ResMut<Assets<StandardMaterial>>,
 	mut images: ResMut<Assets<Image>>,
 	mut cols: ResMut<Colliders>,
-	mut ladders: Option<ResMut<Ladders>>,
-	story: Option<Res<crate::story::Elevator>>
+	placed: Query<&Transform>
 ) {
 	let Some(shaft) = shaft else { return };
 	if state.built.is_some() || !powered(&power) {
 		return;
 	}
+	// The wreck on the ground floor stays (its jammed doors, the hatch, the ladder); only the
+	// dead doors of the floors above go.
+	let upper: Vec<Entity> = shaft
+		.junk
+		.iter()
+		.copied()
+		.filter(|e| placed.get(*e).is_ok_and(|t| t.translation.y > LEVEL - 0.25))
+		.collect();
 	let built = build::go_live(
 		&mut commands,
 		&mut meshes,
 		&mut materials,
 		&mut images,
 		&mut cols,
-		ladders.as_deref_mut(),
-		story.as_deref(),
+		&upper,
 		&shaft
 	);
 	state.built = Some(built);
@@ -260,7 +292,7 @@ fn drive(
 	time: Res<Time>,
 	mut state: ResMut<LiftState>,
 	mut events: EventReader<StoryAction>,
-	player: Res<Player>,
+	mut player: ResMut<Player>,
 	story: Res<Story>,
 	power: Res<PowerState>,
 	sounds: Option<Res<LiftSounds>>,
@@ -282,11 +314,11 @@ fn drive(
 		return;
 	}
 	let powered = powered(&power);
-	// The ending takes the car: it waits at the ground floor with its doors open.
+	// The ending takes the shaft: the car goes up out of the way, doors shut.
 	if story.fall.is_some() || story.outcome != Outcome::Playing {
 		if !state.parked {
 			state.parked = true;
-			state.car.park(0, 1.0);
+			state.car.park(FLOORS - 1, 0.0);
 		}
 		return;
 	}
@@ -297,7 +329,11 @@ fn drive(
 	let vol = settings.master * settings.effects;
 	let car_y = state.car.pos * LEVEL;
 	let mut ev: Vec<Event> = Vec::new();
-	for code in presses {
+	for code in presses.iter().copied() {
+		if code == HATCH_CODE {
+			hatch_press(state, &mut player, &mut subs);
+			continue;
+		}
 		if !powered {
 			ev.push(Event::Dead);
 			continue;
@@ -305,6 +341,7 @@ fn drive(
 		let e = match code {
 			8 => state.car.open_button(powered),
 			9 => state.car.close_button(),
+			f if (f as usize) < LOWEST => Vec::new(),
 			f => state.car.press(f as usize, powered)
 		};
 		if let Some(s) = &sounds {
@@ -316,7 +353,7 @@ fn drive(
 	let y0 = floor_y(state.car.at);
 	let blocked = !state.car.moving() && (in_doorway(player.pos, y0) || (inside && in_doorway(player.pos, car_y)));
 	ev.extend(state.car.step(
-		time.delta_secs().min(0.1),
+		if state.stuck { 0.0 } else { time.delta_secs().min(0.1) },
 		Input {
 			powered,
 			inside,
@@ -411,6 +448,43 @@ fn drive(
 	}
 }
 
+/// Whether you're up on the working car's roof (car at `car_y`).
+pub fn on_roof(
+	p: Vec3,
+	car_y: f32
+) -> bool {
+	p.x > SH_X0 && p.x < SH_X1 && p.z > SH_Z0 && p.z < SH_Z1 && p.y > car_y + CAB_TOP - 0.2 && p.y < car_y + CAB_TOP + 1.6
+}
+
+/// The roof hatch, from inside or on top: open it, climb out through it, or drop back in.
+fn hatch_press(
+	state: &mut LiftState,
+	player: &mut Player,
+	subs: &mut Subtitles
+) {
+	let car_y = state.car.pos * LEVEL;
+	let hc = build::hatch_centre();
+	if !state.hatch_open {
+		state.hatch_open = true;
+		subs.say("The service hatch. It gives.", 2.0);
+		return;
+	}
+	if on_roof(player.pos, car_y) {
+		player.pos = Vec3::new(hc.x + 0.45, car_y + 0.081, hc.y);
+	} else {
+		player.pos = Vec3::new(hc.x + HATCH_STEP, car_y + CAB_TOP + 0.081, hc.y);
+		if state.car.moving() {
+			subs.say("Out on the roof, the cables thrumming past...", 2.4);
+		}
+	}
+	player.vel = Vec3::ZERO;
+	player.on_ground = true;
+	state.riding = false;
+}
+
+/// Where you stand on the roof once you're through: beside the hatch, off its hole.
+const HATCH_STEP: f32 = build::HATCH + 0.35;
+
 /// Every frame, before anyone moves: the car, its doors, its colliders, and you in it.
 #[allow(clippy::too_many_arguments)]
 fn carry(
@@ -419,17 +493,18 @@ fn carry(
 	mut cols: ResMut<Colliders>,
 	mut player: ResMut<Player>,
 	mut tf: Query<&mut Transform>,
-	mut bounds: Query<(&CarBound, &mut Interactable)>
+	mut bounds: Query<(&CarBound, &mut Interactable, Has<build::HatchPrompt>)>,
+	mut story: ResMut<Story>
 ) {
 	let (Some(shaft), Some(built)) = (shaft, state.built.as_ref()) else {
 		return;
 	};
 	let car = &state.car;
 	let y = car.pos * LEVEL;
-	if let Ok(mut t) = tf.get_mut(shaft.car) {
+	if let Ok(mut t) = tf.get_mut(built.car) {
 		t.translation.y = y;
 	}
-	for (i, local) in &shaft.car_cols {
+	for (i, local) in &built.car_cols {
 		if cols.0[*i].min.x < -5000.0 {
 			continue; // taken away on purpose (the roof hatch)
 		}
@@ -449,7 +524,7 @@ fn carry(
 	} else {
 		Aabb::new(gl.min + Vec3::Y * y, gl.max + Vec3::Y * y)
 	};
-	for (f, l) in built.landings.iter().enumerate() {
+	for (f, l) in built.landings.iter().map(|(f, l)| (*f, l)) {
 		let here = car.at == f && !car.moving();
 		let ks = if here { k } else { 0.0 };
 		for (i, e) in l.leaves.iter().enumerate() {
@@ -469,21 +544,63 @@ fn carry(
 	}
 	// The cables run from the car's roof to the top of the shaft.
 	let top = LEVEL * FLOORS as f32 - 0.5;
-	for (e, len) in &shaft.cables {
+	for (e, len) in &built.cables {
 		if let Ok(mut t) = tf.get_mut(*e) {
 			let a = y + CAB_TOP + 0.2;
 			t.translation.y = (a + top) * 0.5;
 			t.scale.y = ((top - a).max(0.05)) / len;
 		}
 	}
-	for (b, mut i) in &mut bounds {
-		i.bounds = Aabb::new(b.0.min + Vec3::Y * y, b.0.max + Vec3::Y * y);
+	// The wreck's snapped cables hang from the working car's underside down to the wreck.
+	for (e, len) in &shaft.cables {
+		if let Ok(mut t) = tf.get_mut(*e) {
+			let a = CAB_TOP + 0.2;
+			let b = (y - 0.1).max(a + 0.05);
+			t.translation.y = (a + b) * 0.5;
+			t.scale.y = (b - a) / len;
+		}
 	}
-	// Riding: you go where the car goes, and stay inside it.
-	if car.moving() {
+	let roof = on_roof(player.pos, y);
+	for (b, mut i, hatch) in &mut bounds {
+		i.bounds = Aabb::new(b.0.min + Vec3::Y * y, b.0.max + Vec3::Y * y);
+		if hatch {
+			let want = if !state.hatch_open {
+				"Push the hatch open"
+			} else if roof {
+				"Drop back into the lift"
+			} else {
+				"Climb out onto the roof"
+			};
+			if i.prompt != want {
+				i.prompt = want.into();
+			}
+		}
+	}
+	// The hatch lid follows whether it's open (here, or torn open by stuck.rs).
+	if let Ok(mut h) = tf.get_mut(built.hatch.0) {
+		h.rotation = if state.hatch_open { Quat::from_rotation_z(2.1) } else { Quat::IDENTITY };
+	}
+	if state.hatch_open {
+		cols.0[built.hatch.1] = gone();
+	}
+	// Riding on the roof to the top floor: no room up there between the car and the
+	// machinery. Crushed.
+	if roof && car.pos > (FLOORS - 1) as f32 - 0.25 && story.outcome == Outcome::Playing && !crate::mods::god() {
+		story.outcome = Outcome::Caught("Crushed between the lift and the top of the shaft.".into());
+		player.vel = Vec3::ZERO;
+	}
+	// Riding: you go where the car goes, and stay inside it. Once you're riding you're held
+	// to its floor until it stops (a check of where you are each frame could lose you
+	// between frames, and you'd drop through).
+	// The frame it arrives counts too: its floor still rises those last centimetres.
+	let riding = state.riding;
+	state.riding = false;
+	let car = &state.car;
+	if car.moving() || riding {
 		let p = player.pos;
 		let was = state.last_y;
-		if in_cab(Vec3::new(p.x, p.y - (y - was), p.z), was) {
+		if riding || in_cab(Vec3::new(p.x, p.y - (y - was), p.z), was) {
+			state.riding = state.car.moving();
 			let kept = keep_in_cab(p);
 			player.pos = Vec3::new(kept.x, y + 0.081, kept.z);
 			player.vel = Vec3::ZERO;

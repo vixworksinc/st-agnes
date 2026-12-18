@@ -1,6 +1,7 @@
-//! Power boxes. The building's mains is dead: one breaker panel on each of five
-//! levels (the basement, the ground floor and floors 1-3) has to be brought back
-//! with a minigame that's played while the world carries on, the guard included.
+//! The generator. The building's mains is dead until the generator in the basement's
+//! boiler room is cranked back to life, a minigame that's played while the world
+//! carries on, the guard included. Once it runs: the lights, the lift and the
+//! security panel all come back.
 //!
 //! * `logic`   pure state machines for the four minigames, and every difficulty knob
 //! * `spawn`   where the boxes are, and building them
@@ -38,6 +39,7 @@ impl Plugin for PowerPlugin {
 					systems::drive.after(crate::interact::interact),
 					systems::effects,
 					systems::gate_panel,
+					systems::generator_sound,
 					ui::panel
 				)
 					.chain()

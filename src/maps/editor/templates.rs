@@ -4,6 +4,32 @@ use bevy::math::Vec3;
 
 use super::edit::{fmt_num, fmt_v3};
 
+/// Every model under assets/models (a folder with `<name>.gltf` in it), sorted by name.
+pub fn list_models() -> Vec<String> {
+	let dir = crate::maps::data::maps_dir().parent().map(|p| p.join("models")).unwrap_or_default();
+	let mut out: Vec<String> = std::fs::read_dir(&dir)
+		.map(|rd| {
+			rd.flatten()
+				.filter(|e| e.path().join(format!("{}.gltf", e.file_name().to_string_lossy())).exists())
+				.map(|e| e.file_name().to_string_lossy().to_string())
+				.collect()
+		})
+		.unwrap_or_default();
+	out.sort_by_key(|m| m.to_lowercase());
+	out
+}
+
+/// A model's folder name as words: "metal_office_desk" -> "Metal office desk".
+pub fn pretty_model(m: &str) -> String {
+	let words = m.replace('_', " ");
+	let words = words.trim_end_matches(|c: char| c.is_ascii_digit() || c == ' ').to_string();
+	let mut c = words.chars();
+	match c.next() {
+		Some(f) => f.to_uppercase().collect::<String>() + &c.as_str().to_lowercase(),
+		None => m.to_string()
+	}
+}
+
 /// One entry of the Add menu.
 pub struct Placeable {
 	pub label: &'static str,

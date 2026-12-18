@@ -15,7 +15,7 @@ use crate::{
 
 pub const VM_LAYER: usize = 1;
 /// The flashlight beam, in lumens (lowered while you hold something else).
-pub const BEAM_LUMENS: f32 = 320_000.0;
+pub const BEAM_LUMENS: f32 = 190_000.0;
 /// Where the hand rests in camera space.
 const REST_POS: Vec3 = Vec3::new(0.14, -0.15, -0.34);
 
@@ -62,7 +62,7 @@ pub struct FlashlightState {
 	land:   f32
 }
 
-const LENS_ON: LinearRgba = LinearRgba::rgb(12.0, 11.0, 8.0);
+const LENS_ON: LinearRgba = LinearRgba::rgb(4.0, 3.7, 2.7);
 
 fn toggle_flashlight(
 	keys: Res<ButtonInput<KeyCode>>,

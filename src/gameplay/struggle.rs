@@ -43,6 +43,9 @@ pub struct Struggle {
 	pub msg:      String,
 	/// The third time: unwinnable.
 	pub last:     bool,
+	/// Grabbed from above, through the lift's hatch: winning it doesn't free you yet
+	/// (the firecracker does, lift/stuck.rs), and it's never counted against you.
+	pub hatch:    bool,
 	presses:      u32
 }
 
@@ -91,8 +94,36 @@ pub fn tackled(
 		progress: 0.4,
 		msg: msg.into(),
 		last,
+		hatch: false,
 		presses: 0
 	});
+}
+
+/// Grabbed through the stuck lift's roof hatch: a struggle you can always win.
+pub fn grabbed_from_above(
+	story: &mut Story,
+	msg: &str
+) {
+	if story.struggle.is_some() || story.outcome != Outcome::Playing || story.fall.is_some() {
+		return;
+	}
+	story.struggle = Some(Struggle {
+		t: 0.0,
+		progress: 0.45,
+		msg: msg.into(),
+		last: false,
+		hatch: true,
+		presses: 0
+	});
+}
+
+/// Where his face is (hanging upside down, it's below him).
+pub fn face_of(g: &Guard) -> Vec3 {
+	if g.hang {
+		g.pos - Vec3::Y * 1.78
+	} else {
+		g.pos + Vec3::Y * 1.93
+	}
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -134,7 +165,10 @@ fn struggle(
 			g.pinning = false;
 		}
 	}
-	if s.progress >= 1.0 {
+	if s.progress >= 1.0 && s.hatch {
+		// His grip's broken, but he's still up there: the lift decides what happens next.
+		story.struggle = None;
+	} else if s.progress >= 1.0 {
 		throw_off(
 			&mut story,
 			&mut controls,
@@ -191,7 +225,9 @@ fn face_him(
 	// (On a co-op client his position is the host's, so only the view follows.)
 	if let Some(mut g) = guards.iter_mut().next() {
 		let away = Vec2::new(g.pos.x - player.pos.x, g.pos.z - player.pos.z).normalize_or(Vec2::new(0.0, -1.0));
-		if !crate::net::is_client() {
+		if !crate::net::is_client() && g.hang {
+			g.pinning = true;
+		} else if !crate::net::is_client() {
 			g.pinning = true;
 			// Bent down over you: his face level with yours, close enough to fill the view.
 			let eye = player.pos.y + player.height - 0.12;
@@ -205,9 +241,10 @@ fn face_him(
 		let to = g.pos - player.pos;
 		let want_yaw = (-to.x).atan2(-to.z);
 		let flat = Vec2::new(to.x, to.z).length().max(0.3);
-		let want_pitch = ((g.pos.y + 1.93) - (player.pos.y + player.height - 0.12))
+		let up = if g.hang { 1.4 } else { 0.85 };
+		let want_pitch = (face_of(&g).y - (player.pos.y + player.height - 0.12))
 			.atan2(flat)
-			.clamp(-0.6, 0.85);
+			.clamp(-0.6, up);
 		let mut dy = want_yaw - player.yaw;
 		dy = (dy + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
 		let k = 1.0 - (-dt * 10.0).exp();
@@ -430,7 +467,7 @@ fn face_light(
 	l.intensity = if on { 2500.0 } else { 0.0 };
 	if let (true, Some(g)) = (on, guards.iter().next()) {
 		let eye = player.pos + Vec3::Y * (player.height - 0.12);
-		let face = Vec3::new(g.pos.x, g.pos.y + 1.93, g.pos.z);
+		let face = face_of(g);
 		// Low, between you, a little to the side: under-lit, the way a torch held low lights a face.
 		t.translation = eye + (face - eye) * 0.4 - Vec3::Y * 0.08;
 	}

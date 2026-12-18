@@ -118,7 +118,7 @@ pub fn battery_look(charge: f32) -> (f32, f32) {
 /// Share of the beam's lumens given to the volumetric shaft. In-scatter goes as 1/d^2 from the
 /// lens, so at full power the haze right in front of the torch tonemaps to a flat white disc
 /// wherever there is any fog (the walls need the full power, the haze needs about this much).
-pub const SHAFT_FRACTION: f32 = 0.02;
+pub const SHAFT_FRACTION: f32 = 0.003;
 
 /// Lumens for the shaft's twin light given the beam's.
 pub fn shaft_intensity(beam: f32) -> f32 {
@@ -194,7 +194,7 @@ pub fn tube_glow(
 	level: f32,
 	dist: f32
 ) -> f32 {
-	level.clamp(0.0, 1.0) / (1.0 + (dist / 4.0).powi(2))
+	level.clamp(0.0, 1.0) / (1.0 + (dist / 2.5).powi(2))
 }
 
 #[cfg(test)]

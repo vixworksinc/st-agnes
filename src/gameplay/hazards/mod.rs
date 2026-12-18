@@ -74,30 +74,38 @@ impl Flicker {
 	}
 }
 
-/// A light fitting that still works, flickering: spawn under a tube.
+/// A light fitting that still works, flickering: spawn under a tube. It shines down
+/// into its own room (a wide spot, not a point light), so it does not light the floor
+/// above through the slab, and it is a weak old tube: it lights the room under it,
+/// not the building.
 pub fn flicker_light(
 	commands: &mut Commands,
 	at: Vec3,
 	seed: u64
 ) {
 	commands.spawn((
-		PointLight {
+		SpotLight {
 			color: Color::srgb(0.82, 0.92, 1.0),
 			intensity: 0.0,
-			range: 7.0,
+			range: 6.0,
 			radius: 0.3,
+			inner_angle: 0.55,
+			outer_angle: 1.2,
 			shadows_enabled: false,
 			..default()
 		},
-		Transform::from_translation(at),
-		Flicker::new(9_000.0, seed)
+		Transform::from_translation(at).looking_to(Vec3::NEG_Y, Vec3::X),
+		Flicker::new(FLICKER_LUMENS, seed)
 	));
 }
+
+/// A working tube's brightness at full (lumens).
+pub const FLICKER_LUMENS: f32 = 4_500.0;
 
 fn flicker(
 	time: Res<Time>,
 	player: Res<Player>,
-	mut lights: Query<(&mut PointLight, &mut Flicker, &Transform)>,
+	mut lights: Query<(&mut SpotLight, &mut Flicker, &Transform)>,
 	mut noise: EventWriter<Noise>
 ) {
 	let dt = time.delta_secs();

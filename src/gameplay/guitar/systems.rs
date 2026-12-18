@@ -201,13 +201,31 @@ fn start_song(
 	settings: &Settings
 ) {
 	let def: &'static SongDef = SONGS[g.sel];
-	let r = synth::render(def);
 	let mk = |sources: &mut Assets<AudioSource>, s: &[f32]| {
 		sources.add(AudioSource {
 			bytes: synth::wav(s).into()
 		})
 	};
-	let (band_h, guitar_h) = (mk(sources, &r.band), mk(sources, &r.guitar));
+	// A recorded song plays its files; read now (a second at most) so both start together.
+	let recorded = def.recording.and_then(|dir| {
+		let dir = crate::photo::assets_dir().join(dir);
+		let band = std::fs::read(dir.join("band.wav")).ok()?;
+		let lead = std::fs::read(dir.join("lead.wav")).ok()?;
+		Some((band, lead))
+	});
+	let (band_h, guitar_h) = match recorded {
+		Some((band, lead)) => (
+			sources.add(AudioSource { bytes: band.into() }),
+			sources.add(AudioSource { bytes: lead.into() })
+		),
+		None => {
+			if def.recording.is_some() {
+				warn!("guitar: the recording of {:?} is missing; playing it synthesised", def.title);
+			}
+			let r = synth::render(def);
+			(mk(sources, &r.band), mk(sources, &r.guitar))
+		}
+	};
 	let vol = Volume::Linear(volume(settings));
 	let band = commands
 		.spawn((AudioPlayer::new(band_h), PlaybackSettings::DESPAWN.with_volume(vol)))

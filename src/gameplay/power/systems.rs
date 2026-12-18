@@ -92,7 +92,7 @@ pub(super) fn use_box(
 				Kind::Sequence => "A breaker panel. The indicators are cycling... I have to copy them.",
 				Kind::Wires => "The wiring's torn out of its loom. Colour to colour.",
 				Kind::Tuning => "A relay on a dial, and a walkie crackling off it. Find the signal.",
-				Kind::Crank => "The mains handle's seized. A hand crank, then."
+				Kind::Crank => "The generator. Dead cold... I have to crank it over."
 			},
 			3.0
 		);
@@ -215,12 +215,7 @@ pub(super) fn drive(
 		power.on[s.box_i] = true;
 		noise.write(Noise(front, DONE_NOISE));
 		subs.say(
-			&format!(
-				"Power box {} is on. {} of {}.",
-				BOXES[s.box_i].name,
-				power.count(),
-				power.total()
-			),
+			"It catches. The generator's running.",
 			2.6
 		);
 		return;
@@ -278,7 +273,10 @@ pub(super) fn effects(
 					3.6
 				);
 			}
-			Stage::Full => subs.say("That's all of them. The whole building is humming.", 3.2),
+			Stage::Full => subs.say(
+				"Lights are coming on all through the building. The security panel should answer now.",
+				3.6
+			),
 			_ => {}
 		}
 		*last = stage;
@@ -302,7 +300,7 @@ pub(super) fn gate_panel(
 			*stash = Some((p.prompt.clone(), p.action.clone()));
 			p.prompt = "Security panel (dead)".into();
 			p.action = Action::Message(format!(
-				"{DEAD_PANEL}. No mains. The power boxes are somewhere on each floor."
+				"{DEAD_PANEL}. No mains. There was a generator down in the basement."
 			));
 		} else if is_dead && live {
 			if let Some((prompt, action)) = stash.take() {
@@ -545,4 +543,53 @@ pub(super) fn power_test(
 			}
 		}
 	}
+}
+
+/// The generator's own sounds: the engine labouring while you work on it, and it catching.
+#[derive(Default)]
+pub(super) struct GeneratorSfx {
+	working: Option<Handle<AudioSource>>,
+	on:      Option<Handle<AudioSource>>,
+	/// The looping sound while the minigame is open.
+	playing: Option<Entity>,
+	/// How many were on last frame (a restart starts it over).
+	was_on:  usize
+}
+
+pub(super) fn generator_sound(
+	mut commands: Commands,
+	power: Res<PowerState>,
+	settings: Res<crate::settings::Settings>,
+	mut sources: ResMut<Assets<AudioSource>>,
+	mut st: Local<GeneratorSfx>
+) {
+	let file = |sources: &mut Assets<AudioSource>, bytes: &'static [u8]| {
+		sources.add(AudioSource {
+			bytes: std::sync::Arc::from(bytes)
+		})
+	};
+	let working = st
+		.working
+		.get_or_insert_with(|| file(&mut sources, include_bytes!("../../../assets/audio/sfx/generator_working.mp3")))
+		.clone();
+	let on = st
+		.on
+		.get_or_insert_with(|| file(&mut sources, include_bytes!("../../../assets/audio/sfx/generator_on.mp3")))
+		.clone();
+	let vol = bevy::audio::Volume::Linear(settings.effects.clamp(0.0, 1.0));
+	match (power.session.is_some(), st.playing) {
+		(true, None) => {
+			st.playing = Some(commands.spawn((AudioPlayer::new(working), PlaybackSettings::LOOP.with_volume(vol))).id());
+		}
+		(false, Some(e)) => {
+			commands.entity(e).try_despawn();
+			st.playing = None;
+		}
+		_ => {}
+	}
+	let n = power.count();
+	if n > st.was_on {
+		commands.spawn((AudioPlayer::new(on), PlaybackSettings::DESPAWN.with_volume(vol)));
+	}
+	st.was_on = n;
 }

@@ -283,10 +283,14 @@ impl Editor {
 		f: Field
 	) -> Option<f32> {
 		let i = self.sel_idx()?;
+		if f == Field::Angle {
+			return self.item_text(i).and_then(edit::yaw_of);
+		}
 		let (lo, hi) = self.doc.prims[i].bounds?;
 		match f {
 			Field::Pos(a) => self.pos_ref(i).map(|p| p[a]),
-			Field::Size(a) => self.has_size(i).then(|| (hi - lo)[a])
+			Field::Size(a) => self.has_size(i).then(|| (hi - lo)[a]),
+			Field::Angle => None
 		}
 	}
 
@@ -308,7 +312,8 @@ impl Editor {
 				w[a] = d;
 				self.nudge_exact(w)
 			}
-			Field::Size(a) => self.resize_world(a, true, d)
+			Field::Size(a) => self.resize_world(a, true, d),
+			Field::Angle => self.rotate_by(d)
 		}
 	}
 
@@ -390,7 +395,16 @@ impl Editor {
 		let Some(p) = self.placing.and_then(|p| self.placeable(p)) else {
 			return;
 		};
-		let text = (p.make)(at, &self.default_material());
+		let mut text = (p.make)(at, &self.default_material());
+		// From the object library: the Prop, with the chosen model.
+		let model = self.place_model.take();
+		let label = match &model {
+			Some(m) if p.label == "Prop" => {
+				text = text.replace("wooden_crate_01", m);
+				super::templates::pretty_model(m)
+			}
+			_ => p.label.to_string()
+		};
 		let root = self.doc.root.clone();
 		let Some(Ok(sp)) = self.doc.scans.get(&root).map(|s| s.as_ref().map(|f| &f.raw)) else {
 			return self.show_error(
@@ -417,10 +431,9 @@ impl Editor {
 					},
 					0
 				));
-				self.log.push(format!("Added {}", p.label));
+				self.log.push(format!("Added {label}"));
 				self.say(format!(
-					"Added {}. Drag its arrows to fine-tune. Click Add to put down another.",
-					p.label
+					"Added {label}. Drag its arrows to fine-tune, or type an angle to turn it. Click Add to put down another."
 				));
 				self.idle = 0.0;
 				self.placing = None;
@@ -627,8 +640,32 @@ impl Editor {
 				};
 				self.say("Move the mouse to where it should go and click. Esc cancels.");
 			}
+			Cmd::OpenLibrary => {
+				if self.models.is_empty() {
+					self.models = super::templates::list_models();
+				}
+				self.page = 0;
+				self.modal = Modal::Library;
+			}
+			Cmd::PlaceModel(i) => {
+				let Some(m) = self.models.get(i).cloned() else { return };
+				let Some(index) = PALETTE.iter().position(|p| p.label == "Prop") else { return };
+				self.place_model = Some(m.clone());
+				self.placing = Some(Placing { prefab: false, index });
+				self.modal = Modal::None;
+				self.tool = if self.tool == Tool::Select {
+					Tool::Move
+				} else {
+					self.tool
+				};
+				self.say(format!(
+					"{}: move the mouse to where it should go and click. Esc cancels.",
+					super::templates::pretty_model(&m)
+				));
+			}
 			Cmd::CancelPlace => {
 				self.placing = None;
+				self.place_model = None;
 				self.say("Cancelled.");
 			}
 			Cmd::Material(m) => {

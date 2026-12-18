@@ -1,0 +1,15 @@
+// The whole story map in one place, for the map editor only (`--edit assets/maps/whole.ron`):
+// the hall, the wing and its eight floors, the grounds, the car park and the shed. The game never
+// loads this file; each part is still built from its own file, and edits here land in those files.
+//
+// Not here (made by Rust): the hall's ceiling tiles, rubble and litter, the wing's rooms and
+// furniture, the forest, grass and the road's surface, the car park's cracks.
+(
+	items: [
+		Include(file: "abandoned.ron"),
+		Include(file: "extension.ron"),
+		Include(file: "outside/outside.ron"),
+		Include(file: "hospital/hospital.ron"),
+		Include(file: "abandoned/shed.ron"),
+	],
+)

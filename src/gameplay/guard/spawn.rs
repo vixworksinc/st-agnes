@@ -71,6 +71,7 @@ fn new_guard(
 		hunt: 0.0,
 		stun: 0.0,
 		held: false,
+		hang: false,
 		pinning: false,
 		blind: false,
 		sees: false,

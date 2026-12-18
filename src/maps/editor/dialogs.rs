@@ -1,6 +1,9 @@
 //! Menus and messages that sit in front of the map: Add, materials, files, history, help, the
 //! welcome, errors and confirmations. Also the tour card.
 
+/// Models on one page of the object library.
+const MODELS_PER_PAGE: usize = 24;
+
 use bevy::{prelude::*, ui::FocusPolicy};
 
 use super::{
@@ -342,6 +345,50 @@ fn build_modal(
 					}
 				});
 			}
+			buttons(c, |b| {
+				btn(
+					b,
+					Cmd::OpenLibrary,
+					"Object library...",
+					"Every model in the game (furniture, lamps, boxes, plants, cars...): pick one and place it.",
+					GO
+				);
+				close_btn(b, "Cancel");
+			});
+		}),
+		Modal::Library => card(p, 760.0, |c| {
+			c.spawn(heading("Object library", 30.0, ACCENT));
+			c.spawn(text(
+				format!(
+					"{} models. Click one, then click in the 3D view to place it. Turn it with the ring or type an angle.",
+					ed.models.len()
+				),
+				BODY,
+				DIM
+			));
+			c.spawn(Node {
+				flex_wrap: FlexWrap::Wrap,
+				column_gap: Val::Px(6.0),
+				row_gap: Val::Px(6.0),
+				align_content: AlignContent::FlexStart,
+				..default()
+			})
+			.with_children(|g| {
+				for (i, m) in ed.models.iter().enumerate().skip(ed.page * MODELS_PER_PAGE).take(MODELS_PER_PAGE) {
+					let name = super::templates::pretty_model(m);
+					button(
+						g,
+						Cmd::PlaceModel(i),
+						&name,
+						"",
+						&format!("{name}
+models/{m}"),
+						Look::NORMAL,
+						170.0
+					);
+				}
+			});
+			pager(c, ed.page, ed.pages(ed.models.len(), MODELS_PER_PAGE));
 			buttons(c, |b| close_btn(b, "Cancel"));
 		}),
 		Modal::Materials => card(p, 640.0, |c| {

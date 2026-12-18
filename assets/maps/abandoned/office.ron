@@ -24,7 +24,7 @@
 
 		// ---- The office door, lying on the hall floor ----
 		Piece(at: (-8.4, 0.03, -0.9), size: (0.9, 0.045, 2.05), rot: (0, 22.918, 0), mat: "wood"),
-		Invisible(min: (-9.2, 0, -1.9), max: (-7.6, 0.055, 0.1)),
+		Invisible(min: (-9.2, 0, -0.5), max: (-7.6, 0.055, 1.5)),
 
 		// ---- Desk at (-10.2, -6.8): top, four legs, drawers on the right, and its collider ----
 		Group(at: (-10.2, 0, -6.8), items: [

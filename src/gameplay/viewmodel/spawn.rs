@@ -87,7 +87,7 @@ fn spawn_beam(
 				shadow_depth_bias: 0.04,
 				shadow_normal_bias: 0.9,
 				inner_angle: 0.08,
-				outer_angle: 0.5,
+				outer_angle: 0.62,
 				..default()
 			},
 			// A little right of and below the eye, aimed at the crosshair.

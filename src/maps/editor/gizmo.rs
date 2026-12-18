@@ -319,7 +319,8 @@ impl Editor {
 				};
 				let total = d.turn.update(angle_deg(d.origin, p));
 				let target = if d.free_turn {
-					snap_to(total, turn_step(fine))
+					// Snap off: any angle (whole degrees).
+					snap_to(total, if self.snap { turn_step(fine) } else { 1.0 })
 				} else {
 					snap_to(total, 90.0)
 				};

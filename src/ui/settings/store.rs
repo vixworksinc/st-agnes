@@ -62,14 +62,14 @@ impl Default for Settings {
 			graphics:        3,
 			cs_camera:       true,
 			footage:         true,
-			grain:           1.0,
-			chromatic:       1.0,
+			grain:           0.0,
+			chromatic:       0.0,
 			gamma:           0,
-			brightness:      1.0,
+			brightness:      0.95,
 			foveal:          false,
 			parallax:        3,
 			auto_hop:        true,
-			vhs_intensity:   0.4,
+			vhs_intensity:   0.2,
 			reduce_flashing: true
 		}
 	}

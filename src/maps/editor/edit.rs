@@ -332,6 +332,17 @@ pub fn rotate(
 	rotate_deg(item, 90.0 * dir as f32)
 }
 
+/// Which way an item faces, in degrees: its `yaw`, or `rot.y` for pieces, decos and nodes.
+pub fn yaw_of(item: &str) -> Option<f32> {
+	if !turns_freely(item) {
+		return None;
+	}
+	if let Some(y) = field(item, "yaw") {
+		return y.trim().parse().ok();
+	}
+	Some(field(item, "rot").and_then(parse_v3).map(|r| r.y).unwrap_or(0.0))
+}
+
 /// Does this item turn by any angle (a `yaw` or `rot`), rather than only in quarters (a box)?
 pub fn turns_freely(item: &str) -> bool {
 	let kind = item.split('(').next().unwrap_or("").trim();

@@ -49,6 +49,9 @@ pub(super) fn library(scene: &Scene) -> HashMap<String, Mat> {
 	list.into_iter().map(|(n, m)| (n.to_string(), m)).collect()
 }
 
+/// The names in `library`, for the editor's save check (a test keeps them the same).
+pub const LIBRARY_NAMES: &[&str] = &["floor", "floor_back", "raw", "facade", "wall_hall", "wall_office", "wall_back", "wall_white", "wall_grey", "dado", "rust", "rust_orange", "wood", "desk_wood", "galv", "grid", "diffuser", "glass", "fabric", "bottle", "card", "pipe", "rebar", "flood_water", "puddle", "damp"];
+
 /// The same library for `--edit assets/maps/abandoned.ron` / `--map`: builds the game's materials
 /// so the file's names resolve, instead of failing every one of them and building nothing.
 pub fn editor_library(

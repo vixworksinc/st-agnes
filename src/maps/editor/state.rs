@@ -21,6 +21,8 @@ pub enum Modal {
 	Welcome,
 	Help,
 	Add,
+	/// Every model in assets/models, to place one.
+	Library,
 	Materials,
 	Files,
 	History,
@@ -42,6 +44,8 @@ pub enum Cmd {
 	Close,
 	/// Add menu: an entry of the palette (false) or the prefab list (true).
 	Place(bool, usize),
+	OpenLibrary,
+	PlaceModel(usize),
 	CancelPlace,
 	Material(String),
 	OpenMaterials,
@@ -67,7 +71,9 @@ pub enum Cmd {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Field {
 	Pos(usize),
-	Size(usize)
+	Size(usize),
+	/// Which way it faces, in degrees (props, pieces, groups: anything that turns freely).
+	Angle
 }
 
 impl Field {
@@ -78,7 +84,8 @@ impl Field {
 			Field::Pos(_) => "Z (m)",
 			Field::Size(0) => "Width (m)",
 			Field::Size(1) => "Height (m)",
-			Field::Size(_) => "Depth (m)"
+			Field::Size(_) => "Depth (m)",
+			Field::Angle => "Angle (degrees)"
 		}
 	}
 
@@ -92,6 +99,7 @@ impl Field {
 			Field::Size(_) => {
 				"How deep or thick it is, front to back. Click and type a number, or press and drag sideways."
 			}
+			Field::Angle => "Which way it faces, any angle from -180 to 180. Click and type a number, or press and drag sideways."
 		}
 	}
 }

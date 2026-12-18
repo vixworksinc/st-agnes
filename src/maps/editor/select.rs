@@ -385,10 +385,22 @@ pub fn pick(
 	origin: Vec3,
 	dir: Vec3
 ) -> Option<usize> {
+	// Something you can see wins over an invisible collider or a mark around it (a door's
+	// collision box is bigger than the door, so the ray meets it first).
+	pick_where(prims, origin, dir, |p| !matches!(p.kind.as_str(), "Invisible" | "Mark"))
+		.or_else(|| pick_where(prims, origin, dir, |_| true))
+}
+
+fn pick_where(
+	prims: &[Prim],
+	origin: Vec3,
+	dir: Vec3,
+	ok: impl Fn(&Prim) -> bool
+) -> Option<usize> {
 	let mut best: Option<(f32, f32, usize)> = None;
 	for (i, p) in prims.iter().enumerate() {
 		let Some((lo, hi)) = p.bounds else { continue };
-		if p.container {
+		if p.container || !ok(p) {
 			continue;
 		}
 		let Some(t) = ray_aabb(origin, dir, lo, hi) else {

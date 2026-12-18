@@ -16,7 +16,7 @@ use crate::{
 	maps::extension::{FLOORS, SH_DOOR, X0},
 	story::StoryAction,
 	textures::Rng,
-	world::{Aabb, Colliders, Ladders}
+	world::{Aabb, Colliders}
 };
 
 /// A box in car-local space the crosshair has to hit; follows the car.
@@ -174,31 +174,37 @@ pub fn go_live(
 	materials: &mut Assets<StandardMaterial>,
 	images: &mut Assets<Image>,
 	cols: &mut Colliders,
-	ladders: Option<&mut Ladders>,
-	story: Option<&crate::story::Elevator>,
+	upper_junk: &[Entity],
 	shaft: &Shaft
 ) -> super::Built {
 	let mats = make_mats(materials, images);
-	// The wreck goes: jammed doors, rusted landing doors, the torn ladder.
-	for e in &shaft.junk {
+	// The dead doors of the floors above go; the wreck at the ground floor stays as it is.
+	for e in upper_junk {
 		commands.entity(*e).despawn();
 	}
 	for i in &shaft.junk_cols {
-		cols.0[*i] = gone();
-	}
-	if let Some(l) = ladders {
-		l.0.clear();
-	}
-	if let Some(s) = story {
-		for e in s.doors {
-			commands.entity(e).despawn();
-		}
-		cols.0[s.door_col] = gone();
-		for e in [s.door_prompt, s.hatch_prompt, s.ladder_prompt] {
-			commands.entity(e).despawn();
+		if cols.0[*i].min.y > crate::maps::extension::LEVEL - 0.5 {
+			cols.0[*i] = gone();
 		}
 	}
-	let car = shaft.car;
+	// The working car: a steel box of its own, from floor 1 up, above the wreck.
+	let (car, car_cols, cables, hatch) = car_shell(commands, meshes, cols, &mats);
+	// The hatch from inside (and from the roof): open it, climb out, drop back in.
+	let hc = hatch_centre();
+	let hatch_bounds = Aabb::new(
+		Vec3::new(hc.x - HATCH, CAB_TOP - 0.4, hc.y - HATCH),
+		Vec3::new(hc.x + HATCH, CAB_TOP + 0.5, hc.y + HATCH)
+	);
+	commands.spawn((
+		Transform::default(),
+		Interactable {
+			prompt: "Push the hatch open".into(),
+			bounds: hatch_bounds,
+			action: Action::Story(StoryAction::Lift(super::HATCH_CODE))
+		},
+		CarBound(hatch_bounds),
+		HatchPrompt
+	));
 	let steel = &mats.steel;
 	let mut displays = Vec::new();
 	let mut landings = Vec::new();
@@ -214,7 +220,7 @@ pub fn go_live(
 			.id()
 	};
 	let width = SH_DOOR.1 - SH_DOOR.0;
-	for f in 0..FLOORS {
+	for f in super::LOWEST..FLOORS {
 		let y0 = floor_y(f);
 		// Doors: two leaves in the wall's opening.
 		let mut leaves = [Entity::PLACEHOLDER; 2];
@@ -312,7 +318,7 @@ pub fn go_live(
 			Vec3::new(X0 - 0.3, y0, SH_DOOR.0),
 			Vec3::new(X0 - 0.02, y0 + 2.2, SH_DOOR.1)
 		));
-		landings.push(Landing { leaves, col });
+		landings.push((f, Landing { leaves, col }));
 	}
 
 	// ---- the car
@@ -413,7 +419,7 @@ pub fn go_live(
 	);
 	kid(commands, e);
 	let mut buttons = Vec::new();
-	for f in 0..FLOORS {
+	for f in super::LOWEST..FLOORS {
 		let (row, col) = ((FLOORS - 1 - f) / 2, if f % 2 == 1 { 0 } else { 1 });
 		let (bx_, by) = (px + 0.075 - col as f32 * 0.15, 1.6 - row as f32 * 0.12);
 		let pos = Vec3::new(bx_, by, pz - 0.018);
@@ -479,6 +485,10 @@ pub fn go_live(
 
 	super::Built {
 		mats,
+		car,
+		car_cols,
+		cables,
+		hatch,
 		landings,
 		car_leaves,
 		car_gate: (gate_col, gate_local),
@@ -516,6 +526,97 @@ fn display_label(
 		commands.entity(car).add_child(e);
 	}
 }
+
+/// The working car's shell: floor, walls either side of the doorway, header and roof, each
+/// with its collider (car-local, as at the ground floor; `carry` lifts them), and two hoist
+/// cables. A service hatch in the roof, shut. It starts at floor 2.
+fn car_shell(
+	commands: &mut Commands,
+	meshes: &mut Assets<Mesh>,
+	cols: &mut Colliders,
+	mats: &Mats
+) -> (Entity, Vec<(usize, Aabb)>, Vec<(Entity, f32)>, (Entity, usize)) {
+	let (x0, x1, z0, z1, top) = (CAB_X0 - 0.04, CAB_X1, CAB_Z0 - 0.04, CAB_Z1 + 0.04, CAB_TOP);
+	let start = floor_y(super::LOWEST + 1);
+	let car = commands
+		.spawn((Transform::from_xyz(0.0, start, 0.0), Visibility::default()))
+		.id();
+	let (mx, mz, h) = ((x0 + x1) * 0.5, (z0 + z1) * 0.5, HATCH);
+	let boxes = [
+		// floor (thick, so a push out of it is always upward)
+		(Vec3::new(x0, -0.22, z0), Vec3::new(x1, 0.08, z1)),
+		// the roof, round the hatch
+		(Vec3::new(x0, top, z0), Vec3::new(x1, top + 0.06, mz - h)),
+		(Vec3::new(x0, top, mz + h), Vec3::new(x1, top + 0.06, z1)),
+		(Vec3::new(x0, top, mz - h), Vec3::new(mx - h, top + 0.06, mz + h)),
+		(Vec3::new(mx + h, top, mz - h), Vec3::new(x1, top + 0.06, mz + h)),
+		// back and the two sides
+		(Vec3::new(x0, 0.0, z0), Vec3::new(x0 + 0.04, top, z1)),
+		(Vec3::new(x0, 0.0, z0), Vec3::new(x1, top, z0 + 0.04)),
+		(Vec3::new(x0, 0.0, z1 - 0.04), Vec3::new(x1, top, z1)),
+		// the front either side of the doorway, and the header
+		(Vec3::new(x1 - 0.04, 0.0, z0), Vec3::new(x1, top, SH_DOOR.0)),
+		(Vec3::new(x1 - 0.04, 0.0, SH_DOOR.1), Vec3::new(x1, top, z1)),
+		(Vec3::new(x1 - 0.04, 2.2, SH_DOOR.0), Vec3::new(x1, top, SH_DOOR.1))
+	];
+	let mut car_cols = Vec::new();
+	for (lo, hi) in boxes {
+		let e = commands
+			.spawn((
+				Mesh3d(meshes.add(Cuboid::from_size(hi - lo))),
+				MeshMaterial3d(mats.plate.clone()),
+				Transform::from_translation((lo + hi) * 0.5)
+			))
+			.id();
+		commands.entity(car).add_child(e);
+		let local = Aabb::new(lo, hi);
+		car_cols.push((cols.0.len(), local));
+		cols.0.push(Aabb::new(lo + Vec3::Y * start, hi + Vec3::Y * start));
+	}
+	// The hatch: a lid on a hinge along its -x edge.
+	let hinge = commands
+		.spawn((Transform::from_xyz(mx - h, top + 0.03, mz), Visibility::default()))
+		.id();
+	let lid = commands
+		.spawn((
+			Mesh3d(meshes.add(Cuboid::new(2.0 * h, 0.04, 2.0 * h))),
+			MeshMaterial3d(mats.steel.clone()),
+			Transform::from_xyz(h, 0.0, 0.0)
+		))
+		.id();
+	commands.entity(hinge).add_child(lid);
+	commands.entity(car).add_child(hinge);
+	let lid_local = Aabb::new(Vec3::new(mx - h, top, mz - h), Vec3::new(mx + h, top + 0.06, mz + h));
+	let lid_col = cols.0.len();
+	car_cols.push((lid_col, lid_local));
+	cols.0.push(Aabb::new(lid_local.min + Vec3::Y * start, lid_local.max + Vec3::Y * start));
+	let mut cables = Vec::new();
+	let mid = Vec2::new((x0 + x1) * 0.5, (z0 + z1) * 0.5);
+	for dz in [-0.45, 0.45] {
+		let e = commands
+			.spawn((
+				Mesh3d(meshes.add(Cylinder::new(0.012, 1.0))),
+				MeshMaterial3d(mats.steel.clone()),
+				Transform::from_xyz(mid.x, start + top, mid.y + dz),
+				NotShadowCaster
+			))
+			.id();
+		cables.push((e, 1.0));
+	}
+	(car, car_cols, cables, (hinge, lid_col))
+}
+
+/// The prompt at the working car's roof hatch.
+#[derive(Component)]
+pub struct HatchPrompt;
+
+/// The middle of the working car's roof hatch (x, z).
+pub fn hatch_centre() -> Vec2 {
+	Vec2::new((CAB_X0 - 0.04 + CAB_X1) * 0.5, (CAB_Z0 + CAB_Z1) * 0.5)
+}
+
+/// Half the width of the working car's roof hatch.
+pub const HATCH: f32 = 0.34;
 
 pub fn gone() -> Aabb {
 	Aabb::new(Vec3::splat(-9999.0), Vec3::splat(-9999.0))

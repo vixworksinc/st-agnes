@@ -115,6 +115,24 @@ impl Inventory {
 	}
 }
 
+/// Throw one of yours from `from` at `vel` (a scripted moment: the lift's hatch).
+/// False if you're out.
+pub fn throw_scripted(
+	commands: &mut Commands,
+	meshes: &mut Assets<Mesh>,
+	mats: &mut Assets<StandardMaterial>,
+	inv: &mut Inventory,
+	from: Vec3,
+	vel: Vec3
+) -> bool {
+	if inv.crackers == 0 {
+		return false;
+	}
+	inv.crackers -= 1;
+	models::spawn_thrown(commands, meshes, mats, from, vel, false);
+	true
+}
+
 fn slot(i: Item) -> usize {
 	ITEMS.iter().position(|x| *x == i).unwrap()
 }

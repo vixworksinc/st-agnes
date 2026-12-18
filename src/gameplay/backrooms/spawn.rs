@@ -359,6 +359,7 @@ pub(super) fn build_world(
 					guards::spawn_stalkers(&mut commands, &st.lv);
 					let force = std::env::args().any(|a| a == "--backrooms-test") && st.k < 3;
 					siren::spawn(&mut commands, &mut meshes, &mut mats, &st.lv, force);
+					super::goober::spawn(&mut commands, &mut meshes, &mut mats, &mut images, &st.lv);
 					if let (Some(c), Some(snd)) = (st.lv.maze.safe, &sounds) {
 						super::audio::spawn_radio(
 							&mut commands,

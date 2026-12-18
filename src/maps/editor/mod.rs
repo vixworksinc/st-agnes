@@ -179,6 +179,10 @@ pub struct Editor {
 	pub log:          log::HistoryLog,
 	pub tour:         tour::Tour,
 	pub placing:      Option<Placing>,
+	/// The model the object library is placing (a `Prop` with this model).
+	pub place_model:  Option<String>,
+	/// Every model in assets/models, for the object library (read when it opens).
+	pub models:       Vec<String>,
 	/// Where the see-through preview of what is being added sits.
 	pub ghost:        Option<Vec3>,
 	pub drag:         Option<Drag>,
@@ -220,7 +224,7 @@ impl Editor {
 			snap: true,
 			map_view: false,
 			labels: false,
-			live: false,
+			live: true,
 			idle: 0.0,
 			status: String::new(),
 			status_age: 0.0,
@@ -238,6 +242,8 @@ impl Editor {
 			log: default(),
 			tour: tour::Tour::new(false),
 			placing: None,
+			place_model: None,
+			models: Vec::new(),
 			ghost: None,
 			drag: None,
 			hover_handle: None,
