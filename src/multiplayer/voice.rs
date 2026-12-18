@@ -202,64 +202,32 @@ fn start(
 			warn!("voice: no speakers");
 			return;
 		};
-		// Per speaker: a sink, samples waiting to go in, when the last packet came, and the volume.
-		struct Voice {
-			key:  u16,
-			ch:   u16,
-			sink: rodio::Sink,
-			wait: Vec<f32>,
-			last: std::time::Instant,
-			vol:  f32
-		}
-		let mut voices: Vec<Voice> = Vec::new();
-		// Packets arrive unevenly over the network: hold 140 ms back before starting
-		// (or restarting after a gap) so a late packet doesn't leave a hole.
-		const PREROLL: usize = RATE as usize * 140 / 1000;
+		// Per speaker: one endless stream fed from a jitter buffer. Packets arrive
+		// unevenly; the stream plays steadily from the buffer, waits (silent) to refill
+		// after it runs dry, and skips ahead if it falls far behind. No gaps between
+		// packets, no queue being cleared mid-word.
+		let mut voices: Vec<(u16, std::sync::Arc<Mutex<Jitter>>)> = Vec::new();
 		while live() {
-			let got = out_rx.recv_timeout(std::time::Duration::from_millis(10));
-			if let Err(std::sync::mpsc::RecvTimeoutError::Disconnected) = got {
-				return;
-			}
-			if let Ok((key, samples, vol, ch)) = got {
-				let i = match voices.iter().position(|v| v.key == key) {
-					Some(i) => i,
-					None => {
-						let Ok(sink) = rodio::Sink::try_new(&handle) else {
-							continue;
-						};
-						voices.push(Voice {
-							key,
-							ch,
-							sink,
-							wait: Vec::new(),
-							last: std::time::Instant::now(),
-							vol
-						});
-						voices.len() - 1
+			let got = out_rx.recv_timeout(std::time::Duration::from_millis(50));
+			let (key, samples, vol, ch) = match got {
+				Ok(p) => p,
+				Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
+				Err(_) => continue
+			};
+			let j = match voices.iter().find(|v| v.0 == key) {
+				Some(v) => v.1.clone(),
+				None => {
+					let j = std::sync::Arc::new(Mutex::new(Jitter::new(vol)));
+					if handle.play_raw(JitterSource { buf: j.clone(), ch, frame_pos: 0, vol: vol }).is_err() {
+						continue;
 					}
-				};
-				let v = &mut voices[i];
-				v.wait.extend(samples);
-				v.last = std::time::Instant::now();
-				v.vol = v.vol + (vol - v.vol) * 0.3;
-			}
-			for v in voices.iter_mut() {
-				let playing = !v.sink.empty();
-				let stale = v.last.elapsed().as_millis() > 120;
-				// Far behind: drop the backlog rather than lag.
-				if v.sink.len() > 12 {
-					v.sink.clear();
-					v.sink.play();
+					voices.push((key, j.clone()));
+					j
 				}
-				if !v.wait.is_empty() && (playing || v.wait.len() >= PREROLL * v.ch as usize || stale) {
-					v.sink.set_volume(v.vol);
-					v.sink.append(rodio::buffer::SamplesBuffer::new(
-						v.ch,
-						RATE,
-						std::mem::take(&mut v.wait)
-					));
-				}
-			}
+			};
+			let mut j = j.lock().unwrap();
+			j.vol = vol;
+			j.push(&samples, ch as usize);
 		}
 	});
 	*AUDIO.lock().unwrap() = Some(Audio {
@@ -267,6 +235,88 @@ fn start(
 		out:     out_tx,
 		pending: Vec::new()
 	});
+}
+
+/// One speaker's incoming samples, played out steadily.
+struct Jitter {
+	q:       std::collections::VecDeque<f32>,
+	/// Refilling after running dry: silent until the buffer holds enough again.
+	filling: bool,
+	vol:     f32
+}
+
+/// Hold this much back before playing (and after running dry), and skip ahead past this.
+const JITTER_START: f32 = 0.12;
+const JITTER_MAX: f32 = 0.40;
+
+impl Jitter {
+	fn new(vol: f32) -> Self {
+		Jitter { q: std::collections::VecDeque::new(), filling: true, vol }
+	}
+
+	fn push(
+		&mut self,
+		samples: &[f32],
+		ch: usize
+	) {
+		self.q.extend(samples.iter().copied());
+		let max = (JITTER_MAX * RATE as f32) as usize * ch;
+		if self.q.len() > max {
+			// Fallen behind: drop the oldest down to the start level (whole frames, so
+			// stereo stays in step).
+			let keep = (JITTER_START * RATE as f32) as usize * ch;
+			let drop = (self.q.len() - keep) / ch * ch;
+			self.q.drain(..drop);
+		}
+		if self.filling && self.q.len() >= (JITTER_START * RATE as f32) as usize * ch {
+			self.filling = false;
+		}
+	}
+}
+
+struct JitterSource {
+	buf:       std::sync::Arc<Mutex<Jitter>>,
+	ch:        u16,
+	frame_pos: usize,
+	vol:       f32
+}
+
+impl Iterator for JitterSource {
+	type Item = f32;
+
+	fn next(&mut self) -> Option<f32> {
+		let mut j = self.buf.lock().unwrap();
+		// Volume eases per sample (no zipper noise when someone walks off).
+		self.vol += (j.vol - self.vol) * 0.0005;
+		let ch = self.ch as usize;
+		if self.frame_pos == 0 && (j.filling || j.q.len() < ch) {
+			j.filling = true;
+			return Some(0.0);
+		}
+		if j.filling {
+			return Some(0.0);
+		}
+		self.frame_pos = (self.frame_pos + 1) % ch;
+		Some(j.q.pop_front().unwrap_or(0.0) * self.vol)
+	}
+}
+
+impl rodio::Source for JitterSource {
+	fn current_frame_len(&self) -> Option<usize> {
+		None
+	}
+
+	fn channels(&self) -> u16 {
+		self.ch
+	}
+
+	fn sample_rate(&self) -> u32 {
+		RATE
+	}
+
+	fn total_duration(&self) -> Option<std::time::Duration> {
+		None
+	}
 }
 
 /// Send what the microphone picked up: nearby always (unless muted), on the radio while V is held.
@@ -307,7 +357,7 @@ fn send(
 		// Keep the mic open for a moment after the last loud frame, so quiet
 		// syllables and word endings aren't clipped out of the middle of a sentence.
 		if rms > open_at {
-			*hold = 0.45;
+			*hold = 0.7;
 		}
 		*hold -= FRAME as f32 / RATE as f32;
 		let speaking = *hold > 0.0;
@@ -419,7 +469,7 @@ impl Default for Agc {
 impl Agc {
 	/// How loud speech should arrive (RMS), and the most it will boost.
 	const TARGET: f32 = 0.14;
-	const MAX: f32 = 10.0;
+	const MAX: f32 = 4.0;
 
 	pub fn process(
 		&mut self,
@@ -610,7 +660,7 @@ fn play(
 	// Let the room ring out after someone stops talking: feed it silence for a while.
 	if acoustic {
 		for (id, st) in vox.iter_mut() {
-			if heard.contains(id) || st.ring <= 0.0 || now - st.last < 0.03 {
+			if heard.contains(id) || st.ring <= 0.0 || now - st.last < 0.35 {
 				continue;
 			}
 			st.ring -= dt;

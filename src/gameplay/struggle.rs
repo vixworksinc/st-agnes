@@ -278,7 +278,8 @@ fn throw_off(
 	for mut g in guards.iter_mut() {
 		let away = Vec3::new(g.pos.x - player.pos.x, 0.0, g.pos.z - player.pos.z).normalize_or_zero();
 		g.pos += away * 0.8;
-		g.stun = 2.6;
+		// Dazed for 4 s: he can't attack, you get a head start.
+		g.stun = 4.0;
 		let fwd = -away * 6.0;
 		player.vel.x = fwd.x;
 		player.vel.z = fwd.z;

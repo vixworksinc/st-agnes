@@ -96,9 +96,9 @@ fn listen(
 	let close = Vec2::new(player.pos.x - g.pos.x, player.pos.z - g.pos.z).length();
 	let ears = if player.sprinting && player.speed > 3.0 {
 		if g.hunt > 0.0 {
-			11.0
+			8.0
 		} else {
-			9.0
+			6.0
 		}
 	} else if player.speed > 1.0 && !player.crouching {
 		3.2
@@ -140,7 +140,7 @@ fn fade_memories(
 	dt: f32
 ) {
 	for m in g.memory.iter_mut() {
-		m.1 -= dt / 240.0;
+		m.1 -= dt / 90.0;
 	}
 	g.memory.retain(|m| m.1 > 0.0);
 }
@@ -208,8 +208,8 @@ fn advance_mode(
 		Mode::Search(_) => {
 			// Nothing. He moves off - and will come back later to check again.
 			if let Some(p) = g.last_seen {
-				if g.recheck.is_none() && g.hunt <= 0.0 {
-					let t = g.rng.range(25.0, 45.0);
+				if g.recheck.is_none() && g.hunt <= 0.0 && g.rng.chance(0.35) {
+					let t = g.rng.range(50.0, 90.0);
 					g.recheck = Some((t, p));
 				}
 			}
@@ -227,9 +227,11 @@ fn plan_patrol(
 	g: &mut Guard,
 	nav: &NavGraph
 ) {
-	if g.hunt > 0.0 && g.last_seen.is_some() {
+	// He roams most of the time: a search round your last spot only some of the time
+	// (and less as the hunt wears off), the places he's met you only now and then.
+	if g.hunt > 0.0 && g.last_seen.is_some() && g.rng.chance(0.5) {
 		search_round(g, nav);
-	} else if g.calm <= 0.0 && !g.memory.is_empty() && g.rng.chance(0.4) {
+	} else if g.calm <= 0.0 && !g.memory.is_empty() && g.rng.chance(0.12) {
 		revisit_memory(g, nav);
 	} else if g.rng.chance(0.3) {
 		g.mode = Mode::Pause(g.rng.range(1.5, 4.0));

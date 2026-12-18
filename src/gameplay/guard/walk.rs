@@ -75,7 +75,7 @@ fn stands_still(
 		t.translation = g.pos;
 		if g.stun <= 0.0 {
 			g.mode = Mode::Chase;
-			g.hunt = 120.0;
+			g.hunt = 60.0;
 			g.path.clear();
 		}
 		return true;

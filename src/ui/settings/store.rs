@@ -80,7 +80,7 @@ impl Default for Settings {
 			reduce_flashing: true,
 			mic_device:      String::new(),
 			speaker_device:  String::new(),
-			noise_suppression: 1,
+			noise_suppression: 0,
 			mic_volume:      1.0
 		}
 	}

@@ -486,8 +486,11 @@ pub(super) fn sense(
 		consider(s.pos, s.sees, s.mode == StalkMode::Chase);
 	}
 	let los = nearest < dread::RANGE_M * 2.0 && clear_between(&cols, eye, at);
-	let target = if story.struggle.is_some() || story.outcome != Outcome::Playing {
+	// Pinned: full. Dead (or out): it all lets go.
+	let target = if story.struggle.is_some() {
 		1.0
+	} else if story.outcome != Outcome::Playing {
+		0.0
 	} else {
 		dread::proximity(nearest, seen, los)
 	};
@@ -514,6 +517,7 @@ pub(super) fn sense(
 /// The continuous layers follow the dread; the screen's tunnel and wash too.
 pub(super) fn layers(
 	dread: Res<Dread>,
+	story: Res<Story>,
 	mut loops: Query<(&Layer, &mut AudioSink)>,
 	mut tunnel: Query<&mut ImageNode, With<Tunnel>>,
 	mut wash: Query<&mut BackgroundColor, With<Wash>>
@@ -528,7 +532,8 @@ pub(super) fn layers(
 			// Silent: synthesised breathing (filtered noise, every two seconds) was a
 			// constant "hsshhh" under everything.
 			Layer::Breath => sink.set_volume(Volume::Linear(0.0)),
-			Layer::Ringing => sink.set_volume(Volume::Linear(l.tinnitus * LOOP_GAIN)),
+			// Faint, and never once you're dead.
+			Layer::Ringing => sink.set_volume(Volume::Linear(if story.outcome == Outcome::Playing { l.tinnitus * LOOP_GAIN * 0.3 } else { 0.0 })),
 			Layer::Growl => sink.set_volume(Volume::Linear(l.growl * LOOP_GAIN))
 		}
 	}
@@ -536,7 +541,8 @@ pub(super) fn layers(
 		t.color = Color::srgba(1.0, 1.0, 1.0, l.tunnel);
 	}
 	for mut w in &mut wash {
-		w.0 = Color::srgba(0.45, 0.47, 0.5, l.desat);
+		// No grey-white wash over the screen any more.
+		w.0 = Color::NONE;
 	}
 }
 

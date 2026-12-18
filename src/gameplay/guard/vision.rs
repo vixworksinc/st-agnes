@@ -70,10 +70,12 @@ fn release_after_tackle(
 	if let Mode::Tackle(tt) = g.mode {
 		if tt > 1.5 && player.free(story) && g.stun <= 0.0 {
 			g.mode = Mode::Chase;
-			g.hunt = 120.0;
+			g.hunt = 60.0;
 			g.last_seen = Some(player.pos);
 			g.path.clear();
 			g.pinning = false;
+			// Gets his breath back first: 4 s before he can go for anyone else.
+			g.stun = 4.0;
 			info!("guard: done with that one - after the next");
 		}
 	}
@@ -189,7 +191,7 @@ fn notice_you(
 	} else if detection.seconds >= DETECT_LIMIT || (g.hunt > 0.0 && dist < 5.0) {
 		// That's someone. He goes for you.
 		g.mode = Mode::Chase;
-		g.hunt = 120.0;
+		g.hunt = 60.0;
 		detection.seconds = DETECT_LIMIT;
 	} else if !matches!(g.mode, Mode::ToOffice | Mode::Changing(_)) || dist < 6.0 {
 		g.mode = Mode::Watching;
