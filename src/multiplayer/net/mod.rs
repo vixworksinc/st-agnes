@@ -54,7 +54,10 @@ impl Plugin for NetPlugin {
 			.add_systems(Update, (sync::sync_files, sync::sync_world))
 			.add_systems(
 				Update,
-				net_test::net_test.run_if(|| std::env::args().any(|a| a == "--net-host" || a == "--net-join"))
+				(
+					net_test::net_test.run_if(|| std::env::args().any(|a| a == "--net-host" || a == "--net-join")),
+					net_test::net3_test.run_if(|| std::env::args().any(|a| a == "--net3-host" || a == "--net3-join"))
+				)
 			)
 			.add_systems(
 				PostUpdate,
@@ -64,6 +67,9 @@ impl Plugin for NetPlugin {
 			);
 	}
 }
+
+/// Players in one game, the host included.
+pub const MAX_PLAYERS: usize = 4;
 
 /// A voice packet that arrived: who, where they are, which channels, the samples.
 #[derive(Event)]

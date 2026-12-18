@@ -25,14 +25,16 @@ pub(super) enum Row {
 	Parallax,
 	AutoHop,
 	VhsIntensity,
-	ReduceFlashing
+	ReduceFlashing,
+	Mic,
+	Speakers
 }
 
 /// The settings page's tabs, in order.
 pub(super) const TABS: [&str; 5] = ["Display", "Graphics", "Camera", "Audio", "Controls"];
 
 /// Every row, with its label and the tab it is on (an index into `TABS`).
-pub(super) const ROWS: [(Row, &str, usize); 24] = [
+pub(super) const ROWS: [(Row, &str, usize); 26] = [
 	// Display: the window and the picture's levels.
 	(Row::Display, "Display", 0),
 	(Row::Vsync, "VSync", 0),
@@ -59,6 +61,8 @@ pub(super) const ROWS: [(Row, &str, usize); 24] = [
 	(Row::Voice, "Voice chat volume", 3),
 	(Row::Acoustics, "Acoustics", 3),
 	(Row::VoiceReverb, "Voice reverb", 3),
+	(Row::Mic, "Microphone", 3),
+	(Row::Speakers, "Voice chat output", 3),
 	// Controls.
 	(Row::Sensitivity, "Mouse sensitivity", 4),
 	(Row::AutoHop, "Auto hop", 4)
@@ -93,7 +97,9 @@ pub(super) fn value_of(
 		Row::Gamma => crate::film::GammaMode::from_index(s.gamma).label().into(),
 		Row::Brightness => pct(s.brightness),
 		Row::Foveal => if s.foveal { "On" } else { "Off" }.into(),
-		Row::ReduceFlashing => if s.reduce_flashing { "On" } else { "Off" }.into()
+		Row::ReduceFlashing => if s.reduce_flashing { "On" } else { "Off" }.into(),
+		Row::Mic => device_label(&s.mic_device),
+		Row::Speakers => device_label(&s.speaker_device)
 	}
 }
 
@@ -128,8 +134,33 @@ pub(super) fn adjust(
 		Row::VhsIntensity => s.vhs_intensity = step(s.vhs_intensity, 0.1).clamp(0.0, 2.0),
 		Row::AutoHop => s.auto_hop = !s.auto_hop,
 		Row::Parallax => s.parallax = (s.parallax as i32 + d).clamp(0, 3) as u8,
-		Row::Graphics => s.graphics = (s.graphics as i32 + d).clamp(0, 3) as u8
+		Row::Graphics => s.graphics = (s.graphics as i32 + d).clamp(0, 3) as u8,
+		Row::Mic => s.mic_device = next_device(&crate::voice::devices(true), &s.mic_device, d),
+		Row::Speakers => s.speaker_device = next_device(&crate::voice::devices(false), &s.speaker_device, d)
 	}
+}
+
+/// A device setting as shown: its name, or the system default.
+fn device_label(name: &str) -> String {
+	if name.is_empty() {
+		"System default".into()
+	} else if name.chars().count() > 28 {
+		format!("{}...", name.chars().take(26).collect::<String>())
+	} else {
+		name.into()
+	}
+}
+
+/// The next device along (the system default first), wrapping round.
+fn next_device(
+	list: &[String],
+	cur: &str,
+	d: i32
+) -> String {
+	let mut all = vec![String::new()];
+	all.extend(list.iter().cloned());
+	let i = all.iter().position(|n| n == cur).unwrap_or(0) as i32;
+	all[(i + d).rem_euclid(all.len() as i32) as usize].clone()
 }
 
 /// How a numeric row becomes a slider. To add one: give the `Row` an entry here

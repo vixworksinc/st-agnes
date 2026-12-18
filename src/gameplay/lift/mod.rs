@@ -496,9 +496,31 @@ fn carry(
 	mut bounds: Query<(&CarBound, &mut Interactable, Has<build::HatchPrompt>)>,
 	mut story: ResMut<Story>
 ) {
-	let (Some(shaft), Some(built)) = (shaft, state.built.as_ref()) else {
+	let Some(shaft) = shaft else { return };
+	// A new world (joining a game, a restart, a reload): its colliders are new, so the
+	// lift built for the old one is forgotten here, before it can write into them
+	// (an index from the old list lands on some other wall or floor of the new one).
+	if shaft.is_changed() {
+		*state = LiftState::new();
+		return;
+	}
+	let Some(built) = state.built.as_ref() else {
 		return;
 	};
+	let n = cols.0.len();
+	let highest = built
+		.car_cols
+		.iter()
+		.map(|(i, _)| *i)
+		.chain([built.car_gate.0, built.hatch.1])
+		.chain(built.landings.iter().map(|(_, l)| l.col))
+		.max()
+		.unwrap_or(0);
+	if highest >= n {
+		warn!("lift: its colliders are gone (the world was rebuilt); starting over");
+		*state = LiftState::new();
+		return;
+	}
 	let car = &state.car;
 	let y = car.pos * LEVEL;
 	if let Ok(mut t) = tf.get_mut(built.car) {

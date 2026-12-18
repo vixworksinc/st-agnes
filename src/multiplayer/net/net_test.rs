@@ -259,3 +259,38 @@ fn client_steps(
 		);
 	}
 }
+
+/// `--net3-host` / `--net3-join NAME`: several copies on this machine, one hosting and the
+/// rest joining by address, nobody moved: logs where each one stands every two seconds.
+pub(super) fn net3_test(
+	time: Res<Time>,
+	mut net: ResMut<Net>,
+	player: Res<Player>,
+	mut story: ResMut<Story>,
+	mut controls: ResMut<crate::Controls>,
+	mut st: Local<(bool, f32)>,
+	mut exit: EventWriter<AppExit>
+) {
+	let host = std::env::args().any(|a| a == "--net3-host");
+	let t = time.elapsed_secs();
+	story.intro_done = true;
+	story.intro_t = 10.0;
+	controls.locked = true;
+	if !st.0 && t > 3.0 {
+		st.0 = true;
+		let name = std::env::args().skip_while(|a| a != "--net3-join").nth(1).unwrap_or_else(|| "Guest".into());
+		let r = if host { net.host("Host").map(|_| ()) } else { net.join(&name, "127.0.0.1") };
+		info!("net3: start {r:?}");
+	}
+	if t - st.1 >= 2.0 {
+		st.1 = t;
+		let others: Vec<String> = net.remotes.iter().map(|r| format!("{}@{:.1},{:.1},{:.1}", r.id, r.st.pos.x, r.st.pos.y, r.st.pos.z)).collect();
+		info!(
+			"net3: t {t:.0} id {} at {:.2},{:.2},{:.2} vel_y {:.2} ground {} others {others:?}",
+			net.my_id, player.pos.x, player.pos.y, player.pos.z, player.vel.y, player.on_ground
+		);
+	}
+	if t > 55.0 {
+		exit.write(AppExit::Success);
+	}
+}

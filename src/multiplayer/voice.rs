@@ -66,22 +66,63 @@ struct Audio {
 }
 
 static AUDIO: Mutex<Option<Audio>> = Mutex::new(None);
+/// Bumped when the devices change: the old mic and speaker threads see it and stop.
+static GEN: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
-/// Open the microphone and the speakers, once multiplayer starts.
+/// The names of the microphones (`input`) or speakers on this machine.
+pub fn devices(input: bool) -> Vec<String> {
+	let host = cpal::default_host();
+	let list = if input {
+		host.input_devices().map(|d| d.collect::<Vec<_>>())
+	} else {
+		host.output_devices().map(|d| d.collect::<Vec<_>>())
+	};
+	let mut names: Vec<String> = list.unwrap_or_default().iter().filter_map(|d| d.name().ok()).collect();
+	names.dedup();
+	names
+}
+
+/// The device with this name, or the default (no name, or it's gone).
+fn pick(
+	input: bool,
+	name: &str
+) -> Option<cpal::Device> {
+	let host = cpal::default_host();
+	if !name.is_empty() {
+		let list = if input { host.input_devices() } else { host.output_devices() };
+		if let Some(d) = list.ok().and_then(|mut l| l.find(|d| d.name().is_ok_and(|n| n == name))) {
+			return Some(d);
+		}
+		warn!("voice: {name:?} isn't there; using the default");
+	}
+	if input {
+		host.default_input_device()
+	} else {
+		host.default_output_device()
+	}
+}
+
+/// Open the microphone and the speakers once multiplayer starts, and again on the
+/// chosen ones whenever they're changed in the settings.
 fn start(
 	net: Res<Net>,
-	mut done: Local<bool>
+	settings: Res<crate::settings::Settings>,
+	mut done: Local<Option<(String, String)>>
 ) {
-	if *done || !net.ready {
+	let want = (settings.mic_device.clone(), settings.speaker_device.clone());
+	if !net.ready || done.as_ref() == Some(&want) {
 		return;
 	}
-	*done = true;
+	*done = Some(want.clone());
+	let gen = GEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+	let live = move || GEN.load(std::sync::atomic::Ordering::SeqCst) == gen;
+	let (mic_name, out_name) = want;
+	info!("voice: mic {mic_name:?}, speakers {out_name:?} (empty: default)");
 	let (mic_tx, mic_rx) = channel::<Vec<i16>>();
 	let (out_tx, out_rx) = channel::<(u16, Vec<f32>, f32, u16)>();
 	// The microphone: whatever the device gives, down to 16 kHz mono.
 	std::thread::spawn(move || {
-		let host = cpal::default_host();
-		let Some(dev) = host.default_input_device() else {
+		let Some(dev) = pick(true, &mic_name) else {
 			warn!("voice: no microphone");
 			return;
 		};
@@ -147,13 +188,17 @@ fn start(
 			return;
 		};
 		let _ = stream.play();
-		loop {
-			std::thread::park();
+		while live() {
+			std::thread::park_timeout(std::time::Duration::from_millis(250));
 		}
 	});
 	// The speakers: one queue per person and channel, its loudness set per packet.
 	std::thread::spawn(move || {
-		let Ok((_stream, handle)) = rodio::OutputStream::try_default() else {
+		let opened = match pick(false, &out_name) {
+			Some(d) => rodio::OutputStream::try_from_device(&d),
+			None => rodio::OutputStream::try_default()
+		};
+		let Ok((_stream, handle)) = opened else {
 			warn!("voice: no speakers");
 			return;
 		};
@@ -170,7 +215,7 @@ fn start(
 		// Packets arrive unevenly over the network: hold 80 ms back before starting
 		// (or restarting after a gap) so a late packet doesn't leave a hole.
 		const PREROLL: usize = RATE as usize * 80 / 1000;
-		loop {
+		while live() {
 			let got = out_rx.recv_timeout(std::time::Duration::from_millis(10));
 			if let Err(std::sync::mpsc::RecvTimeoutError::Disconnected) = got {
 				return;

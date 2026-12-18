@@ -231,6 +231,14 @@ fn on_hello(
 	};
 	let id = match net.peers.iter().find(|p| p.token == tok) {
 		Some(p) => p.id,
+		None if net.peers.len() + 1 >= MAX_PLAYERS => {
+			// Full: id 0 tells them so.
+			info!("net: {name} can't join, the game is full");
+			let mut p = vec![WELCOME, 0];
+			p.extend_from_slice(&SEED.load(Ordering::Relaxed).to_le_bytes());
+			net.send_to(from, &p);
+			return;
+		}
 		None => {
 			let id = net.next_id;
 			net.next_id = net.next_id.wrapping_add(1).max(2);
@@ -257,6 +265,12 @@ fn on_welcome(
 	pkt: &[u8]
 ) {
 	let Some(&id) = pkt.get(1) else { return };
+	if id == 0 {
+		net.status = format!("That game is full ({MAX_PLAYERS} players).");
+		net.host = None;
+		net.lobby = None;
+		return;
+	}
 	net.my_id = id;
 	MY_ID.store(id, Ordering::Relaxed);
 	if let Some(s) = pkt.get(2..10) {
@@ -280,6 +294,11 @@ fn on_state(
 		return;
 	}
 	let Some((st, name)) = read_state(r) else { return };
+	// Only from someone in this game (a copy left over from another session can still be
+	// sending to this address, and would fight over a player's body).
+	if is_host() && !net.peers.iter().any(|p| p.id == id) {
+		return;
+	}
 	if is_host() {
 		if let Some(p) = net.peers.iter_mut().find(|p| p.id == id) {
 			p.last = now;
