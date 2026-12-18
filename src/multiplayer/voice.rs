@@ -279,7 +279,9 @@ fn send(
 	mut radio: ResMut<Radio>,
 	mut noise: EventWriter<Noise>,
 	mut loud_t: Local<f32>,
-	mut hold: Local<f32>
+	mut hold: Local<f32>,
+	mut clean: Local<Denoise>,
+	settings: Res<crate::settings::Settings>
 ) {
 	radio.talking += time.delta_secs();
 	*loud_t -= time.delta_secs();
@@ -290,12 +292,14 @@ fn send(
 	}
 	let tx_radio = controls.locked && keys.pressed(KeyCode::KeyV) && radio.on && radio.battery > 0.0;
 	while a.pending.len() >= FRAME {
-		let frame: Vec<i16> = a.pending.drain(..FRAME).collect();
+		let mut frame: Vec<i16> = a.pending.drain(..FRAME).collect();
+		let level = settings.noise_suppression.min(2);
+		let open_at = clean.process(&mut frame, level);
 		let rms = (frame.iter().map(|s| (*s as f32 / 32768.0).powi(2)).sum::<f32>() / FRAME as f32).sqrt();
 		// Voice activation: only send when there's something to hear.
 		// Keep the mic open for a moment after the last loud frame, so quiet
 		// syllables and word endings aren't clipped out of the middle of a sentence.
-		if rms > 0.01 {
+		if rms > open_at {
 			*hold = 0.45;
 		}
 		*hold -= FRAME as f32 / RATE as f32;
@@ -317,6 +321,79 @@ fn send(
 			*loud_t = 0.8;
 			noise.write(Noise(player.pos, 8.0));
 		}
+	}
+}
+
+/// Noise suppression on the microphone, before it's sent. It learns the room's steady
+/// noise (fans, hum, hiss) from the quiet between words, takes out the rumble below the
+/// voice, and pushes down anything not clearly above that noise; on High it also takes
+/// the hiss off the top. Returns the level a frame must reach to open the mic.
+#[derive(Default)]
+pub struct Denoise {
+	/// The noise floor (RMS), learnt.
+	floor: f32,
+	/// The gain now (eased, so it never clicks).
+	gain:  f32,
+	/// Filter states: high-pass (x, y) and low-pass.
+	hp:    (f32, f32),
+	lp:    f32
+}
+
+impl Denoise {
+	pub fn process(
+		&mut self,
+		frame: &mut [i16],
+		level: u8
+	) -> f32 {
+		if level == 0 {
+			return 0.01;
+		}
+		let mut x: Vec<f32> = frame.iter().map(|s| *s as f32 / 32768.0).collect();
+		// High-pass at ~100 Hz: rumble, desk thumps and mains hum.
+		let a = 1.0 / (1.0 + std::f32::consts::TAU * 100.0 / RATE as f32);
+		for s in x.iter_mut() {
+			let y = a * (self.hp.1 + *s - self.hp.0);
+			self.hp = (*s, y);
+			*s = y;
+		}
+		// High: a low-pass at ~3.8 kHz takes the hiss off the top (speech is clear below it).
+		if level >= 2 {
+			let k = 1.0 - (-std::f32::consts::TAU * 3800.0 / RATE as f32).exp();
+			for s in x.iter_mut() {
+				self.lp += (*s - self.lp) * k;
+				*s = self.lp;
+			}
+		}
+		let rms = (x.iter().map(|s| s * s).sum::<f32>() / x.len() as f32).sqrt();
+		// The floor follows the quietest frames: down quickly, up slowly (a couple of
+		// seconds), so talking doesn't raise it but a fan switched on is learnt.
+		if self.floor <= 0.0 {
+			self.floor = rms.max(0.0005);
+		} else if rms < self.floor {
+			self.floor += (rms - self.floor) * 0.3;
+		} else {
+			self.floor += (rms - self.floor) * 0.004;
+		}
+		self.floor = self.floor.clamp(0.0005, 0.08);
+		// How far above the noise a voice has to be, and what's left of anything below.
+		let (over, keep) = if level >= 2 { (4.0, 0.0) } else { (2.5, 0.25) };
+		let open = self.floor * over;
+		let want = if rms >= open {
+			1.0
+		} else {
+			let t = ((rms - self.floor) / (open - self.floor).max(1e-6)).clamp(0.0, 1.0);
+			keep + (1.0 - keep) * t * t
+		};
+		// Opens fast (a word's start), closes gently (its tail).
+		let step = if want > self.gain { 0.6 } else { 0.15 };
+		let g0 = self.gain;
+		self.gain += (want - self.gain) * step;
+		let n = x.len() as f32;
+		for (i, (s, out)) in x.iter().zip(frame.iter_mut()).enumerate() {
+			let g = g0 + (self.gain - g0) * (i as f32 / n);
+			*out = (s * g * 32768.0).clamp(-32767.0, 32767.0) as i16;
+		}
+		open.max(0.01) * self.gain.max(0.3)
 	}
 }
 
@@ -781,5 +858,62 @@ impl Reverb {
 			tail = a.tick(tail);
 		}
 		(x * (1.0 - wet * 0.5) + tail * wet).clamp(-1.0, 1.0)
+	}
+}
+
+#[cfg(test)]
+mod denoise_tests {
+	use super::*;
+
+	fn frame(
+		t0: usize,
+		hum: f32,
+		voice: f32,
+		seed: &mut u32
+	) -> Vec<i16> {
+		(0..FRAME)
+			.map(|i| {
+				*seed ^= *seed << 13;
+				*seed ^= *seed >> 17;
+				*seed ^= *seed << 5;
+				let n = (*seed as f32 / u32::MAX as f32 - 0.5) * 2.0 * hum;
+				let t = (t0 + i) as f32 / RATE as f32;
+				let v = voice * (std::f32::consts::TAU * 220.0 * t).sin();
+				((n + v) * 32767.0) as i16
+			})
+			.collect()
+	}
+
+	fn rms(f: &[i16]) -> f32 {
+		(f.iter().map(|s| (*s as f32 / 32768.0).powi(2)).sum::<f32>() / f.len() as f32).sqrt()
+	}
+
+	#[test]
+	fn steady_noise_is_pushed_down_and_a_voice_comes_through() {
+		for level in [1u8, 2] {
+			let mut d = Denoise::default();
+			let mut seed = 0x1234_5678;
+			let mut t = 0;
+			// Two seconds of a fan: learnt, then pushed down.
+			let mut quiet = 1.0;
+			for _ in 0..100 {
+				let mut f = frame(t, 0.03, 0.0, &mut seed);
+				t += FRAME;
+				let open = d.process(&mut f, level);
+				quiet = rms(&f);
+				assert!(open > 0.0);
+			}
+			// Someone speaks over it.
+			let mut loud = 0.0;
+			for _ in 0..10 {
+				let mut f = frame(t, 0.03, 0.3, &mut seed);
+				t += FRAME;
+				d.process(&mut f, level);
+				loud = rms(&f);
+			}
+			println!("level {level}: noise left {quiet:.4}, voice {loud:.3}");
+			assert!(quiet < 0.03 * 0.3, "level {level}: the fan still comes through at {quiet}");
+			assert!(loud > 0.15, "level {level}: the voice was cut to {loud}");
+		}
 	}
 }
