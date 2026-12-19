@@ -11,7 +11,7 @@ use super::{
 const ONE: [f32; 4] = [1.0; 4];
 type C = [f32; 4];
 
-fn palette(k: Kind) -> Vec<C> {
+pub(super) fn palette(k: Kind) -> Vec<C> {
 	let p: &[[u8; 3]] = match k {
 		Kind::Records => &[[34, 34, 38], [186, 62, 40], [220, 190, 130], [40, 84, 120], [120, 40, 70], [230, 226, 214], [60, 100, 70], [214, 130, 40]],
 		Kind::Video => &[[20, 22, 30], [150, 24, 30], [30, 50, 120], [236, 232, 222], [214, 170, 30], [60, 24, 80], [24, 90, 96]],
@@ -50,8 +50,8 @@ fn stock(
 			_ => (p.rng.range(0.1, 0.24), p.rng.range(0.14, 0.3), 0.015, 1 + p.rng.below(3), false)
 		};
 		let h = h.min(tall - 0.03);
-		// (Some of it's gone.)
-		let sold = p.rng.chance(0.1);
+		// (Looted: most of it's gone, the rest is on the floor.)
+		let sold = p.rng.chance(0.78);
 		for _ in 0..many {
 			if x + w > len - 0.02 {
 				return;
@@ -572,7 +572,7 @@ pub fn furnish(
 			let x = u.x0 + (u.x1 - u.x0) * (i as f32 + 0.5) / n as f32;
 			let t = if u.open() { 3.6 } else { 0.5 };
 			let power = if u.open() { if dark { 160_000.0 } else { 620_000.0 } } else { 300_000.0 };
-			p.lamp(at(x, t, ROOM - 0.1), Vec3::NEG_Y, colour, power, 9.0, (bad > 0.0).then(|| (lens.clone(), glow)), bad);
+			p.lamp(at(x, t, ROOM - 0.1), Vec3::NEG_Y, colour, power, 9.0, (bad > 0.0 || !super::POWER).then(|| (lens.clone(), glow)), bad);
 		}
 	}
 	if u.side > 0.0 && u.open() {
@@ -722,7 +722,7 @@ pub fn furnish(
 			}
 			p.lot.solid(M::White, at(u.x1 - 0.9, 1.2, 0.0), at(u.x1 - 0.15, 2.7, 1.05));
 			p.tapes.push((u.name, at(u.x1 - 0.5, 1.9, 1.05)));
-			for (x, c) in [(u.x0 + 1.6, Color::srgb(0.75, 0.25, 1.0)), (u.x1 - 1.6, Color::srgb(0.2, 0.75, 1.0))] {
+			for (x, c) in [(u.x0 + 1.6, Color::srgb(0.75, 0.25, 1.0)), (u.x1 - 1.6, Color::srgb(0.2, 0.75, 1.0))].into_iter().filter(|_| super::POWER) {
 				p.commands.spawn((
 					PointLight {
 						color: c,

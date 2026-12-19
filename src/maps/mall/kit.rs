@@ -532,9 +532,11 @@ pub fn look(
 			base_color_texture: Some(t[0].clone()),
 			metallic_roughness_texture: Some(t[1].clone()),
 			normal_map_texture: Some(t[2].clone()),
-			perceptual_roughness: 0.62,
+			// Years of dust over the polish.
+			base_color: Color::srgb(0.66, 0.62, 0.57),
+			perceptual_roughness: 0.82,
 			metallic: 0.0,
-			reflectance: 0.5,
+			reflectance: 0.3,
 			..default()
 		});
 		all.insert(m, (h, tile));
@@ -543,21 +545,52 @@ pub fn look(
 		let f = crate::photo::assets_dir().join("textures").join(set).join(format!("{set}_{what}_2k.jpg"));
 		crate::photo::load_image(&f, colour).map(|i| images.add(i))
 	};
-	for (m, set, tint, tile, rough, bumpy) in [
-		(M::Cream, "marble_cream", Color::srgb(0.97, 0.93, 0.86), 2.4, 0.25, false),
-		(M::Rose, "marble_rose", Color::srgb(0.84, 0.62, 0.5), 2.4, 0.25, false),
-		(M::Dark, "marble_black", Color::WHITE, 2.0, 0.25, false),
-		(M::Granite, "granite_pink", Color::linear_rgb(1.0, 0.82, 0.74), 1.1, 0.24, false),
-		(M::Boards, "wood_floor", Color::srgb(0.9, 0.84, 0.78), 2.4, 0.42, true),
-		(M::Timber, "wood_floor", Color::srgb(0.62, 0.4, 0.26), 1.6, 0.35, false)
+	// The photo sets, through the parallax (`crate::parallax`): real depth in the cracks,
+	// the peeling, the grain. Each set's pictures are made once and shared.
+	let names = ["marble_cream", "marble_rose", "marble_black", "granite_pink", "wood_floor", "peeling_painted_wall", "concrete_floor_damaged_01"];
+	let sets: Vec<_> = crate::photo::load_sets(&names)
+		.into_iter()
+		.map(|s| {
+			s.map(|s| {
+				let arm = images.add(s.arm);
+				(images.add(s.albedo), images.add(s.normal), arm, s.depth.map(|d| images.add(d)))
+			})
+		})
+		.collect();
+	// (material, set, tint, metres a repeat, how deep its relief is)
+	for (m, set, tint, tile, deep) in [
+		(M::Cream, 0, Color::srgb(0.8, 0.75, 0.68), 2.4, 0.002),
+		(M::Rose, 1, Color::srgb(0.68, 0.5, 0.42), 2.4, 0.002),
+		(M::Dark, 2, Color::srgb(0.8, 0.8, 0.8), 2.0, 0.002),
+		(M::Granite, 3, Color::linear_rgb(0.75, 0.6, 0.54), 1.1, 0.003),
+		(M::Boards, 4, Color::srgb(0.66, 0.6, 0.54), 2.4, 0.004),
+		(M::Timber, 4, Color::srgb(0.46, 0.3, 0.2), 1.6, 0.004),
+		// The white paint: gone grey, coming away in flakes.
+		(M::White, 5, Color::srgb(0.74, 0.72, 0.68), 2.2, 0.006),
+		(M::Concrete, 6, Color::srgb(0.75, 0.72, 0.68), 2.5, 0.006)
 	] {
-		let h = mats.add(StandardMaterial {
-			base_color: tint,
-			base_color_texture: photo(images, set, "diff", true),
-			normal_map_texture: if bumpy { photo(images, set, "nor_gl", false) } else { None },
-			perceptual_roughness: rough,
-			..default()
-		});
+		let h = match &sets[set] {
+			Some((albedo, normal, arm, depth)) => mats.add(StandardMaterial {
+				base_color: tint,
+				base_color_texture: Some(albedo.clone()),
+				normal_map_texture: Some(normal.clone()),
+				metallic_roughness_texture: Some(arm.clone()),
+				occlusion_texture: Some(arm.clone()),
+				// (Dusty: none of it shines the way it did.)
+				perceptual_roughness: 1.0,
+				metallic: 1.0,
+				depth_map: depth.clone(),
+				parallax_depth_scale: crate::parallax::scan_depth_scale(deep),
+				max_parallax_layer_count: 24.0,
+				parallax_mapping_method: bevy::pbr::ParallaxMappingMethod::Relief { max_steps: 4 },
+				..default()
+			}),
+			None => mats.add(StandardMaterial {
+				base_color: tint,
+				perceptual_roughness: 0.85,
+				..default()
+			})
+		};
 		all.insert(m, (h, tile));
 	}
 	let mut plain = |m: M, c: [f32; 3], rough: f32, metal: f32, glow: LinearRgba| {
@@ -571,7 +604,6 @@ pub fn look(
 		all.insert(m, (h, 1.0));
 	};
 	let off = LinearRgba::BLACK;
-	plain(M::White, [0.9, 0.885, 0.86], 0.62, 0.0, off);
 	plain(M::Black, [0.03, 0.03, 0.032], 0.38, 0.6, off);
 	plain(M::Steel, [0.62, 0.62, 0.63], 0.32, 1.0, off);
 	plain(M::Warm, [1.0, 0.92, 0.8], 0.6, 0.0, LinearRgba::rgb(13.0, 9.6, 6.0));
@@ -580,24 +612,21 @@ pub fn look(
 	plain(M::Gloss, [1.0, 1.0, 1.0], 0.3, 0.0, off);
 	plain(M::Cloth, [1.0, 1.0, 1.0], 0.95, 0.0, off);
 	plain(M::Water, [0.012, 0.03, 0.034], 0.06, 0.0, off);
+	// Filmed over with grime.
 	let glass = mats.add(StandardMaterial {
-		base_color: Color::srgba(0.72, 0.82, 0.8, 0.09),
-		perceptual_roughness: 0.05,
+		base_color: Color::srgba(0.5, 0.52, 0.46, 0.3),
+		perceptual_roughness: 0.4,
 		reflectance: 0.55,
 		alpha_mode: AlphaMode::Blend,
 		cull_mode: None,
 		..default()
 	});
 	all.insert(M::Glass, (glass, 1.0));
-	all.insert(M::Block, (block.handle.clone(), block.tile));
-	let concrete = mats.add(StandardMaterial {
-		base_color: Color::srgb(0.8, 0.78, 0.75),
-		base_color_texture: photo(images, "concrete_floor_worn_001", "diff", true),
-		normal_map_texture: photo(images, "concrete_floor_worn_001", "nor_gl", false),
-		perceptual_roughness: 0.75,
-		..default()
-	});
-	all.insert(M::Concrete, (concrete, 2.5));
+	// (Its own copy: the school's blocks stay clean.)
+	let mut grimy = mats.get(&block.handle).cloned().unwrap_or_default();
+	grimy.base_color = Color::srgb(0.6, 0.57, 0.52);
+	grimy.perceptual_roughness = 0.92;
+	all.insert(M::Block, (mats.add(grimy), block.tile));
 	Look { mats: all }
 }
 

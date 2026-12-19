@@ -278,9 +278,10 @@ const MALL_SONGS: [&str; 2] = ["audio/music/mall/song1.wav", "audio/music/mall/s
 /// Where the speaker hangs: over the fountain, between the first and second floors.
 const MALL_SPEAKER_AT: Vec3 = Vec3::new(-20.0, crate::maps::extension::LEVEL + 3.0, 10.0);
 /// How loud it is right under the speaker (times the music setting), and how far it carries:
-/// at this distance it's at half, at twice it a fifth, at the far end of the mall a tenth.
-const MALL_LOUD: f32 = 1.0;
-const MALL_CARRY: f32 = 13.0;
+/// at 20 m it's down to a little over half, at the far end of the mall (40 m) a quarter, so
+/// it's heard everywhere but clearly from the middle.
+const MALL_LOUD: f32 = 1.3;
+const MALL_CARRY: f32 = 22.0;
 
 /// The mall's music: the speaker over the atrium, quieter the further you are from it, and
 /// heard from its direction. Not on the other maps.

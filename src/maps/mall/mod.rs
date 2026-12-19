@@ -1,5 +1,5 @@
 //! Wintergrove Mall: the third place you can go. Three floors of shops round an atrium, shut
-//! for years with half the lights still on. The hospital's guards walk it (`guard`), eight
+//! for years and the power long since cut off: dark, dirty, falling apart. The hospital's guards walk it (`guard`), eight
 //! security tapes lie about in the shops, and the police are waiting out front at the end.
 
 use std::f32::consts::PI;
@@ -21,11 +21,23 @@ use crate::{
 };
 
 mod build;
+mod decay;
 mod fronts;
 mod goods;
 mod kit;
 pub mod plan;
 mod test;
+
+/// Is there power? Not properly: deserted in a hurry and left, most of it's dead, but a lamp
+/// in every few still comes on (stuttering), and the odd sign or screen still glows. `true`
+/// brings all of it back.
+pub const POWER: bool = false;
+/// The share of lamps still going, and of the glowing bits (signs, screens, LEDs).
+pub const SURVIVE: f32 = 0.13;
+pub const STILL_LIT: f32 = 0.12;
+
+/// The fittings of the lamps still going: their glow stays when the rest goes dark.
+pub static SURVIVORS: std::sync::Mutex<Vec<AssetId<StandardMaterial>>> = std::sync::Mutex::new(Vec::new());
 
 pub struct MallPlugin;
 
@@ -83,6 +95,9 @@ pub fn build(
 	};
 	super::abandoned::plot(&mut b, &mut mats, &mut images, &mut rng, &assets, &cam);
 	clear_ground(&mut commands, &mut colliders.0);
+	// Every material from here on is the mall's: with the power off, none of it glows.
+	let theirs: std::collections::HashSet<AssetId<StandardMaterial>> = mats.ids().collect();
+	SURVIVORS.lock().unwrap_or_else(|e| e.into_inner()).clear();
 	static KEPT: std::sync::Mutex<Option<kit::Look>> = std::sync::Mutex::new(None);
 	let look = {
 		let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
@@ -120,13 +135,49 @@ pub fn build(
 		}
 	}
 	p.lot.flush(p.commands, p.meshes, &look);
+	decay::decay(&mut p);
 	let (tapes, spots) = (std::mem::take(&mut p.tapes), std::mem::take(&mut p.spots));
+	if !POWER {
+		let alive: std::collections::HashSet<_> = SURVIVORS.lock().unwrap_or_else(|e| e.into_inner()).iter().copied().collect();
+		// The fittings everything shares (the warm and cool discs) are all dead.
+		let shared: std::collections::HashSet<_> = look.mats.values().map(|(h, _)| h.id()).collect();
+		let mut luck = Rng::new(4242);
+		for (id, m) in mats.iter_mut() {
+			if m.emissive == LinearRgba::BLACK || alive.contains(&id) {
+				continue;
+			}
+			if !theirs.contains(&id) && (shared.contains(&id) || !luck.chance(STILL_LIT)) {
+				m.emissive = LinearRgba::BLACK;
+				m.emissive_texture = None;
+			}
+		}
+	}
 	commands.insert_resource(Tapes(tapes));
 	commands.insert_resource(hide::Spots(spots));
 
+	// Air full of dust, so the moon through the boards and the broken dome shows as rays.
+	if std::env::var("NOFOG").is_err() {
+		let density = images.add(crate::textures::fog_density(48, 1999));
+		commands.spawn((
+			bevy::pbr::FogVolume {
+				density_factor: 0.09,
+				density_texture: Some(density),
+				scattering: 0.65,
+				absorption: 0.03,
+				scattering_asymmetry: 0.55,
+				light_tint: Color::srgb(0.75, 0.84, 1.0),
+				light_intensity: 1.0,
+				..default()
+			},
+			Transform::from_xyz((plan::X0 + plan::X1) * 0.5, build::TOP * 0.5, (plan::Z0 + plan::Z1) * 0.5)
+				.with_scale(Vec3::new(plan::X1 - plan::X0, build::TOP, plan::Z1 - plan::Z0)),
+			Loose
+		));
+	}
+	// Dust hanging in the air everywhere inside: the shops and the back corridors too.
 	commands.insert_resource(super::abandoned::DustBounds(vec![Aabb::new(
-		Vec3::new(plan::X0, 0.0, plan::NORTH),
-		Vec3::new(plan::X1, build::TOP, plan::SOUTH)
+		Vec3::new(plan::X0, 0.0, plan::Z0),
+		Vec3::new(plan::X1, build::TOP, plan::Z1)
 	)]));
 	let rooms = plan::units()
 		.iter()

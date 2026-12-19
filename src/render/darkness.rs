@@ -14,9 +14,10 @@ use crate::{gameplay::backrooms, player::Player};
 
 /// Ambient inside the building and its wing (almost none: the torch is the light).
 pub const AMBIENT_INDOORS: f32 = 0.05;
-/// And in the mall, all white walls and polished stone with the lights on: what they throw back.
-pub const AMBIENT_MALL: f32 = 150.0;
-pub const AMBIENT_MALL_COLOR: Color = Color::srgb(1.0, 0.9, 0.78);
+/// And in the mall: the power's off, so only a touch more than the hospital (a big space,
+/// with the moon coming in through the dome). With the power on it was 150.
+pub const AMBIENT_MALL: f32 = if crate::maps::mall::POWER { 150.0 } else { 0.25 };
+pub const AMBIENT_MALL_COLOR: Color = if crate::maps::mall::POWER { Color::srgb(1.0, 0.9, 0.78) } else { AMBIENT_COLOR };
 /// Ambient outside: none. The moon is a directional light and the sky does not fill.
 pub const AMBIENT_OUTDOORS: f32 = 0.0;
 /// Ambient tint: faint blue, whatever little there is.

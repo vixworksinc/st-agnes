@@ -64,6 +64,125 @@ pub fn shell(p: &mut Build) {
 	super::front_doors(p);
 	car_park(p);
 	lights(p);
+	boards(p);
+}
+
+/// The concourse's windows at the west end, three a floor, (z0, z1, y0, y1): the moon's on
+/// that side, so it comes in through them.
+pub fn west_windows() -> Vec<Hole> {
+	(0..FLOORS)
+		.flat_map(|f| {
+			let y = f as f32 * LEVEL;
+			[4.5f32, 10.0, 15.5].map(|z| (z - 1.1, z + 1.1, y + 1.3, y + 3.7))
+		})
+		.collect()
+}
+
+/// Boarded over from outside, long ago: planks nailed across with gaps between (and one or
+/// two gone), so the moonlight comes through in blades.
+fn boards(p: &mut Build) {
+	let x = X0 - 0.3;
+	let dir = -crate::sky::sun_towards();
+	// The blades of light through the gaps: one sheet each, swept in along the moonlight.
+	let (mut pos, mut uv) = (Vec::<[f32; 3]>::new(), Vec::<[f32; 2]>::new());
+	let mut blade = |lo: f32, hi: f32, z0: f32, z1: f32, floor: f32| {
+		let y = (lo + hi) * 0.5;
+		let len = ((y - floor) / -dir.y).min(7.0);
+		let (a, b) = (Vec3::new(X0 + 0.02, y, z0 + 0.05), Vec3::new(X0 + 0.02, y, z1 - 0.05));
+		for (q, t) in [(a, [0.0, 0.0]), (b, [1.0, 0.0]), (b + dir * len, [1.0, 1.0]), (a + dir * len, [0.0, 1.0])] {
+			pos.push(q.into());
+			uv.push(t);
+		}
+	};
+	for (z0, z1, y0, y1) in west_windows() {
+		let floor = (y0 / LEVEL).floor() * LEVEL;
+		// A frame, a sill, and nobody getting through.
+		p.lot.bx(M::Black, Vec3::new(X0 - 0.3, y0 - 0.06, z0 - 0.06), Vec3::new(X0 + 0.03, y0, z1 + 0.06));
+		p.lot.tint(M::Timber, Vec3::new(X0 - 0.3, y0 - 0.02, z0), Vec3::new(X0 + 0.09, y0 + 0.02, z1), rgb(150, 140, 128));
+		p.lot.hard(Vec3::new(x - 0.06, y0, z0), Vec3::new(x, y1, z1));
+		let mut h = y0 + p.rng.range(0.0, 0.08);
+		while h < y1 - 0.05 {
+			let w = p.rng.range(0.14, 0.24);
+			let gap = p.rng.range(0.02, 0.1);
+			if h + w < y1 - 0.02 {
+				blade(h + w, h + w + gap, z0, z1, floor);
+			}
+			if p.rng.chance(0.85) {
+				let top = (h + w).min(y1 + 0.04);
+				let tilt = p.rng.range(-0.035, 0.035);
+				let shade = p.rng.range(0.55, 0.95);
+				let c = rgb((150.0 * shade) as u8, (118.0 * shade) as u8, (86.0 * shade) as u8);
+				let mid = Vec3::new(x - 0.035, (h + top) * 0.5, (z0 + z1) * 0.5);
+				p.lot.m(M::Timber).turned(mid, Vec3::new(0.018, (top - h) * 0.5, (z1 - z0) * 0.5 + 0.18), Quat::from_rotation_x(tilt), c);
+			}
+			h += w + gap;
+		}
+		// The moon through it: a beam from out in the night, along the way the moonlight
+		// runs, cut into blades by the boards (it casts their shadows) and lit in the dust.
+		let mid = Vec3::new(x, (y0 + y1) * 0.5, (z0 + z1) * 0.5);
+		moonbeam(p, mid, 5.0, 0.42, 260_000.0, 16.0);
+	}
+	// Soft across each blade, strongest at the boards and gone by the floor.
+	let (w, hgt) = (16usize, 64usize);
+	let mut data = Vec::with_capacity(w * hgt * 4);
+	for j in 0..hgt {
+		for i in 0..w {
+			let (u, v) = ((i as f32 + 0.5) / w as f32, (j as f32 + 0.5) / hgt as f32);
+			let edge = (u.min(1.0 - u) * 6.0).min(1.0);
+			let a = (1.0 - v).powf(1.6) * edge * (0.75 + 0.25 * (v * 9.0 + u * 3.0).sin().abs());
+			data.extend_from_slice(&[255, 255, 255, (a * 255.0) as u8]);
+		}
+	}
+	let tex = kit::picture(p.images, w, hgt, data);
+	let n = pos.len();
+	let mut mesh = Mesh::new(bevy::render::mesh::PrimitiveTopology::TriangleList, bevy::asset::RenderAssetUsages::default());
+	mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, pos);
+	mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[0.0f32, 1.0, 0.0]; n]);
+	mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, uv);
+	mesh.insert_indices(bevy::render::mesh::Indices::U32((0..n as u32 / 4).flat_map(|k| [0, 1, 2, 0, 2, 3].map(|i| k * 4 + i)).collect()));
+	let m = p.mats.add(StandardMaterial {
+		base_color: Color::linear_rgba(0.1, 0.13, 0.2, 1.0),
+		base_color_texture: Some(tex),
+		alpha_mode: AlphaMode::Add,
+		unlit: true,
+		double_sided: true,
+		cull_mode: None,
+		fog_enabled: false,
+		..default()
+	});
+	p.commands.spawn((Mesh3d(p.meshes.add(mesh)), MeshMaterial3d(m), bevy::pbr::NotShadowCaster, bevy::pbr::NotShadowReceiver, Transform::default(), super::Loose));
+	// And down through the dome over the atrium.
+	let v = void(FLOORS);
+	for x in [v.c.x - v.a * 0.5, v.c.x, v.c.x + v.a * 0.5] {
+		moonbeam(p, Vec3::new(x, TOP + 2.0, MID), 8.0, 0.5, 900_000.0, 34.0);
+	}
+}
+
+/// Moonlight coming in at `at` from `back` metres out, the way the moon's light travels.
+fn moonbeam(
+	p: &mut Build,
+	at: Vec3,
+	back: f32,
+	angle: f32,
+	power: f32,
+	range: f32
+) {
+	let dir = -crate::sky::sun_towards();
+	p.commands.spawn((
+		SpotLight {
+			color: crate::render::darkness::MOON_COLOR,
+			intensity: power,
+			range,
+			radius: 0.0,
+			inner_angle: angle * 0.6,
+			outer_angle: angle,
+			shadows_enabled: true,
+			..default()
+		},
+		bevy::pbr::VolumetricLight,
+		Transform::from_translation(at - dir * back).looking_to(dir, Vec3::Y),
+		super::Loose
+	));
 }
 
 /// The concourse floor at a storey: the tiles, dark along the shops and round the atrium.
@@ -146,14 +265,16 @@ fn storey(
 	let y = f as f32 * LEVEL;
 	let h = (y, y + LEVEL - 0.3);
 	for (x0, x1, n) in [(X0 - 0.1, X0, Vec3::X), (X1, X1 + 0.1, Vec3::NEG_X)] {
-		wall(p, M::White, false, (Z0, Z1), (x0, x1), (y - 0.3, y + LEVEL - 0.3), &[]);
+		let holes = if n.x > 0.0 { west_windows() } else { vec![] };
+		wall(p, M::White, false, (Z0, Z1), (x0, x1), (y - 0.3, y + LEVEL - 0.3), &holes);
 		let x = if n.x > 0.0 { x1 } else { x0 };
 		// Stone up to the waist, and big framed panels over it: nobody leaves a wall that size bare.
 		let (a, b) = (Vec3::new(x, y, NORTH + 0.3), Vec3::new(x + n.x * 0.03, y + 1.0, SOUTH - 0.3));
 		p.lot.bx(M::Granite, a, b);
 		p.lot.bx(M::Dark, Vec3::new(x, y + 1.0, NORTH + 0.3), Vec3::new(x + n.x * 0.045, y + 1.05, SOUTH - 0.3));
 		p.lot.bx(M::Dark, Vec3::new(x, y, NORTH + 0.3), Vec3::new(x + n.x * 0.045, y + 0.14, SOUTH - 0.3));
-		for i in 0..4 {
+		// (The west end has its windows instead.)
+		for i in (0..4).filter(|_| n.x < 0.0) {
 			let z = 4.0 + i as f32 * 4.0;
 			let q = |dz: f32, h: f32, t: f32| Vec3::new(x + n.x * t, y + h, z + dz);
 			p.lot.bx(M::Black, q(-1.5, 1.45, 0.0), q(1.5, 3.65, 0.035));
@@ -530,11 +651,18 @@ fn staff(p: &mut Build) {
 			p.lot.m(M::Steel).rod(q(X0, h, z), q(X1, h, z), r, 12, ONE);
 		}
 		p.lot.bx(M::Steel, q(X0, 3.7, 28.9), q(X1, 4.1, 29.4));
-		p.lot.tint(M::Gloss, q(X0, 1.12, STAFF + 0.12), q(X1, 1.2, STAFF + 0.123), rgb(70, 92, 104));
+		// (Stopping at each doorway, as the wall does.)
+		let gaps: Vec<Hole> = units()
+			.iter()
+			.filter(|u| u.floor == f && u.side > 0.0 && u.open())
+			.map(|u| (u.door() - 0.6, u.door() + 0.6, y, y + 3.0))
+			.chain([(PASSAGE.0 - 0.05, PASSAGE.1 + 0.05, y, y + 3.0)])
+			.collect();
+		for (x0, x1, _, _) in cut((X0, X1), (y + 1.12, y + 1.2), &gaps, &[]) {
+			p.lot.tint(M::Gloss, q(x0, 1.12, STAFF + 0.12), q(x1, 1.2, STAFF + 0.123), rgb(70, 92, 104));
+		}
 		for u in units().iter().filter(|u| u.floor == f && u.side > 0.0 && u.open()) {
-			// (A slip over the stripe where the doors are.)
 			let d = u.door();
-			p.lot.m(M::Gloss).turned(q(d + 0.95, 1.06, STAFF + 0.17), Vec3::new(0.5, 1.05, 0.02), Quat::from_rotation_y(-0.06), rgb(92, 104, 110));
 			let hand = kit::Hand {
 				font:  "arialbd.ttf",
 				space: 0.02,
@@ -628,9 +756,9 @@ fn staff(p: &mut Build) {
 	p.commands.spawn((
 		PointLight {
 			color: Color::srgb(1.0, 0.82, 0.58),
-			intensity: 60_000.0,
+			intensity: if super::POWER { 60_000.0 } else { 0.0 },
 			range: 9.0,
-			shadows_enabled: true,
+			shadows_enabled: super::POWER,
 			..default()
 		},
 		Transform::from_xyz(-1.1, 2.9, 29.3)
@@ -746,8 +874,9 @@ fn outside(p: &mut Build) {
 	for (m, y) in [(M::Granite, (-0.3, 4.2)), (M::White, (4.2, top))] {
 		wall(p, m, true, (X0 - 0.3, X1 + 0.3), (Z0 - 0.3, Z0 - 0.1), y, &front);
 		wall(p, m, true, (X0 - 0.3, X1 + 0.3), (Z1 + 0.1, Z1 + 0.3), y, &dock);
-		for x in [(X0 - 0.3, X0 - 0.1), (X1 + 0.1, X1 + 0.3)] {
-			wall(p, m, false, (Z0 - 0.1, Z1 + 0.1), x, y, &[]);
+		for (i, x) in [(X0 - 0.3, X0 - 0.1), (X1 + 0.1, X1 + 0.3)].into_iter().enumerate() {
+			let holes = if i == 0 { west_windows() } else { vec![] };
+			wall(p, m, false, (Z0 - 0.1, Z1 + 0.1), x, y, &holes);
 		}
 	}
 	let mut frame = |m: M, y0: f32, y1: f32, o: f32| {
@@ -869,7 +998,7 @@ fn lights(p: &mut Build) {
 					7 => (true, 0.16),
 					_ => (true, 0.0)
 				};
-				let m = if bad > 0.0 {
+				let m = if bad > 0.0 || (on && !super::POWER) {
 					Some(p.mats.add(StandardMaterial {
 						base_color: Color::srgb(0.7, 0.68, 0.64),
 						emissive: glow,
@@ -900,7 +1029,7 @@ fn lights(p: &mut Build) {
 		}
 	}
 	// What the dome throws down, and what comes back up off the floor.
-	for (x, y, power) in [(-31.0f32, 12.6f32, 1_600_000.0f32), (-20.0, 12.6, 1_600_000.0), (-8.0, 12.6, 1_600_000.0), (-30.0, 5.4, 700_000.0), (-12.0, 4.4, 700_000.0)] {
+	for (x, y, power) in [(-31.0f32, 12.6f32, 1_600_000.0f32), (-20.0, 12.6, 1_600_000.0), (-8.0, 12.6, 1_600_000.0), (-30.0, 5.4, 700_000.0), (-12.0, 4.4, 700_000.0)].into_iter().filter(|_| super::POWER) {
 		p.commands.spawn((
 			PointLight {
 				color: Color::srgb(1.0, 0.84, 0.64),

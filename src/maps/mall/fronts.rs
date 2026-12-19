@@ -222,6 +222,19 @@ impl Build<'_, '_, '_, '_> {
 		fitting: Option<(Handle<StandardMaterial>, LinearRgba)>,
 		bad: f32
 	) {
+		// Most are dead; the few left mostly can't make up their minds.
+		let mut bad = bad;
+		if !super::POWER {
+			if !self.rng.chance(super::SURVIVE) {
+				return;
+			}
+			if fitting.is_some() {
+				bad = bad.max(self.rng.range(0.2, 0.65));
+			}
+		}
+		if let Some((panel, _)) = &fitting {
+			super::SURVIVORS.lock().unwrap_or_else(|e| e.into_inner()).push(panel.id());
+		}
 		let mut e = self.commands.spawn((
 			SpotLight {
 				color: colour,
@@ -337,7 +350,9 @@ impl Build<'_, '_, '_, '_> {
 			self.hang(side.clone(), at + n * (0.012 + i as f32 * 0.008), n, size);
 		}
 		self.hang(face.clone(), at + n * 0.062, n, size);
-		let Some(bad) = lit else { return };
+		let Some(bad) = lit.filter(|_| super::POWER || self.rng.chance(super::STILL_LIT * 1.5)) else { return };
+		let bad = if super::POWER { bad } else { bad.max(self.rng.range(0.15, 0.5)) };
+		super::SURVIVORS.lock().unwrap_or_else(|e| e.into_inner()).push(face.id());
 		let (sw, sh, a) = kit::soft(w, 160, &ink_a, 9);
 		let data: Vec<u8> = a.iter().flat_map(|a| [255, 255, 255, (a.min(1.0) * 255.0) as u8]).collect();
 		let t = kit::picture(self.images, sw, sh, data);
