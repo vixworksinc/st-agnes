@@ -10,7 +10,7 @@ use bevy::{
 };
 
 /// How big the map is on screen, against its own pixels.
-const SHRINK: f32 = 0.35;
+const SHRINK: f32 = 0.47;
 
 use crate::{
 	maps::extension::CONTROL_ROOM,
@@ -80,7 +80,7 @@ fn setup(
 				position_type: PositionType::Absolute,
 				left: Val::Percent(3.2),
 				bottom: Val::Percent(4.5),
-				// Drawn at a third of its pixel size: small, out of the way, still readable.
+				// Drawn at about half its pixel size: small, out of the way, still readable.
 				width: Val::Px(W as f32 * SHRINK),
 				height: Val::Px(shown() as f32 * SHRINK),
 				border: UiRect::all(Val::Px(1.0)),

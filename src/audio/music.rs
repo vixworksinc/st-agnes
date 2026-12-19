@@ -277,11 +277,13 @@ pub(super) struct MallSpeaker;
 const MALL_SONGS: [&str; 2] = ["audio/music/mall/song1.wav", "audio/music/mall/song2.wav"];
 /// Where the speaker hangs: over the fountain, between the first and second floors.
 const MALL_SPEAKER_AT: Vec3 = Vec3::new(-20.0, crate::maps::extension::LEVEL + 3.0, 10.0);
-/// How loud it is right under the speaker (times the music setting), and how far it carries:
+/// How loud it is right under the speaker (times the effects setting: it's a sound in the
+/// world, not the soundtrack, and the music slider turned low made it vanish), and how far
+/// it carries:
 /// at 20 m it's down to a little over half, at the far end of the mall (40 m) a quarter, so
 /// it's heard everywhere but clearly from the middle.
-const MALL_LOUD: f32 = 1.3;
-const MALL_CARRY: f32 = 22.0;
+const MALL_LOUD: f32 = 1.6;
+const MALL_CARRY: f32 = 24.0;
 
 /// The mall's music: the speaker over the atrium, quieter the further you are from it, and
 /// heard from its direction. Not on the other maps.
@@ -305,7 +307,7 @@ pub(super) fn mall_speaker(
 	}
 	let ear = player.pos + Vec3::Y * 1.6;
 	let d = MALL_SPEAKER_AT - ear;
-	let v = MALL_LOUD * MUSIC_VOLUME * 2.0 * settings.music * duck.0 * (1.0 - menu.0)
+	let v = MALL_LOUD * MUSIC_VOLUME * 2.0 * settings.effects * duck.0 * (1.0 - menu.0)
 		/ (1.0 + (d.length() / MALL_CARRY).powi(2));
 	// Placed a metre from you in the speaker's direction: the distance is in `v`, the
 	// direction comes from where it sits.

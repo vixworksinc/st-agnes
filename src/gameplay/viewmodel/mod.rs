@@ -15,7 +15,7 @@ use crate::{
 
 pub const VM_LAYER: usize = 1;
 /// The flashlight beam, in lumens (lowered while you hold something else).
-pub const BEAM_LUMENS: f32 = 190_000.0;
+pub const BEAM_LUMENS: f32 = 160_000.0;
 /// Where the hand rests in camera space.
 const REST_POS: Vec3 = Vec3::new(0.14, -0.15, -0.34);
 
@@ -110,9 +110,16 @@ fn animate(
 	mut player: ResMut<Player>,
 	mut state: ResMut<FlashlightState>,
 	mut root: Query<&mut Transform, With<ViewmodelRoot>>,
+	mut beam: Query<&mut Transform, (With<Flashlight>, Without<ViewmodelRoot>)>,
 	inv: Option<Res<crate::items::Inventory>>
 ) {
 	let Ok(mut t) = root.single_mut() else { return };
+	// The light comes out of the torch you're holding: from just past its lens, along it,
+	// swaying and bobbing with it. (Both hang off the same camera, so this is the same space.)
+	if let Ok(mut b) = beam.single_mut() {
+		b.translation = t.translation + t.rotation * Vec3::new(0.0, 0.0, -0.13);
+		b.rotation = t.rotation;
+	}
 	let dt = time.delta_secs().min(0.05);
 	let now = time.elapsed_secs();
 
