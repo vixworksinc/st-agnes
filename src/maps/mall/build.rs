@@ -150,7 +150,7 @@ fn boards(p: &mut Build) {
 		fog_enabled: false,
 		..default()
 	});
-	p.commands.spawn((Mesh3d(p.meshes.add(mesh)), MeshMaterial3d(m), bevy::pbr::NotShadowCaster, bevy::pbr::NotShadowReceiver, Transform::default(), super::Loose));
+	p.commands.spawn((Mesh3d(p.meshes.add(mesh)), MeshMaterial3d(m), bevy::pbr::NotShadowCaster, bevy::pbr::NotShadowReceiver, Transform::default()));
 	// And down through the dome over the atrium.
 	let v = void(FLOORS);
 	for x in [v.c.x - v.a * 0.5, v.c.x, v.c.x + v.a * 0.5] {
@@ -180,8 +180,7 @@ fn moonbeam(
 			..default()
 		},
 		bevy::pbr::VolumetricLight,
-		Transform::from_translation(at - dir * back).looking_to(dir, Vec3::Y),
-		super::Loose
+		Transform::from_translation(at - dir * back).looking_to(dir, Vec3::Y)
 	));
 }
 

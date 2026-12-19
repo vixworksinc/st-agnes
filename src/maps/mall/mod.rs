@@ -22,6 +22,7 @@ use crate::{
 
 mod build;
 mod decay;
+mod scare;
 mod fronts;
 mod goods;
 mod kit;
@@ -32,6 +33,27 @@ mod test;
 /// in every few still comes on (stuttering), and the odd sign or screen still glows. `true`
 /// brings all of it back.
 pub const POWER: bool = false;
+
+/// Where a pipe can go in the back corridor you're in, just ahead of `x`: the spot on the pipe,
+/// out from its wall, and the floor. None if you're not in one.
+pub fn burst_site(
+	p: Vec3,
+	ahead: f32,
+	high: bool
+) -> Option<(Vec3, Vec3, f32)> {
+	let f = (p.y / crate::maps::extension::LEVEL).round();
+	let fy = f * crate::maps::extension::LEVEL;
+	if !(plan::STAFF + 0.3..plan::Z1 - 0.2).contains(&p.z) || (p.y - fy).abs() > 0.3 || f < 0.0 || f as usize >= plan::FLOORS {
+		return None;
+	}
+	let x = (p.x + ahead * 1.6).clamp(decay::PIPES.0 + 1.0, decay::PIPES.1 - 1.0);
+	// The valves either side need the wall clear.
+	if ![x - 0.9, x, x + 0.9].into_iter().all(|x| decay::far_clear(f as usize, x)) {
+		return None;
+	}
+	let (h, r) = decay::PIPE_AT[high as usize];
+	Some((Vec3::new(x, fy + h, plan::Z1 - 0.13 - r), Vec3::NEG_Z, fy))
+}
 /// The share of lamps still going, and of the glowing bits (signs, screens, LEDs).
 pub const SURVIVE: f32 = 0.13;
 pub const STILL_LIT: f32 = 0.12;
@@ -55,6 +77,7 @@ impl Plugin for MallPlugin {
 				ways::doors,
 				tapes,
 				shared_tapes,
+				scare::escalator,
 				hide::hide.after(crate::interact::interact)
 			)
 				.run_if(resource_equals(MapChoice::Mall))
@@ -170,8 +193,7 @@ pub fn build(
 				..default()
 			},
 			Transform::from_xyz((plan::X0 + plan::X1) * 0.5, build::TOP * 0.5, (plan::Z0 + plan::Z1) * 0.5)
-				.with_scale(Vec3::new(plan::X1 - plan::X0, build::TOP, plan::Z1 - plan::Z0)),
-			Loose
+				.with_scale(Vec3::new(plan::X1 - plan::X0, build::TOP, plan::Z1 - plan::Z0))
 		));
 	}
 	// Dust hanging in the air everywhere inside: the shops and the back corridors too.
@@ -213,7 +235,7 @@ fn clear_ground(
 		*c = Aabb::new(Vec3::splat(-9999.0), Vec3::splat(-9999.0));
 	}
 	commands.queue(move |world: &mut World| {
-		let mut q = world.query_filtered::<(Entity, &Transform, Option<&Mesh3d>), (Without<ChildOf>, Without<Camera>, Or<(With<Mesh3d>, With<SceneRoot>, With<Interactable>)>)>();
+		let mut q = world.query_filtered::<(Entity, &Transform, Option<&Mesh3d>), (Without<ChildOf>, Without<Camera>, Without<crate::body::BodyPart>, Or<(With<Mesh3d>, With<SceneRoot>, With<Interactable>)>)>();
 		let all: Vec<(Entity, Transform, Option<Handle<Mesh>>)> = q.iter(world).map(|(e, t, m)| (e, *t, m.map(|m| m.0.clone()))).collect();
 		let meshes = world.resource::<Assets<Mesh>>();
 		let gone: Vec<Entity> = all
@@ -229,7 +251,7 @@ fn clear_ground(
 			})
 			.map(|(e, ..)| e)
 			.collect();
-		info!("mall: {} things cleared off the ground", gone.len());
+		info!("mall: {} things cleared off the ground (your body kept)", gone.len());
 		for e in gone {
 			world.entity_mut(e).despawn();
 		}

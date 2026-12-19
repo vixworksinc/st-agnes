@@ -8,10 +8,28 @@ pub(super) fn spawn_guard(
 	mut mats: ResMut<Assets<StandardMaterial>>,
 	mut images: ResMut<Assets<Image>>,
 	nav: Option<Res<NavGraph>>,
-	existing: Query<(), With<Guard>>
+	existing: Query<(), With<Guard>>,
+	player: Res<crate::player::Player>,
+	net: Option<Res<crate::net::Net>>
 ) {
 	let Some(nav) = nav else { return };
 	if !existing.is_empty() {
+		return;
+	}
+	// The mall has just the one, and he isn't in yet: he turns up the first time any of you
+	// gets up off the ground floor, on the floor above whoever's highest.
+	if crate::world::mall() && !alone() {
+		let people = std::iter::once(player.pos).chain(net.iter().flat_map(|n| n.remotes.iter().map(|r| r.st.pos)));
+		let Some(up) = people
+			.filter(|p| p.y > LEVEL - 0.6 && crate::story::inside_building(*p))
+			.max_by(|a, b| a.y.total_cmp(&b.y))
+		else {
+			return;
+		};
+		let floor = ((up.y / LEVEL).round() + 1.0).min(crate::maps::mall::plan::FLOORS as f32 - 1.0);
+		let start = nav.nearest(Vec3::new(up.x, floor * LEVEL, up.z));
+		info!("guard: in at the mall, floor {floor}, someone up at {up:.1}");
+		one(&mut commands, &mut meshes, &mut mats, &mut images, &nav, start, 0);
 		return;
 	}
 	for (id, post) in posts().into_iter().enumerate() {

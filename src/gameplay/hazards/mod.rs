@@ -30,13 +30,15 @@ impl Plugin for HazardsPlugin {
 		&self,
 		app: &mut App
 	) {
-		app.init_resource::<Burst>().add_systems(
+		app.init_resource::<Burst>()
+			.add_systems(
+				Update,
+				(burst, valves, steam).run_if(|m: Res<crate::world::MapChoice>| matches!(*m, crate::world::MapChoice::Abandoned | crate::world::MapChoice::Mall))
+			)
+			.add_systems(
 			Update,
 			(
 				flicker,
-				burst,
-				valves,
-				steam,
 				climb_test.run_if(|| std::env::args().any(|a| a == "--climb-test")),
 				test.run_if(|| std::env::args().any(|a| a == "--burst-test"))
 			)

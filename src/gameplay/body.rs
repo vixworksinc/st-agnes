@@ -64,7 +64,7 @@ pub(crate) enum Part {
 pub struct HandsUp(pub f32);
 
 #[derive(Component)]
-struct BodyPart(Part);
+pub struct BodyPart(Part);
 
 // Bone lengths and radii (metres) for a 1.75 m adult.
 const THIGH: f32 = 0.45;

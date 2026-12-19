@@ -43,7 +43,7 @@ pub(super) fn burst(
 		return;
 	}
 	let wall = -crate::maps::extension::CORR + crate::maps::extension::PART;
-	let Some((at, x, fy)) = choose_site(
+	let Some((at, out, fy)) = choose_site(
 		&mut b, &player, &story, &guards, &mut noise, &mut subs, theirs, dt, test, roll, side_roll, wall
 	) else {
 		return;
@@ -51,10 +51,10 @@ pub(super) fn burst(
 
 	blow_lights(&mut lights, at);
 	let kit = steam_kit(kit, &mut commands, &mut meshes, &mut mats, &mut images);
-	let valves = spawn_valves(&mut commands, &kit, x, fy, wall);
+	let valves = spawn_valves(&mut commands, &kit, at, out, fy);
 	b.active = Some(Leak {
 		at,
-		out: Vec3::Z,
+		out,
 		valves,
 		t: 0.0,
 		puffs: 0.0,
@@ -79,25 +79,28 @@ fn choose_site(
 	roll: f32,
 	side_roll: f32,
 	wall: f32
-) -> Option<(Vec3, f32, f32)> {
+) -> Option<(Vec3, Vec3, f32)> {
 	if let Some((at, _)) = theirs {
 		let fy = ((at.y - 1.0) / crate::maps::extension::LEVEL).round() * crate::maps::extension::LEVEL;
 		// (Its bang comes from their machine, where it happened.)
 		if at.distance(player.pos) < 12.0 {
 			subs.say("JESUS-!", 1.4);
 		}
-		Some((at, at.x, fy))
+		let out = if crate::world::mall() { Vec3::NEG_Z } else { Vec3::Z };
+		Some((at, out, fy))
 	} else {
 		b.cooldown -= dt;
 		if b.cooldown > 0.0 || story.outcome != Outcome::Playing || story.struggle.is_some() || player.hide.is_some() {
 			return None;
 		}
-		// Only in a wing corridor, walking, nobody after you: every minute or two.
+		// Only in a wing corridor (the mall's back corridors), walking, nobody after you: every
+		// minute or two.
 		let p = player.pos;
 		let k = (p.y / crate::maps::extension::LEVEL).round();
 		let fy = k * crate::maps::extension::LEVEL;
-		if !(-48.0..-17.0).contains(&p.x) || p.z.abs() > 1.0 || (p.y - fy).abs() > 0.3 || (player.speed < 0.5 && !test)
-		{
+		let mall = crate::world::mall();
+		let corridor = if mall { (crate::maps::mall::plan::STAFF..crate::maps::mall::plan::Z1).contains(&p.z) } else { (-48.0..-17.0).contains(&p.x) && p.z.abs() <= 1.0 };
+		if !corridor || (p.y - fy).abs() > 0.3 || (player.speed < 0.5 && !test) {
 			return None;
 		}
 		if guards.iter().any(|g| matches!(g.mode, Mode::Chase | Mode::Tackle(_))) {
@@ -112,12 +115,17 @@ fn choose_site(
 		} else {
 			-player.yaw.sin().signum()
 		};
-		let x = (p.x + ahead * 1.4).clamp(-49.0, -16.0);
-		let at = Vec3::new(x, fy + if side_roll < 0.5 { 1.25 } else { 1.85 }, wall + 0.12);
+		let (at, out) = if mall {
+			let (at, out, _) = crate::maps::mall::burst_site(p, ahead, side_roll < 0.5)?;
+			(at, out)
+		} else {
+			let x = (p.x + ahead * 1.4).clamp(-49.0, -16.0);
+			(Vec3::new(x, fy + if side_roll < 0.5 { 1.25 } else { 1.85 }, wall + 0.12), Vec3::Z)
+		};
 		noise.write(Noise(at, 27.0));
 		subs.say("JESUS-!", 1.4);
 		crate::net::share(crate::net::EV_BURST, at, 0.0);
-		Some((at, x, fy))
+		Some((at, out, fy))
 	}
 }
 
@@ -179,13 +187,15 @@ fn steam_kit(
 fn spawn_valves(
 	commands: &mut Commands,
 	kit: &SteamKit,
-	x: f32,
-	fy: f32,
-	wall: f32
+	at: Vec3,
+	out: Vec3,
+	fy: f32
 ) -> [(Entity, u32); 2] {
 	let mut valves = [(Entity::PLACEHOLDER, 0); 2];
+	// On the wall the pipe runs along, a little out from it.
+	let wall = at.z - out.z * 0.12;
 	for (i, dx) in [-0.9f32, 0.9].into_iter().enumerate() {
-		let c = Vec3::new(x + dx, fy + 1.45, wall + 0.2);
+		let c = Vec3::new(at.x + dx, fy + 1.45, wall + out.z * 0.2);
 		let e = commands
 			.spawn((
 				Mesh3d(kit.wheel.clone()),

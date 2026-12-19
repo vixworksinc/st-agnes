@@ -350,6 +350,23 @@ fn concourse(
 
 /// The staff corridor behind the south shops: stock and rubbish against the far wall, damp
 /// coming down both walls, the floor never mopped.
+/// The pipe run down each back corridor: from the stairs to the east end; heights and radii.
+pub(super) const PIPES: (f32, f32) = (plan::FLIGHT.0 + 1.0, X1 - 0.2);
+pub(super) const PIPE_AT: [(f32, f32); 2] = [(2.05, 0.07), (2.4, 0.055)];
+
+/// Nothing stood against the back corridor's far wall here (no lockers, the dock, the stairs).
+pub(super) fn far_clear(
+	f: usize,
+	x: f32
+) -> bool {
+	let lockers: &[f32] = match f {
+		0 => &[-35.5, -18.5, 8.0],
+		1 => &[-33.5, -13.5, 6.0],
+		_ => &[-29.5, -14.5, 4.0]
+	};
+	x > plan::FLIGHT.0 + 1.0 && !lockers.iter().any(|l| (x - l).abs() < 1.3) && !(f == 0 && x > plan::DOCK.0 - 1.0 && x < plan::DOCK.1 + 1.0)
+}
+
 fn staff(
 	p: &mut Build,
 	k: &Kit,
@@ -361,12 +378,36 @@ fn staff(
 		.filter(|u| u.floor == f && u.side > 0.0 && u.open())
 		.map(|u| u.door())
 		.collect();
-	let lockers: &[f32] = match f {
-		0 => &[-35.5, -18.5, 8.0],
-		1 => &[-33.5, -13.5, 6.0],
-		_ => &[-29.5, -14.5, 4.0]
+	let clear = |x: f32| far_clear(f, x);
+	// The old services along the far wall, high up: what bursts, now and then.
+	let rust = p.mats.add(StandardMaterial {
+		base_color: Color::srgb(0.34, 0.24, 0.17),
+		metallic: 0.7,
+		perceptual_roughness: 0.75,
+		..default()
+	});
+	let gap = (f == 0).then_some((plan::DOCK.0 - 0.8, plan::DOCK.1 + 0.8));
+	let runs: Vec<(f32, f32)> = match gap {
+		Some((a, b)) => vec![(PIPES.0, a), (b, PIPES.1)],
+		None => vec![PIPES]
 	};
-	let clear = |x: f32| x > plan::FLIGHT.0 + 1.0 && !lockers.iter().any(|l| (x - l).abs() < 1.3) && !(f == 0 && x > plan::DOCK.0 - 1.0 && x < plan::DOCK.1 + 1.0);
+	for (a, b) in runs {
+		for (hgt, r) in PIPE_AT {
+			let mesh = p.meshes.add(Cylinder::new(r, b - a));
+			p.commands.spawn((
+				Mesh3d(mesh),
+				MeshMaterial3d(rust.clone()),
+				Transform::from_xyz((a + b) * 0.5, y + hgt, Z1 - 0.13).with_rotation(Quat::from_rotation_z(FRAC_PI_2)),
+				Loose
+			));
+		}
+		let bracket = p.meshes.add(Cuboid::new(0.05, 0.5, 0.12));
+		let mut x = a + 0.4;
+		while x < b {
+			p.commands.spawn((Mesh3d(bracket.clone()), MeshMaterial3d(rust.clone()), Transform::from_xyz(x, y + 2.22, Z1 - 0.07), Loose));
+			x += 2.4;
+		}
+	}
 	for i in 0..14 {
 		let x = X0 + 2.0 + i as f32 * (X1 - X0 - 4.0) / 13.0 + p.rng.range(-1.2, 1.2);
 		// Down the near wall (not over the doors or the passage), and the far one.
