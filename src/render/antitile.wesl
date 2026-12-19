@@ -260,7 +260,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
         tiles = 1.0;
     }
     // No metal in tile, grout or plaster (the scans' metal channel stays out of it).
-    if (!flat && anti.w > 0.0 || n.y > 0.5 && anti.w < 0.01) {
+    if ((!flat && anti.w > 0.0) || (n.y > 0.5 && anti.w < 0.01)) {
         pbr_input.material.metallic = 0.0;
     }
     // Everything faded, yellowed and greyed (the tiles keep more of their colour).
