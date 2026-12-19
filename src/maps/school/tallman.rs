@@ -1,17 +1,28 @@
 //! What walks the school: the Hollow Gentleman, up out of the backrooms, by the same rules
-//! (`backrooms::gentleman`). Watched, he comes slowly; look away and he comes much faster.
-//! There are eight pages on the walls. He's not there until you take the first, and each one
-//! after that brings him back sooner. When he reaches you he has you the way the guard does
+//! (`backrooms::gentleman`). There are eight pages on the walls. He's not there until you take
+//! the first; then he's out of a wall somewhere and on his rounds, like a guard, drifting to
+//! whatever floor you're on, but only knowing of you what he sees and hears (`senses`). After
+//! you, he comes slowly while you watch him and much faster when you look away. Now and then he
+//! goes through a wall and comes out of another (`portal`), sooner the more pages you have. When he reaches you he has you the way the guard does
 //! (`struggle`): he carries a `Guard`, so the grab, the screamer, the chase music, the steps and
-//! the dread are all the guard's. In a locker (`hide`) he can't find you at all. With all eight he doesn't leave again: get out.
+//! the dread are all the guard's. In a locker (`hide`) he can't find you at all.
 //!
 //! Co-op: the pages are everyone's (`Shared::Page`); he is each player's own, as below.
 
-use std::collections::VecDeque;
+use std::{
+	collections::VecDeque,
+	f32::consts::{PI, TAU}
+};
 
 use bevy::render::mesh::skinning::SkinnedMeshInverseBindposes;
 
-use super::{dress::Pinned, plan::*, *};
+use super::{
+	dress::Pinned,
+	plan::*,
+	portal,
+	senses::{Senses, Through, You},
+	*
+};
 use crate::{
 	backrooms::gentleman::{self, Above, Gentleman, Model},
 	guard::{Guard, Mode, NavGraph},
@@ -21,7 +32,7 @@ use crate::{
 		spawn::{self as paper, Page},
 		Slender
 	},
-	story::{RoomList, StoryAction}
+	story::{Noise, RoomList, StoryAction}
 };
 
 /// Metres per second while you watch him, and while you don't: far quicker than in the
@@ -29,27 +40,33 @@ use crate::{
 const STALK: f32 = 5.0;
 const SPEED: f32 = 7.4;
 /// Looking about for you, and standing still before he first moves (seconds).
-const WANDER: f32 = 2.3;
+const WANDER: f32 = 2.1;
+/// Going to see what that was, and searching round a place.
+const LOOK: f32 = 3.8;
+const HURRY: f32 = 2.9;
 const FIRST_WAIT: f32 = 1.0;
 /// His steps, against his usual, and the walk cycle per metre that keeps his feet planted.
 const WIDE: f32 = 1.35;
 const STRIDE: f32 = 1.9;
-/// He turns up this far off.
-const NEAR: f32 = 12.0;
-const FAR: f32 = 30.0;
-const LOSE: f32 = 40.0;
-/// Seconds he looks about for you once you're in a locker.
-const SEARCH: f32 = 12.0;
-/// Seconds he stays about, if he can't get to you.
-const STAY: f32 = 75.0;
+/// He comes out of a wall no nearer to you than this.
+const NEAR: f32 = 10.0;
+/// Seconds he's gone between one wall and the next, and stepping through one.
+const BETWEEN: f32 = 2.5;
+const STEP: f32 = 1.5;
+/// Out of the world, between walls.
+const DEEP: f32 = 60.0;
+/// How often the next leg of his rounds is on your floor because you're on it.
+const DRIFT: f32 = 0.55;
+/// A noise this loud brings him to its floor from anywhere in the school.
+const LOUD: f32 = 8.0;
 
-/// Seconds between his visits, by pages taken.
+/// Seconds from one time he goes through a wall to the next, by pages taken.
 pub fn gap(pages: usize) -> f32 {
 	match pages {
 		0 => f32::MAX,
 		_ if std::env::args().any(|a| a == "--school-test") => 3.0,
-		PAGES.. => 2.0,
-		n => 34.0 - 4.0 * n as f32
+		PAGES.. => 20.0,
+		n => 64.0 - 5.0 * n as f32
 	}
 }
 
@@ -143,17 +160,56 @@ pub fn view(
 
 #[derive(Default)]
 pub struct Mind {
-	/// Seconds since he was last about.
+	/// Seconds since the first page.
 	away:   f32,
 	rng:    Option<Rng>,
 	warned: bool,
+	unseen: bool,
 	/// He had hold of you last frame.
 	held:   bool,
-	/// Seconds you've been hidden from him, and the waypoint he wanders to meanwhile.
-	lost:   f32,
-	roam:   usize,
 	/// The waypoint he's making for.
 	at:     usize
+}
+
+/// A wall for him to come out of, not right by you.
+fn way_out(
+	cols: &[Aabb],
+	rooms: &RoomList,
+	nav: &NavGraph,
+	you: Vec3,
+	rng: &mut Rng
+) -> Option<(Vec3, Vec3)> {
+	(0..8).find_map(|_| {
+		let room = &rooms.0[rng.below(rooms.0.len())].1;
+		let seed = rng.below(1 << 30) as u64;
+		portal::spot(cols, room, nav, seed).filter(|(p, _)| p.distance(you) > NEAR)
+	})
+}
+
+/// Somewhere to go next on his rounds: round about somewhere, or somewhere on the floor at
+/// this height, or else along the floor he's on and now and then another.
+fn next_stop(
+	nav: &NavGraph,
+	from: Vec3,
+	round: Option<Vec3>,
+	floor: Option<f32>,
+	rng: &mut Rng
+) -> usize {
+	let here = nav.nearest(from);
+	let stairs = rng.chance(0.2);
+	let on = |p: Vec3, y: f32| (p.y - y).abs() < 1.0;
+	(0..120)
+		.map(|_| rng.below(nav.nodes.len()))
+		.find(|n| {
+			let p = nav.nodes[*n];
+			let fits = match (round, floor) {
+				(Some(c), _) => on(p, c.y) && p.distance(c) < 13.0 && p.distance(from) > 2.0,
+				(None, Some(y)) => on(p, y) && p.distance(from) > 6.0,
+				(None, None) => (stairs || on(p, from.y)) && (8.0..45.0).contains(&p.distance(from))
+			};
+			fits && !nav.path(here, *n).is_empty()
+		})
+		.unwrap_or_else(|| rng.below(nav.nodes.len()))
 }
 
 /// Can he walk straight from one to the other? Knee high, the width of him.
@@ -191,52 +247,58 @@ pub fn walk(
 	),
 	mut model: Local<Model>,
 	mut mind: Local<Mind>,
-	mut him: Query<(Entity, &mut Gentleman, &mut Guard, &mut Transform), With<Above>>
+	mut him: Query<(Entity, &mut Gentleman, &mut Guard, &mut Senses, &mut Transform), With<Above>>,
+	(rooms, torch, mut noise): (Res<RoomList>, Option<Res<crate::viewmodel::FlashlightState>>, EventReader<Noise>)
 ) {
 	// (Read from disk while you're still on your way in.)
 	let built = model.poll(&mut meshes, &mut mats, &mut images, &mut binds);
+	let noises: Vec<Noise> = noise.read().copied().collect();
 	let (Some(built), Some(nav), Ok((gt, Projection::Perspective(lens)))) = (built, nav, cam.single()) else {
 		return;
 	};
+	if rooms.0.is_empty() {
+		return;
+	}
 	let dt = time.delta_secs().min(0.05);
 	let pages = slender.count();
 	let view = view(gt, lens);
 	let home = crate::story::inside_building(player.pos);
-	let playing = story.outcome == Outcome::Playing && story.intro_done && home;
+	let playing = story.outcome == Outcome::Playing && story.intro_done;
 	let mind = &mut *mind;
+	let rng = mind.rng.get_or_insert_with(|| Rng::new(crate::archives::file_seed() ^ 0x7A11));
 	if him.is_empty() {
-		// (Nor does he turn up while you're in a locker.)
-		if !playing || pages == 0 || player.hide.is_some() {
+		if !playing || !home || pages == 0 {
 			mind.away = 0.0;
 			return;
 		}
+		// The first page: he's here, out of a wall somewhere, and he stays.
 		mind.away += dt;
-		if mind.away < gap(pages) {
+		if mind.away < 4.0 {
 			return;
 		}
-		let rng = mind.rng.get_or_insert_with(|| Rng::new(crate::archives::file_seed() ^ 0x7A11));
-		let spot = (0..40).map(|_| rng.below(nav.nodes.len())).find(|n| {
-			let p = nav.nodes[*n];
-			let d = p.distance(player.pos);
-			(NEAR..FAR).contains(&d)
-				&& (p.y / LEVEL).fract() < 0.01
-				&& (p.y - player.pos.y).abs() < LEVEL * 1.2
-				&& !logic::observed(&view, &cols.0, p, 1.0)
-		});
-		// Nowhere out of sight just now: try again in a moment.
-		let Some(n) = spot else {
-			mind.away -= 0.5;
-			return;
-		};
 		mind.away = 0.0;
-		mind.at = n;
-		info!("school: he is here, {:.0} m off", nav.nodes[n].distance(player.pos));
-		let guard = crate::guard::new_guard(nav.nodes[n], n, 0, Rng::new(n as u64 + 1));
-		gentleman::build(&mut commands, &built, Gentleman { wide: WIDE, wait: FIRST_WAIT, ..Gentleman::at(nav.nodes[n]) }, (Above, guard));
+		let at = nav.nodes[0] - Vec3::Y * DEEP;
+		let mut guard = crate::guard::new_guard(at, 0, 0, Rng::new(1));
+		guard.gone = true;
+		let senses = Senses {
+			through: Through::Away(0.0),
+			next: gap(pages),
+			..default()
+		};
+		let him = Gentleman {
+			wide: WIDE,
+			wait: FIRST_WAIT,
+			..Gentleman::at(at)
+		};
+		gentleman::build(&mut commands, &built, him, (Above, guard, senses));
 		return;
 	}
-	for (e, mut g, mut body, mut tr) in &mut him {
-		g.age += dt;
+	for (e, mut g, mut body, mut s, mut tr) in &mut him {
+		// All eight, and you're out: it's the police's now.
+		if !home && pages >= PAGES {
+			commands.entity(e).despawn();
+			continue;
+		}
 		// He has you (or had you): struggle.rs holds him in your face.
 		if story.struggle.is_some() || story.tackled && matches!(story.outcome, Outcome::Caught(_)) {
 			g.pace = 0.0;
@@ -246,122 +308,273 @@ pub fn walk(
 			let bow = if story.struggle.is_some() { 0.12 } else { 0.0 };
 			tr.rotation = Quat::from_rotation_y(to.x.atan2(to.z)) * Quat::from_rotation_x(bow);
 			g.pos = body.pos;
+			s.face = (-to.x).atan2(-to.z);
 			body.mode = Mode::Tackle(0.0);
 			body.sees = true;
 			mind.held = true;
 			continue;
 		}
 		if mind.held {
-			// Thrown off: back on his feet, where he was flung.
+			// Thrown off: back on his feet, where he was flung, and he knows where you are.
 			mind.held = false;
 			body.sunk = 0.0;
 			g.pos = Vec3::new(body.pos.x, player.pos.y, body.pos.z);
-			g.age = 0.0;
 			tr.translation = g.pos;
+			s.hunt(player.pos);
 		}
 		body.stun = (body.stun - dt).max(0.0);
-		// In a locker you're gone: he wanders off down the corridors instead.
-		let hidden = player.hide.is_some();
-		if hidden {
-			if mind.lost == 0.0 || g.pos.distance(nav.nodes[mind.roam]) < 1.0 {
-				let rng = mind.rng.get_or_insert_with(|| Rng::new(0x10CCE5));
-				let floor = (g.pos.y / LEVEL).round() * LEVEL;
-				let far = (0..60).map(|_| rng.below(nav.nodes.len())).find(|n| {
-					let p = nav.nodes[*n];
-					(p.y - floor).abs() < 0.2 && (8.0..40.0).contains(&p.distance(g.pos))
-				});
-				mind.roam = far.unwrap_or_else(|| rng.below(nav.nodes.len()));
+		g.wait -= dt;
+		if !playing {
+			body.sees = false;
+			continue;
+		}
+		// In and out of the walls.
+		match s.through {
+			Through::In(t, foot, n) => {
+				let k = ((t - portal::OPEN) / STEP).clamp(0.0, 1.0);
+				g.pos = foot + n * (0.8 - 1.7 * k);
+				g.pace = if k > 0.0 && k < 1.0 { 1.7 / STEP } else { 0.0 };
+				s.face = n.x.atan2(n.z);
+				s.through = if k >= 1.0 { Through::Away(0.0) } else { Through::In(t + dt, foot, n) };
+				through_wall(&mut g, &mut body, &mut tr, s.face, dt);
+				continue;
+			}
+			Through::Away(t) => {
+				s.forget();
+				body.gone = true;
+				body.sees = false;
+				body.mode = Mode::Patrol;
+				g.pos.y = -DEEP;
+				g.pace = 0.0;
+				body.pos = g.pos;
+				tr.translation = g.pos;
+				s.through = Through::Away(t + dt);
+				if t > BETWEEN {
+					if let Some((foot, n)) = way_out(&cols.0, &rooms, &nav, player.pos, rng) {
+						portal::open(&mut commands, &mut meshes, &mut mats, &mut images, foot, n);
+						info!("school: he comes out of a wall at {foot:.1}, {:.0} m off", foot.distance(player.pos));
+						s.through = Through::Out(0.0, foot, n);
+					}
+				}
+				continue;
+			}
+			Through::Out(t, foot, n) => {
+				let k = ((t - portal::OPEN) / STEP).clamp(0.0, 1.0);
+				g.pos = foot + n * (-0.9 + 1.7 * k);
+				g.pace = if k > 0.0 && k < 1.0 { 1.7 / STEP } else { 0.0 };
+				s.face = (-n.x).atan2(-n.z);
+				body.gone = k <= 0.0;
+				s.through = Through::Out(t + dt, foot, n);
+				if k >= 1.0 {
+					s.through = Through::No;
+					s.next = gap(pages) * rng.range(0.8, 1.3);
+					s.roam = None;
+					g.path.clear();
+					g.replan = 0.0;
+				}
+				through_wall(&mut g, &mut body, &mut tr, s.face, dt);
+				continue;
+			}
+			_ => {}
+		}
+		body.gone = false;
+		let going = g.wait <= 0.0 && body.stun <= 0.0;
+		// What he sees and hears. (In a locker, or outside, you're gone.)
+		if going {
+			let you = (home && player.hide.is_none() && !crate::mods::invisible()).then(|| You {
+				pos:       player.pos,
+				height:    player.height,
+				crouching: player.crouching,
+				torch:     torch.as_ref().is_some_and(|t| t.on),
+				sprinting: player.sprinting,
+				speed:     player.speed
+			});
+			// (Not your own struggling, nor the hiss of the pipes.)
+			let real = noises.iter().filter(|n| !(31.0..=31.5).contains(&n.1));
+			let (heard, far): (Vec<Noise>, Vec<Noise>) =
+				real.partition(|n| crate::guard::hears(g.pos, n.0, n.1));
+			let heard: Vec<Vec3> = heard.iter().map(|n| n.0).collect();
+			let was = s.known.is_some();
+			s.update(g.pos, you, &heard, &cols.0, rng, dt);
+			if let Some(n) = far.iter().find(|n| n.1 >= LOUD && crate::story::inside_building(n.0)) {
+				s.rumour(n.0, rng);
+			}
+			if s.known.is_some() != was || s.check.is_some() && s.roam.is_some() {
+				s.roam = None;
 				g.path.clear();
 				g.replan = 0.0;
 			}
-			mind.lost += dt;
-		} else if mind.lost > 0.0 {
-			mind.lost = 0.0;
-			g.path.clear();
-			g.replan = 0.0;
 		}
-		let quarry = if hidden { nav.nodes[mind.roam] } else { player.pos };
-		let to = quarry - g.pos;
-		let flat = Vec2::new(to.x, to.z);
+		let after = s.known.is_some();
+		if after || s.check.is_some() {
+			s.through = Through::No;
+		}
 		let watched = logic::observed(&view, &cols.0, g.pos, 1.0);
-		if !home || !watched && (mind.lost > SEARCH || to.length() > LOSE || g.age > STAY && pages < PAGES) {
-			commands.entity(e).despawn();
-			continue;
+		if watched && g.pos.distance(player.pos) < 18.0 {
+			if after && !mind.warned {
+				mind.warned = true;
+				subs.say("...Don't look away from him.", 3.0);
+			} else if !after && !mind.unseen && s.meter == 0.0 {
+				mind.unseen = true;
+				subs.say("He hasn't seen me. Stay low. Stay behind him.", 3.5);
+			}
 		}
-		if watched && !hidden && !mind.warned && to.length() < 18.0 {
-			mind.warned = true;
-			subs.say("...Don't look away from him.", 3.0);
-		}
-		g.wait -= dt;
-		let going = playing && g.wait <= 0.0 && body.stun <= 0.0;
-		// Coming, with nothing between you: the chase.
-		body.sees = going
-			&& !hidden
-			&& to.length() < 24.0
-			&& !logic::blocked(&cols.0, g.pos + Vec3::Y * 1.8, player.pos + Vec3::Y * 1.4);
-		body.mode = if body.sees { Mode::Chase } else { Mode::Patrol };
-		body.pos = g.pos;
-		let want = match (going, watched) {
-			(false, _) => 0.0,
-			_ if hidden => WANDER,
-			(true, true) => STALK,
-			(true, false) => SPEED
-		};
-		g.pace += (want - g.pace) * (1.0 - (-dt * 8.0).exp());
+		// With eyes on you: the chase.
+		body.sees = going && after && s.sees;
+		body.mode = if after { Mode::Chase } else { Mode::Patrol };
 		// The tape tears as he gets near.
 		let near = logic::static_level(player.pos.distance(g.pos), watched, pages) * 0.3;
-		if playing && near > 0.0 {
+		if near > 0.0 {
 			glitch.0 = glitch.0.max(near);
 		}
+		// Time to be somewhere else: to a wall near here.
+		if going && !after && s.check.is_none() && s.looking <= 0.0 && s.through == Through::No {
+			s.next -= dt;
+			if s.next <= 0.0 {
+				s.next = 1.0;
+				let i = rng.below(rooms.0.len());
+				let seed = rng.below(1 << 30) as u64;
+				let wall = portal::spot(&cols.0, &rooms.0[i].1, &nav, seed)
+					.filter(|(p, _)| (p.y - g.pos.y).abs() < 0.3 && p.distance(g.pos) < 25.0);
+				if let Some((foot, n)) = wall {
+					s.through = Through::Going(foot, n);
+					g.path.clear();
+					g.replan = 0.0;
+				}
+			}
+		}
+		// Where to.
+		let quarry = if let Some(p) = s.known.or(s.check) {
+			p
+		} else if let Through::Going(foot, n) = s.through {
+			foot + n * 0.8
+		} else {
+			if s.roam.is_none() {
+				let round = s.near.map(|n| n.0);
+				s.near = s.near.and_then(|(c, n)| (n > 1).then(|| (c, n - 1)));
+				// (Loosely after you all the while: the floor, never the room.)
+				let drift = (home && rng.chance(DRIFT)).then_some(player.pos.y);
+				s.roam = Some(next_stop(&nav, g.pos, round, drift, rng));
+				g.path.clear();
+				g.replan = 0.0;
+			}
+			nav.nodes[s.roam.unwrap_or(0)]
+		};
+		let to = quarry - g.pos;
+		let flat = Vec2::new(to.x, to.z);
+		let there = flat.length() < 0.5 && to.y.abs() < 1.0;
+		// Something's there: he stops, and stares.
+		let staring = !after && s.sees;
+		s.looking = (s.looking - dt).max(0.0);
+		let looking = s.looking > 0.0 && !after;
+		let want = match (going, after) {
+			(false, _) => 0.0,
+			_ if staring || looking => 0.0,
+			(_, true) if watched => STALK,
+			(_, true) => SPEED,
+			_ if s.check.is_some() => LOOK,
+			_ if s.near.is_some() => HURRY,
+			_ => WANDER
+		};
+		g.pace += (want - g.pace) * (1.0 - (-dt * 8.0).exp());
 		if !going {
+			body.pos = g.pos;
 			continue;
 		}
-		let straight = open(&cols.0, g.pos, quarry);
-		if straight {
-			g.path.clear();
-			g.replan = 0.0;
+		let mut face = s.face;
+		if staring || after && s.sees {
+			let d = player.pos - g.pos;
+			face = (-d.x).atan2(-d.z);
+		} else if looking {
+			// Slowly, one way and then the other.
+			face = s.face + (s.looking * 1.6).sin() * 0.5;
 		}
-		g.replan -= dt;
-		if !straight && g.replan <= 0.0 {
-			g.replan = 0.5;
-			// On from the waypoint he's making for, so he never dithers between two.
-			if g.path.is_empty() {
-				mind.at = nav.nearest(g.pos);
-			} else {
-				mind.at = g.path[0];
+		if !staring && !looking {
+			let straight = open(&cols.0, g.pos, quarry);
+			if straight {
+				g.path.clear();
+				g.replan = 0.0;
 			}
-			let mut path: VecDeque<usize> = nav.path(mind.at, nav.nearest(quarry));
-			if path.front() != Some(&mind.at) {
-				path.push_front(mind.at);
+			g.replan -= dt;
+			if !straight && g.replan <= 0.0 {
+				g.replan = 0.5;
+				// On from the waypoint he's making for, so he never dithers between two.
+				mind.at = g.path.front().copied().unwrap_or_else(|| nav.nearest(g.pos));
+				let mut path: VecDeque<usize> = nav.path(mind.at, nav.nearest(quarry));
+				if path.front() != Some(&mind.at) {
+					path.push_front(mind.at);
+				}
+				g.path = path;
 			}
-			g.path = path;
+			let aim = match g.path.front() {
+				Some(n) => nav.nodes[*n] - g.pos,
+				None => Vec3::new(to.x, 0.0, to.z)
+			};
+			if !g.path.is_empty() && aim.length() < 0.25 {
+				g.path.pop_front();
+			}
+			let step = aim.normalize_or_zero() * (g.pace * dt).min(aim.length());
+			g.pos += step;
+			g.phase += step.length() * STRIDE;
+			if !(after && s.sees) && Vec2::new(aim.x, aim.z).length() > 0.05 {
+				face = (-aim.x).atan2(-aim.z);
+			}
+			if s.known.is_some() || s.check.is_some() {
+				s.arrive(g.pos, there);
+			} else if there {
+				if let Through::Going(foot, n) = s.through {
+					portal::open(&mut commands, &mut meshes, &mut mats, &mut images, foot, n);
+					info!("school: he goes into a wall at {foot:.1}");
+					s.through = Through::In(0.0, foot, n);
+				} else {
+					// The end of this leg: he has a look round, some of the time.
+					s.roam = None;
+					if rng.chance(0.35) {
+						s.looking = rng.range(1.5, 3.5);
+					}
+				}
+			}
 		}
-		let aim = match g.path.front() {
-			Some(n) => nav.nodes[*n] - g.pos,
-			None => Vec3::new(to.x, 0.0, to.z)
-		};
-		if !g.path.is_empty() && aim.length() < 0.25 {
-			g.path.pop_front();
-		}
-		let step = aim.normalize_or_zero() * (g.pace * dt).min(aim.length());
-		g.pos += step;
-		g.phase += step.length() * STRIDE;
-		body.pos = g.pos;
-		// Legs that far apart bring his hips down.
-		let dip = 0.95 * (1.0 - (g.swing() * g.phase.sin()).cos());
-		tr.translation = g.pos - Vec3::Y * dip;
-		let face = if hidden { Vec2::new(aim.x, aim.z) } else { flat };
-		if face.length() > 0.05 {
-			let want = Quat::from_rotation_y(face.x.atan2(face.y));
-			// (The arrow on the map.)
-			body.yaw = (-face.x).atan2(-face.y);
-			body.look_yaw = body.yaw;
-			tr.rotation = if hidden { tr.rotation.slerp(want, 1.0 - (-dt * 6.0).exp()) } else { want };
-		}
-		if !hidden && flat.length() < 0.95 && to.y.abs() < 1.2 {
+		// Turning takes him a moment, unless he's after you.
+		let rate = if after { 12.0 } else { 3.5 };
+		let turn = (face - s.face + PI).rem_euclid(TAU) - PI;
+		s.face += turn * (dt * rate).min(1.0);
+		stand(&mut g, &mut body, &mut tr, s.face);
+		let you = player.pos - g.pos;
+		if after && home && player.hide.is_none() && Vec2::new(you.x, you.z).length() < 0.95 && you.y.abs() < 1.2 {
 			crate::struggle::tackled(&mut story, "The tall man reached you.");
 		}
 	}
+}
+
+/// Put him where he is, legs and all.
+fn stand(
+	g: &mut Gentleman,
+	body: &mut Guard,
+	tr: &mut Transform,
+	face: f32
+) {
+	body.pos = g.pos;
+	// (The arrow on the map.)
+	body.yaw = face;
+	body.look_yaw = face;
+	// Legs that far apart bring his hips down.
+	let dip = 0.95 * (1.0 - (g.swing() * g.phase.sin()).cos());
+	tr.translation = g.pos - Vec3::Y * dip;
+	tr.rotation = Quat::from_rotation_y(face + PI);
+}
+
+fn through_wall(
+	g: &mut Gentleman,
+	body: &mut Guard,
+	tr: &mut Transform,
+	face: f32,
+	dt: f32
+) {
+	g.phase += g.pace * dt * STRIDE;
+	body.sees = false;
+	body.mode = Mode::Patrol;
+	stand(g, body, tr, face);
 }
 
 /// Once in a very long while the floor isn't there: into the yellow rooms, beside the way

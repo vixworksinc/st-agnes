@@ -20,7 +20,8 @@ impl Plugin for TitlePlugin {
 		app.insert_resource(Title {
 			on,
 			night: None,
-			t: 0.0
+			t: 0.0,
+			hidden: Vec::new()
 		})
 		.add_systems(
 			PostUpdate,
@@ -38,16 +39,19 @@ pub struct Title {
 	pub on: bool,
 	/// The night settings, put back when you click play.
 	night:  Option<Night>,
-	t:      f32
+	t:      f32,
+	/// What's hidden for the title, and how each was before: some of it wasn't showing anyway.
+	hidden: Vec<(Entity, Visibility)>
 }
 
 impl Title {
 	/// Back to it from a game: the night is taken afresh from the new world.
 	pub fn reopen(&mut self) {
 		*self = Title {
-			on:    true,
-			night: None,
-			t:     0.0
+			on:     true,
+			night:  None,
+			t:      0.0,
+			hidden: Vec::new()
 		};
 	}
 }
@@ -70,7 +74,7 @@ fn title(
 	(mut ambient, storm): (ResMut<AmbientLight>, Res<crate::render::storm::Storm>),
 	mut skies: ResMut<Assets<SkyMaterial>>,
 	mut ui: Query<
-		(&mut Visibility, Has<crate::hud::PauseScreen>),
+		(Entity, &mut Visibility),
 		(With<Node>, Without<ChildOf>, Without<GlobalZIndex>)
 	>,
 	mut pause_bg: Query<(&mut BackgroundColor, &mut Node), With<crate::hud::PauseScreen>>
@@ -114,8 +118,10 @@ fn title(
 		for mut l in &mut vm {
 			*l = bevy::render::view::RenderLayers::layer(crate::viewmodel::VM_LAYER);
 		}
-		for (mut v, _) in &mut ui {
-			*v = Visibility::Inherited;
+		for (e, was) in title.hidden.drain(..) {
+			if let Ok((_, mut v)) = ui.get_mut(e) {
+				*v = was;
+			}
 		}
 		for (mut bg, _) in &mut pause_bg {
 			bg.0 = Color::srgba(0.02, 0.02, 0.02, 0.72);
@@ -133,8 +139,10 @@ fn title(
 		*l = bevy::render::view::RenderLayers::layer(7);
 	}
 	// Only the title over it: no HUD, and just a soft shade behind the words.
-	for (mut v, is_title) in &mut ui {
-		let _ = is_title;
+	for (e, mut v) in &mut ui {
+		if !title.hidden.iter().any(|(h, _)| *h == e) {
+			title.hidden.push((e, *v));
+		}
 		*v = Visibility::Hidden;
 	}
 	// The pause menu's buttons have no place on the title.

@@ -18,6 +18,8 @@ mod lockers;
 mod surfaces;
 mod dead;
 pub mod hide;
+pub mod portal;
+pub mod senses;
 pub mod tallman;
 pub mod ways;
 pub mod yard;
@@ -41,7 +43,7 @@ impl Plugin for SchoolPlugin {
 				tallman::shared_pages,
 				dead::found,
 				hide::hide.after(crate::interact::interact).before(tallman::walk),
-				tallman::walk,
+				(tallman::walk, portal::turn),
 				tallman::noclip
 			)
 				.run_if(resource_equals(MapChoice::School))
@@ -306,9 +308,9 @@ fn test(
 		ResMut<crate::viewmodel::FlashlightState>,
 		Query<&Transform, With<crate::characters::officer::Cop>>
 	),
-	(pages, mut him, posters, high): (
+	(pages, (mut him, mut minds), posters, high): (
 		Query<&crate::slender::spawn::Page>,
-		Query<&mut crate::backrooms::gentleman::Gentleman>,
+		(Query<&mut crate::backrooms::gentleman::Gentleman, With<crate::backrooms::gentleman::Above>>, Query<&mut senses::Senses>),
 		Query<(&Transform, &dress::Pinned)>,
 		Query<(&GlobalTransform, &bevy::render::primitives::Aabb, Entity), With<Mesh3d>>
 	),
@@ -345,6 +347,11 @@ fn test(
 	if step < views.len() && std::env::args().any(|a| a == "--school-end") {
 		story.been_inside = true;
 		*s = (views.len() + 9, 0.0);
+		return;
+	}
+	// (`--school-him`: straight to the tall man.)
+	if step < views.len() && std::env::args().any(|a| a == "--school-him") {
+		*s = (views.len() + 2, 0.0);
 		return;
 	}
 	if step == 0 && since == 0.0 {
@@ -488,11 +495,16 @@ fn test(
 				let look = step - views.len() == 3;
 				player.yaw = if look { std::f32::consts::FRAC_PI_2 } else { -std::f32::consts::FRAC_PI_2 };
 				if *was == Vec3::ZERO {
-					g.pos = hall + Vec3::new(if look { -6.0 } else { -13.0 }, -0.03, 0.0);
+					g.pos = hall + Vec3::new(if look { -11.0 } else { -14.0 }, -0.03, 0.0);
 					g.path.clear();
 					g.wait = 0.0;
 					*was = g.pos;
 					s.1 = 0.0;
+				}
+				for mut m in &mut minds {
+					m.through = senses::Through::No;
+					m.next = 99.0;
+					m.hunt(hall);
 				}
 				let done = s.1 > 1.6;
 				if done {
@@ -550,6 +562,10 @@ fn test(
 			6 => {
 				if story.struggle.is_none() && story.escapes == 0 {
 					player.pos = hall;
+					for mut m in &mut minds {
+						m.through = senses::Through::No;
+						m.hunt(hall);
+					}
 				}
 				if let Some(g) = &story.struggle {
 					if g.t > 0.6 && g.t - time.delta_secs() <= 0.6 {
@@ -597,6 +613,10 @@ fn test(
 				for mut g in &mut him {
 					g.wait = 99.0;
 					g.pos = Vec3::new(-28.0, 0.0, 0.0);
+				}
+				for mut m in &mut minds {
+					m.through = senses::Through::No;
+					m.forget();
 				}
 				story.outcome = Outcome::Playing;
 				story.tackled = false;
@@ -685,10 +705,95 @@ fn test(
 				}
 				false
 			}
+			// Crept up on from behind for six seconds, he knows nothing; stood in front of, he does.
+			12 => {
+				let (Ok(mut g), Ok(mut m)) = (him.single_mut(), minds.single_mut()) else { return };
+				torch.on = false;
+				let start = Vec3::new(-6.0, 0.0, 0.0);
+				if since == 0.0 || since >= 6.0 && since - time.delta_secs() < 6.0 {
+					if since > 0.0 {
+						info!("school-test: followed him for 6 s, {:.1} m: sure {:.2}, after me {}", g.pos.distance(start), was.x, was.y > 0.0);
+					}
+					(m.through, m.next, m.looking, m.near, m.roam) = (senses::Through::No, 99.0, 0.0, None, None);
+					m.forget();
+					(g.pos, g.wait) = (start, 0.0);
+					g.path.clear();
+					m.face = std::f32::consts::FRAC_PI_2;
+					*was = Vec3::ZERO;
+				}
+				let fwd = Quat::from_rotation_y(m.face) * Vec3::NEG_Z;
+				was.x = was.x.max(m.meter);
+				was.y = was.y.max(if m.known.is_some() { 1.0 } else { 0.0 });
+				player.yaw = m.face;
+				player.pitch = 0.0;
+				if since < 6.0 {
+					keys.press(KeyCode::KeyC);
+					player.pos = g.pos - fwd * 2.4 + Vec3::Y * 0.03;
+					if since > 2.0 && since - time.delta_secs() <= 2.0 {
+						shot("behind");
+					}
+				} else {
+					player.pos = start + Vec3::new(-5.0, 0.03, 0.0);
+					player.yaw = -std::f32::consts::FRAC_PI_2;
+				}
+				let done = since > 6.2 && was.y > 0.0 || since > 9.0;
+				if done {
+					info!("school-test: in front of him: after me {} in {:.1} s", was.y > 0.0, since - 6.0);
+				}
+				done
+			}
+			// Into a wall, and out of another.
+			13 => {
+				let (Ok(mut g), Ok(mut m)) = (him.single_mut(), minds.single_mut()) else { return };
+				if since == 0.0 {
+					(m.looking, m.next, m.near, m.roam) = (0.0, 0.0, None, None);
+					(g.pos, g.wait) = (Vec3::new(-20.0, 0.0, 0.0), 0.0);
+					g.path.clear();
+					*was = Vec3::ZERO;
+				}
+				m.forget();
+				keys.press(KeyCode::KeyC);
+				torch.on = true;
+				let mut see = |foot: Vec3, n: Vec3, t: f32, name: &str, player: &mut Player| {
+					player.pos = foot + n * 3.4 + n.cross(Vec3::Y) * 0.8 + Vec3::Y * 0.03;
+					let d = foot - player.pos;
+					player.yaw = (-d.x).atan2(-d.z);
+					player.pitch = 0.1;
+					for (i, at) in [0.6f32, 1.4, 2.1].into_iter().enumerate() {
+						if t >= at && t - time.delta_secs() < at {
+							shot(&format!("{name}{i}"));
+						}
+					}
+				};
+				match m.through {
+					senses::Through::In(t, foot, n) => {
+						was.x = 1.0;
+						see(foot, n, t, "in", &mut player);
+					}
+					senses::Through::Out(t, foot, n) => {
+						was.y = 1.0;
+						see(foot, n, t, "out", &mut player);
+					}
+					// (Well away meanwhile.)
+					_ => player.pos = Vec3::new(-4.0, 2.0 * LEVEL + 0.03, 0.0)
+				}
+				let done = was.y > 0.0 && m.through == senses::Through::No || since > 45.0;
+				if done {
+					info!("school-test: through the wall: in {}, out {}, after {since:.1} s, at {:.1}", was.x > 0.0, was.y > 0.0, g.pos);
+					m.next = 99.0;
+					*was = Vec3::ZERO;
+				}
+				done
+			}
 			_ => false
 		};
 		if next {
-			*s = (step + 1, 0.0);
+			let n = match step - views.len() {
+				4 => 12,
+				13 => 5,
+				n => n + 1
+			};
+			*s = (views.len() + n, 0.0);
 			return;
 		}
 	}

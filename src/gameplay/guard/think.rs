@@ -158,7 +158,7 @@ fn tick_battery(
 
 /// Whether a noise reaches him: plain distance, nothing clever. Ordinary noises only on
 /// his own floor and fairly close; real bangs (firecrackers, fights, alarms) carry.
-fn hears(
+pub fn hears(
 	from: Vec3,
 	p: Vec3,
 	radius: f32

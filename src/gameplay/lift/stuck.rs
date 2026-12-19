@@ -32,11 +32,9 @@ pub fn testing() -> bool {
 
 pub(super) fn add(app: &mut App) {
 	app.init_resource::<Stuck>()
-		.add_systems(Startup, spawn_ui)
 		.add_systems(
 			Update,
-			(stuck, show)
-				.chain()
+			stuck
 				.after(super::drive)
 				.run_if(resource_equals(crate::world::MapChoice::Abandoned))
 		);
@@ -244,7 +242,7 @@ fn stuck(
 					g.held = true;
 					g.pinning = false;
 				}
-				subs.say("NOW - the firecracker!", 2.0);
+				subs.say("NOW - the firecracker! (Right-click)", THROW_WINDOW);
 				s.thrown = None;
 				s.go(Phase::Throw);
 			}
@@ -325,54 +323,6 @@ fn stuck(
 				info!("lift: unstuck");
 			}
 		}
-	}
-}
-
-#[derive(Component)]
-struct ThrowUi;
-#[derive(Component)]
-struct ThrowText;
-
-fn spawn_ui(mut commands: Commands) {
-	commands
-		.spawn((
-			ThrowUi,
-			Node {
-				position_type: PositionType::Absolute,
-				top: Val::Percent(62.0),
-				width: Val::Percent(100.0),
-				flex_direction: FlexDirection::Column,
-				align_items: AlignItems::Center,
-				..default()
-			},
-			Visibility::Hidden
-		))
-		.with_child((
-			ThrowText,
-			Text::new("THROW A FIRECRACKER  [RIGHT-CLICK]"),
-			TextFont {
-				font_size: 32.0,
-				..default()
-			},
-			crate::hud::Face::Display,
-			TextColor(Color::srgb(0.95, 0.55, 0.2))
-		));
-}
-
-fn show(
-	time: Res<Time>,
-	s: Res<Stuck>,
-	mut ui: Query<&mut Visibility, With<ThrowUi>>,
-	mut text: Query<&mut TextColor, With<ThrowText>>
-) {
-	let (Ok(mut v), Ok(mut c)) = (ui.single_mut(), text.single_mut()) else {
-		return;
-	};
-	let on = s.phase == Phase::Throw && s.thrown.is_none();
-	*v = if on { Visibility::Visible } else { Visibility::Hidden };
-	if on {
-		let blink = ((time.elapsed_secs() * 9.0).sin() * 0.5 + 0.5) * 0.6 + 0.4;
-		c.0 = Color::srgba(0.95, 0.55, 0.2, blink);
 	}
 }
 

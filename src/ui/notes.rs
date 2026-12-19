@@ -6,15 +6,16 @@ use bevy::prelude::*;
 use crate::{hud::Face, title::Title};
 
 /// Change this (and `NEWS`) with every update worth telling about.
-const EDITION: &str = "2026-12-18 holloway";
-const NEWS: [(&str, &str); 7] = [
+const EDITION: &str = "2026-12-18 sneak";
+const NEWS: [(&str, &str); 8] = [
+	("SNEAK PAST THEM", "They only know what they see and hear. Crouch and stay behind them."),
+	("THE TALL MAN", "He walks the school on his rounds now, and steps through the walls."),
 	("NEW MAP: HOLLOWAY HIGH", "Eight pages and one tall man. Pick it on the main menu."),
 	("HIDE IN LOCKERS", "Get in before he sees you and he can't find you."),
 	("NEW ENDINGS", "The police come for you on both maps. It doesn't go how you'd hope."),
 	("THE STORM", "Black clouds, pouring rain and lightning a long way off."),
 	("NEW BACKROOMS", "Rebuilt. You aren't the only one down there."),
-	("NEW MAIN MENU", "New look, new music, and you pick your map from it."),
-	("FIXED", "No more freezing when you leave, restart or switch maps.")
+	("FIXED", "The firecracker sign is gone, and so is the freezing between maps.")
 ];
 
 #[derive(Component)]

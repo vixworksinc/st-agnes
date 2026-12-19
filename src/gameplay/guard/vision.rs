@@ -126,7 +126,9 @@ fn sight(
 	if player.crouching {
 		range *= 0.7;
 	}
-	let half_fov = if your_torch { HALF_FOV * 1.3 } else { HALF_FOV };
+	// Kept low, only his torch finds you. (Once he's after you he knows what to look for.)
+	let wide = if player.crouching && !matches!(g.mode, Mode::Chase) { BEAM } else { HALF_FOV };
+	let half_fov = if your_torch { wide * 1.3 } else { wide };
 	let targets = [player.eye, player.pos + Vec3::Y * (player.height * 0.55)];
 	let mut best: Option<(f32, f32)> = None;
 	// Tucked in a vent: invisible, unless he watched you crawl in.
@@ -270,5 +272,31 @@ fn lose_track(
 			}
 		}
 		_ => {}
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn keeping_low_only_his_torch_finds_you() {
+		// He's at 0, looking along -Z.
+		let g = super::super::spawn::new_guard(Vec3::ZERO, 0, 0, Rng::new(7));
+		let seen = |x: f32, z: f32, crouching: bool| {
+			let height = if crouching { 1.1 } else { 1.75 };
+			let pos = Vec3::new(x, 0.0, z);
+			let you = crate::net::Target {
+				pos,
+				height,
+				crouching,
+				eye: pos + Vec3::Y * (height - 0.12),
+				..default()
+			};
+			sight(&g, &you, &Colliders(Vec::new())).is_some()
+		};
+		assert!(seen(0.0, -8.0, true) && seen(0.0, -8.0, false), "in the beam");
+		assert!(!seen(0.0, 2.0, true) && !seen(0.0, 2.0, false), "behind him");
+		assert!(!seen(4.0, -5.0, true) && seen(4.0, -5.0, false), "out of the corner of his eye");
 	}
 }

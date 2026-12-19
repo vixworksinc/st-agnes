@@ -45,6 +45,7 @@ use orders::orders;
 pub use orders::{Order, ORDERS};
 pub use spawn::new_guard;
 use spawn::spawn_guard;
+pub use think::hears;
 use think::think;
 use vision::vision;
 use walk::walk;
@@ -288,7 +289,10 @@ const BATTERY: (f32, f32) = (60.0, 60.0);
 const UPSTAIRS_FOR: f32 = 60.0;
 /// The ambush: just under your sprint, so stopping (or fumbling a ladder) is fatal.
 const AMBUSH_RUN: f32 = 6.3;
-const HALF_FOV: f32 = 1.05; // 60 degrees each side: peripheral vision included
+/// What he sees to either side of where he's looking (radians): you on your feet; and you
+/// crouched, when it's only what his torch is on.
+const HALF_FOV: f32 = 0.85;
+const BEAM: f32 = 0.5;
 
 /// In the tests: says so if he's ever tipped over or standing in the floor.
 fn upright(
