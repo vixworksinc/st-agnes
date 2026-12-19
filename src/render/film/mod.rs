@@ -47,7 +47,7 @@ impl Plugin for FilmPlugin {
 	) {
 		app.add_plugins(pass::FilmPassPlugin)
 			.add_systems(Startup, frame::bars)
-			.add_systems(PostUpdate, frame::frame.before(bevy::render::camera::CameraUpdateSystem))
+			.add_systems(Update, frame::frame)
 			.init_resource::<Vhs>()
 			.init_resource::<TripLook>()
 			.init_resource::<UserLook>()

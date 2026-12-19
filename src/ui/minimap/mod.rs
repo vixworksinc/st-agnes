@@ -9,6 +9,9 @@ use bevy::{
 	render::render_resource::{Extent3d, TextureDimension, TextureFormat}
 };
 
+/// How big the map is on screen, against its own pixels.
+const SHRINK: f32 = 0.35;
+
 use crate::{
 	maps::extension::CONTROL_ROOM,
 	player::Player,
@@ -66,7 +69,7 @@ fn setup(
 	let handle = images.add(img);
 	commands.insert_resource(MapImage(handle.clone()));
 	let font = TextFont {
-		font_size: 17.0,
+		font_size: 14.0,
 		..default()
 	};
 	let ink = TextColor(Color::srgba(0.94, 0.94, 0.9, 0.85));
@@ -77,8 +80,9 @@ fn setup(
 				position_type: PositionType::Absolute,
 				left: Val::Percent(3.2),
 				bottom: Val::Percent(4.5),
-				width: Val::Px(W as f32),
-				height: Val::Px(shown() as f32),
+				// Drawn at a third of its pixel size: small, out of the way, still readable.
+				width: Val::Px(W as f32 * SHRINK),
+				height: Val::Px(shown() as f32 * SHRINK),
 				border: UiRect::all(Val::Px(1.0)),
 				..default()
 			},

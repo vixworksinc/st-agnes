@@ -1,59 +1,46 @@
-//! The picture is a camcorder's: 4:3, the way VHS was shot, centred in the screen with
-//! black either side (still fullscreen). The world and the hand/HUD cameras are cut down
-//! to that area; a camera behind them paints the rest of the window black.
+//! The picture is a camcorder's: nearly square like VHS (a little wider than its 4:3),
+//! centred with black either side, still fullscreen. The bars are two black panels at the
+//! back of the HUD, so the HUD itself stays the whole screen at its usual size. (The view
+//! up and down is the same, so what's left between them is exactly a 3:2 camera's picture.)
 
-use bevy::{
-	prelude::*,
-	render::camera::Viewport,
-	window::PrimaryWindow
-};
+use bevy::{prelude::*, window::PrimaryWindow};
 
-use crate::{gameplay::viewmodel::VmCamera, player::WorldCamera};
-
-/// Width over height of the picture (4:3, like the tape).
-pub const ASPECT: f32 = 4.0 / 3.0;
+/// Width over height of the picture.
+pub const ASPECT: f32 = 1.5;
 
 #[derive(Component)]
-pub(super) struct Bars;
+pub(super) struct Bar;
 
-/// The black either side: clears the whole window, draws nothing.
 pub(super) fn bars(mut commands: Commands) {
-	commands.spawn((
-		Bars,
-		Camera2d,
-		Camera {
-			order: -1,
-			clear_color: ClearColorConfig::Custom(Color::BLACK),
-			..default()
-		},
-		bevy::render::view::RenderLayers::none()
-	));
+	for left in [true, false] {
+		commands.spawn((
+			Bar,
+			Node {
+				position_type: PositionType::Absolute,
+				top: Val::Px(0.0),
+				bottom: Val::Px(0.0),
+				left: if left { Val::Px(0.0) } else { Val::Auto },
+				right: if left { Val::Auto } else { Val::Px(0.0) },
+				width: Val::Px(0.0),
+				..default()
+			},
+			BackgroundColor(Color::BLACK),
+			// Behind every other piece of the HUD and the menus.
+			GlobalZIndex(i32::MIN + 1)
+		));
+	}
 }
 
-/// Keep the cameras on the 4:3 area in the middle of the window, whatever its size.
+/// As wide as it takes to leave the picture its shape, whatever the window.
 pub(super) fn frame(
 	window: Query<&Window, With<PrimaryWindow>>,
-	mut cams: Query<&mut Camera, Or<(With<WorldCamera>, With<VmCamera>)>>
+	mut bars: Query<&mut Node, With<Bar>>
 ) {
 	let Ok(w) = window.single() else { return };
-	let (ww, wh) = (w.physical_width(), w.physical_height());
-	if ww == 0 || wh == 0 {
-		return;
-	}
-	let (pw, ph) = if ww as f32 / wh as f32 > ASPECT {
-		(((wh as f32) * ASPECT).round() as u32, wh)
-	} else {
-		(ww, ((ww as f32) / ASPECT).round() as u32)
-	};
-	let want = Viewport {
-		physical_position: UVec2::new((ww - pw) / 2, (wh - ph) / 2),
-		physical_size: UVec2::new(pw, ph),
-		..default()
-	};
-	for mut c in &mut cams {
-		let same = c.viewport.as_ref().is_some_and(|v| v.physical_position == want.physical_position && v.physical_size == want.physical_size);
-		if !same {
-			c.viewport = Some(want.clone());
+	let side = ((w.width() - w.height() * ASPECT) * 0.5).max(0.0);
+	for mut n in &mut bars {
+		if n.width != Val::Px(side) {
+			n.width = Val::Px(side);
 		}
 	}
 }
