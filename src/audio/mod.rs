@@ -195,9 +195,7 @@ fn setup(
 	let chase = sources.add(AudioSource {
 		bytes: Arc::from(&include_bytes!("../../assets/audio/chase.mp3")[..])
 	});
-	let menu = sources.add(AudioSource {
-		bytes: Arc::from(&include_bytes!("../../assets/audio/menu.mp3")[..])
-	});
+	let menu = sources.add(AudioSource { bytes: from_disk("audio/menu.mp3") });
 	let files = Files {
 		steps_indoor: sfx_file!(sources, "footsteps_indoor.mp3"),
 		steps_grass:  sfx_file!(sources, "footsteps_grass.mp3"),
@@ -266,6 +264,49 @@ fn listener(
 }
 
 pub mod acoustics;
+
+/// A sound that isn't in the public source (see .gitignore), read from the assets folder
+/// when the game runs. A build from a fresh clone has no copy: it gets a moment of silence
+/// in its place rather than failing to compile.
+pub(crate) fn from_disk(path: &str) -> Arc<[u8]> {
+	match std::fs::read(crate::photo::assets_dir().join(path)) {
+		Ok(b) if !b.is_empty() => Arc::from(b),
+		_ => {
+			warn!("{path} isn't here: silence instead");
+			Arc::from(silent_wav())
+		}
+	}
+}
+
+/// A tenth of a second of silence, as a WAV (mono, 16-bit, 22 050 Hz).
+fn silent_wav() -> Vec<u8> {
+	let rate: u32 = 22_050;
+	let data = (rate / 10) * 2;
+	let mut w = Vec::with_capacity(44 + data as usize);
+	w.extend_from_slice(b"RIFF");
+	w.extend_from_slice(&(36 + data).to_le_bytes());
+	w.extend_from_slice(b"WAVEfmt ");
+	w.extend_from_slice(&16u32.to_le_bytes());
+	w.extend_from_slice(&1u16.to_le_bytes());
+	w.extend_from_slice(&1u16.to_le_bytes());
+	w.extend_from_slice(&rate.to_le_bytes());
+	w.extend_from_slice(&(rate * 2).to_le_bytes());
+	w.extend_from_slice(&2u16.to_le_bytes());
+	w.extend_from_slice(&16u16.to_le_bytes());
+	w.extend_from_slice(b"data");
+	w.extend_from_slice(&data.to_le_bytes());
+	w.resize(44 + data as usize, 0);
+	w
+}
+
+#[cfg(test)]
+mod silence_tests {
+	#[test]
+	fn the_stand_in_is_a_wav_that_decodes() {
+		let w = super::silent_wav();
+		assert!(rodio::Decoder::new(std::io::Cursor::new(w)).is_ok());
+	}
+}
 mod bank;
 mod music;
 mod sounds;

@@ -43,9 +43,7 @@ pub(super) fn setup_weather(
 		shot:    Handle::default()
 	};
 	// (A recording.)
-	w.shot = sources.add(AudioSource {
-		bytes: Arc::from(&include_bytes!("../../assets/audio/sfx/gunshot.wav")[..])
-	});
+	w.shot = sources.add(AudioSource { bytes: super::from_disk("audio/sfx/gunshot.wav") });
 	commands.insert_resource(w);
 }
 
