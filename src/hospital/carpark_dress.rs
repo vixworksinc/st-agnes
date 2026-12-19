@@ -98,11 +98,10 @@ fn model(
 	(
 		assets.load::<Mesh>(GltfAssetLabel::Primitive { mesh, primitive: 0 }.from_asset(path.clone())),
 		assets.load::<StandardMaterial>(
-			GltfAssetLabel::Material {
+			format!("{}#{}/std", path, GltfAssetLabel::Material {
 				index:             material,
 				is_scale_inverted: false
-			}
-			.from_asset(path)
+			})
 		)
 	)
 }

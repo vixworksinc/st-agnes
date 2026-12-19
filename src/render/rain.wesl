@@ -3,7 +3,7 @@
 // height map), and is lit by the lamps, the torches and the lightning near it. The rest of the
 // quads are the splashes where it lands.
 
-#import bevy_pbr::mesh_view_bindings::view
+import bevy_pbr::render::mesh_view_bindings::view;
 
 const LIGHTS: i32 = 8;
 // The box of rain round the camera.
@@ -22,8 +22,8 @@ struct RainParams {
     aim: array<vec4<f32>, 8>,
 };
 
-@group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> rain: RainParams;
-@group(#{MATERIAL_BIND_GROUP}) @binding(1) var heights: texture_2d<f32>;
+@group(3) @binding(0) var<uniform> rain: RainParams;
+@group(3) @binding(1) var heights: texture_2d<f32>;
 
 struct In {
     @location(0) seed: vec3<f32>,

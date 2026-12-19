@@ -207,7 +207,7 @@ mod tests {
 			"{dump}"
 		);
 		assert!(
-			dump.contains("matasset(models/old_tyre/old_tyre.gltf#Material1)"),
+			dump.contains("matasset(models/old_tyre/old_tyre.gltf#Material1/std)"),
 			"{dump}"
 		);
 		// The mark is carried through its group's placement (yaw 90 turns +X to -Z).

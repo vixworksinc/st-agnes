@@ -5,7 +5,7 @@
 
 use bevy::prelude::*;
 
-/// Bevy's own (bevy_pbr/src/ssr/ssr.wgsl), loaded as an embedded asset.
+/// Bevy's own (bevy_pbr/src/ssr.wesl), loaded as an embedded asset.
 const SSR: &str = "embedded://bevy_pbr/ssr.wesl";
 const WAS: &str = "var indirect_light = (ssr_specular.rgb * brdf_sample_value_over_pdf) * fade;";
 const NOW: &str = "var indirect_light = (ssr_specular.rgb * brdf_sample_value_over_pdf) * fade;

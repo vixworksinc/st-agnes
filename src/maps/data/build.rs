@@ -802,13 +802,13 @@ impl Interp<'_, '_, '_, '_, '_> {
 					}
 					.from_asset(path.clone())
 				);
-				let mat_h = self.host.assets.load::<StandardMaterial>(
-					GltfAssetLabel::Material {
-						index:             *material as usize,
-						is_scale_inverted: false
-					}
-					.from_asset(path)
-				);
+				// (Since Bevy 0.20 the material itself is a GltfMaterial; the StandardMaterial
+				// made from it sits under "/std".)
+				let label = GltfAssetLabel::Material {
+					index:             *material as usize,
+					is_scale_inverted: false
+				};
+				let mat_h = self.host.assets.load::<StandardMaterial>(format!("{path}#{label}/std"));
 				let t = Transform::from_translation(xf.point(v(*at)))
 					.with_rotation(xf.rot(euler(*rot)))
 					.with_scale(Vec3::splat(*scale));

@@ -5,40 +5,41 @@
 // needs only one read; only the cross-fade bands pay for two. On top: large,
 // slow light/dark variation and grime gathering along the bottom of the walls.
 
-#import bevy_pbr::{
+import bevy_pbr::render::{
     pbr_fragment::pbr_input_from_standard_material,
     pbr_functions::alpha_discard,
-}
-#import st_agnes::parallax::parallax_uv
-#ifdef PREPASS_PIPELINE
-#import bevy_pbr::{
-    prepass_io::{VertexOutput, FragmentOutput},
-    pbr_deferred_functions::deferred_output,
-}
-#else
-#import bevy_pbr::{
+    pbr_types::PbrInput,
+};
+import st_agnes::parallax::parallax_uv;
+@if(PREPASS_PIPELINE)
+import bevy_pbr::{
+    prepass::io::{VertexOutput, FragmentOutput},
+    deferred::functions::deferred_output,
+};
+@else
+import bevy_pbr::render::{
     forward_io::{VertexOutput, FragmentOutput},
     pbr_functions::{apply_pbr_lighting, main_pass_post_lighting_processing},
-}
-#endif
+};
 
 // x: seed, y: blob scale (1/m), z: storey height (m), w: grime strength
-@group(#{MATERIAL_BIND_GROUP}) @binding(100) var<uniform> anti: vec4<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(101) var brick_tex: texture_2d<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(102) var brick_smp: sampler;
-@group(#{MATERIAL_BIND_GROUP}) @binding(103) var brick_nrm: texture_2d<f32>;
+@group(3) @binding(100) var<uniform> anti: vec4<f32>;
+@group(3) @binding(101) var brick_tex: texture_2d<f32>;
+@group(3) @binding(102) var brick_smp: sampler;
+@group(3) @binding(103) var brick_nrm: texture_2d<f32>;
 // parallax: x depth scale, y layers (0 = off), z relief steps, w fade distance (m)
-@group(#{MATERIAL_BIND_GROUP}) @binding(104) var<uniform> par: vec4<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(105) var depth_tex: texture_2d<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(106) var depth_smp: sampler;
+@group(3) @binding(104) var<uniform> par: vec4<f32>;
+@group(3) @binding(105) var depth_tex: texture_2d<f32>;
+@group(3) @binding(106) var depth_smp: sampler;
 
 // This fragment's UV with parallax applied (for a UV already shifted by the anti-tiling).
 fn pom(in: VertexOutput, uv: vec2<f32>) -> vec2<f32> {
-#ifdef VERTEX_TANGENTS
-    return parallax_uv(depth_tex, depth_smp, par, uv, in.world_position.xyz, in.world_normal, in.world_tangent);
-#else
-    return uv;
-#endif
+@if(VERTEX_TANGENTS) {
+        return parallax_uv(depth_tex, depth_smp, par, uv, in.world_position.xyz, in.world_normal, in.world_tangent);
+    }
+    @else {
+        return uv;
+    }
 }
 
 fn hash2(p: vec2<f32>) -> f32 {
@@ -79,8 +80,8 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     // Where we are on this surface, in metres.
     let p = select(select(wp.xy, vec2<f32>(wp.z, wp.y), abs(n.x) > 0.5), wp.xz, flat);
 
-    var pbr_input: bevy_pbr::pbr_types::PbrInput;
-#ifdef VERTEX_UVS_A
+    var pbr_input: PbrInput;
+    @if(VERTEX_UVS_A) {
     if (flat) {
         // Floors and ceilings are tiles and panels laid on a grid: shifting the read
         // would break the grout lines, so they keep their own UVs.
@@ -111,12 +112,13 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
         pbr_input = pbr_input_from_standard_material(b, is_front);
     }
     }
-#else
+    }
+    @else {
     var f = in;
     f.uv = pom(in, in.uv);
     pbr_input = pbr_input_from_standard_material(f, is_front);
-#endif
-    pbr_input.material.base_color = alpha_discard(pbr_input.material, pbr_input.material.base_color);
+    }
+    pbr_input.material.base_color = alpha_discard(pbr_input.material.flags, pbr_input.material.alpha_cutoff, pbr_input.material.base_color);
 
     // Big, slow patches lighter and darker (damp, sun-bleach, soot).
     let macro_v = vnoise(p * 0.11 + 31.0 + anti.x) * 0.6 + vnoise(p * 0.37 - 9.0) * 0.4;
@@ -356,12 +358,13 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
         pbr_input.N = normalize(mix(pbr_input.N, n, wet * 0.9));
     }
 
-#ifdef PREPASS_PIPELINE
-    let out = deferred_output(in, pbr_input);
-#else
-    var out: FragmentOutput;
-    out.color = apply_pbr_lighting(pbr_input);
-    out.color = main_pass_post_lighting_processing(pbr_input, out.color);
-#endif
-    return out;
+@if(PREPASS_PIPELINE) {
+        return deferred_output(in, pbr_input);
+    }
+    @else {
+        var out: FragmentOutput;
+        out.color = apply_pbr_lighting(pbr_input);
+        out.color = main_pass_post_lighting_processing(pbr_input, out.color);
+        return out;
+    }
 }

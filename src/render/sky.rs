@@ -1,4 +1,4 @@
-//! The outdoor sky: a dome that follows the camera, drawn by `sky.wgsl`
+//! The outdoor sky: a dome that follows the camera, drawn by `sky.wesl`
 //! (thick black storm cloud that rolls with the wind, and far-off lightning).
 
 use bevy::{asset::uuid_handle, asset::RenderAssetUsages, image::ImageAddressMode, image::ImageSampler, image::ImageSamplerDescriptor, pbr::MaterialPipeline, pbr::MaterialPipelineKey, light::NotShadowCaster, light::NotShadowReceiver, prelude::*, mesh::MeshVertexBufferLayoutRef, render::render_resource::AsBindGroup, render::render_resource::Extent3d, render::render_resource::RenderPipelineDescriptor, shader::ShaderRef, render::render_resource::ShaderType, render::render_resource::SpecializedMeshPipelineError, render::render_resource::TextureDimension, render::render_resource::TextureFormat};
@@ -19,6 +19,7 @@ impl Plugin for SkyPlugin {
 		&self,
 		app: &mut App
 	) {
+		let _ = app.world_mut().resource_mut::<Assets<Shader>>().insert(&SKY_SHADER, Shader::from_wesl(include_str!("sky.wesl"), "embedded://st_agnes/sky.wesl"));
 		app.add_plugins(MaterialPlugin::<SkyMaterial>::default())
 			.add_systems(Startup, setup)
 			.add_systems(PostUpdate, follow.before(TransformSystems::Propagate))
@@ -81,7 +82,6 @@ fn setup(
 	if !map.haunted() {
 		return;
 	}
-	let _ = shaders.insert(&SKY_SHADER, Shader::from_wgsl(include_str!("sky.wgsl"), "sky.wgsl"));
 	let started = std::time::Instant::now();
 	let noise = images.add(cloud_noise());
 	info!("cloud noise in {:.2}s", started.elapsed().as_secs_f32());

@@ -4,34 +4,34 @@
 // and rising damp along the base. Everything is placed in world space, so a
 // 60 m wall never repeats.
 
-#import bevy_pbr::{
+import bevy_pbr::render::{
     pbr_fragment::pbr_input_from_standard_material,
     pbr_functions::alpha_discard,
-}
-#import st_agnes::parallax::parallax_uv
-#ifdef PREPASS_PIPELINE
-#import bevy_pbr::{
-    prepass_io::{VertexOutput, FragmentOutput},
-    pbr_deferred_functions::deferred_output,
-}
-#else
-#import bevy_pbr::{
+    pbr_types::PbrInput,
+};
+import st_agnes::parallax::parallax_uv;
+@if(PREPASS_PIPELINE)
+import bevy_pbr::{
+    prepass::io::{VertexOutput, FragmentOutput},
+    deferred::functions::deferred_output,
+};
+@else
+import bevy_pbr::render::{
     forward_io::{VertexOutput, FragmentOutput},
     pbr_functions::{apply_pbr_lighting, main_pass_post_lighting_processing},
-}
-#endif
+};
 
 struct Facade {
     // x: seed, y: how much render has come away (0..1), z: brick row height, w: camera exposure
     params: vec4<f32>,
 }
-@group(#{MATERIAL_BIND_GROUP}) @binding(100) var<uniform> facade: Facade;
+@group(3) @binding(100) var<uniform> facade: Facade;
 // xyz: toward the sun, w: sky fill brightness (nits)
-@group(#{MATERIAL_BIND_GROUP}) @binding(101) var<uniform> sky: vec4<f32>;
+@group(3) @binding(101) var<uniform> sky: vec4<f32>;
 // parallax: x depth scale, y layers (0 = off), z relief steps, w fade distance (m)
-@group(#{MATERIAL_BIND_GROUP}) @binding(102) var<uniform> par: vec4<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(103) var depth_tex: texture_2d<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(104) var depth_smp: sampler;
+@group(3) @binding(102) var<uniform> par: vec4<f32>;
+@group(3) @binding(103) var depth_tex: texture_2d<f32>;
+@group(3) @binding(104) var depth_smp: sampler;
 
 fn hash2(p: vec2<f32>) -> f32 {
     let q = fract(p * vec2<f32>(0.1031, 0.1030));
@@ -67,11 +67,11 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     // The scanned render's pits and flakes get real depth; the weathering painted
     // over it below is flat, in world space.
     var pin = in;
-#ifdef VERTEX_TANGENTS
-    pin.uv = parallax_uv(depth_tex, depth_smp, par, in.uv, in.world_position.xyz, in.world_normal, in.world_tangent);
-#endif
+@if(VERTEX_TANGENTS) {
+        pin.uv = parallax_uv(depth_tex, depth_smp, par, in.uv, in.world_position.xyz, in.world_normal, in.world_tangent);
+    }
     var pbr_input = pbr_input_from_standard_material(pin, is_front);
-    pbr_input.material.base_color = alpha_discard(pbr_input.material, pbr_input.material.base_color);
+    pbr_input.material.base_color = alpha_discard(pbr_input.material.flags, pbr_input.material.alpha_cutoff, pbr_input.material.base_color);
 
     let n = normalize(in.world_normal);
     let wp = in.world_position.xyz;
@@ -139,12 +139,13 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     // Bare brick doesn't have the render's flake relief.
     pbr_input.N = normalize(mix(pbr_input.N, n, exposed * 0.8));
 
-#ifdef PREPASS_PIPELINE
-    let out = deferred_output(in, pbr_input);
-#else
-    var out: FragmentOutput;
-    out.color = apply_pbr_lighting(pbr_input);
-    out.color = main_pass_post_lighting_processing(pbr_input, out.color);
-#endif
-    return out;
+@if(PREPASS_PIPELINE) {
+        return deferred_output(in, pbr_input);
+    }
+    @else {
+        var out: FragmentOutput;
+        out.color = apply_pbr_lighting(pbr_input);
+        out.color = main_pass_post_lighting_processing(pbr_input, out.color);
+        return out;
+    }
 }

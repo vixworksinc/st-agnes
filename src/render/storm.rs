@@ -1,4 +1,4 @@
-//! The weather: a storm, always. Black cloud (`sky.wgsl`), pouring rain (`rain.wgsl`) that stops
+//! The weather: a storm, always. Black cloud (`sky.wesl`), pouring rain (`rain.wesl`) that stops
 //! at roofs, and every so often lightning a long way off. `Storm` says how bright the lightning
 //! is now; the sky, the moonlight, the haze, the rain, the title and the thunder
 //! (`audio::weather`) all go by it.
@@ -75,6 +75,7 @@ impl Plugin for StormPlugin {
 		&self,
 		app: &mut App
 	) {
+		let _ = app.world_mut().resource_mut::<Assets<Shader>>().insert(&RAIN_SHADER, Shader::from_wesl(include_str!("rain.wesl"), "embedded://st_agnes/rain.wesl"));
 		app.add_plugins(MaterialPlugin::<RainMaterial>::default())
 			.init_resource::<Storm>()
 			.add_systems(Startup, setup)
@@ -223,7 +224,6 @@ fn setup(
 	if !map.haunted() || scale <= 0.0 {
 		return;
 	}
-	let _ = shaders.insert(&RAIN_SHADER, Shader::from_wgsl(include_str!("rain.wgsl"), "rain.wgsl"));
 	let top = vec![0.0; CELLS * CELLS];
 	let image = images.add(heights_image(&top));
 	commands.spawn((

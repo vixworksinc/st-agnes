@@ -147,11 +147,10 @@ pub(super) fn piece(
 				(
 					assets.load(GltfAssetLabel::Primitive { mesh, primitive }.from_asset(path.clone())),
 					assets.load(
-						GltfAssetLabel::Material {
+						format!("{}#{}/std", path.clone(), GltfAssetLabel::Material {
 							index,
 							is_scale_inverted: false
-						}
-						.from_asset(path.clone())
+						})
 					)
 				)
 			})

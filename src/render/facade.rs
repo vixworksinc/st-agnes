@@ -1,5 +1,5 @@
 //! The building's outside walls: a `StandardMaterial` extended with the
-//! weathering shader in `facade.wgsl` (faded render, bare-brick patches, rain
+//! weathering shader in `facade.wesl` (faded render, bare-brick patches, rain
 //! streaks, rising damp), worked out in world space so long walls don't repeat.
 //!
 //! The map builder only knows `StandardMaterial`s, so it builds the outer walls
@@ -25,7 +25,7 @@ pub struct FacadeExt {
 	/// xyz: toward the sun, w: sky fill (nits).
 	#[uniform(101)]
 	pub sky:        Vec4,
-	/// Parallax (see `parallax.wgsl`): depth scale, layers, relief steps, fade distance.
+	/// Parallax (see `parallax.wesl`): depth scale, layers, relief steps, fade distance.
 	#[uniform(102)]
 	pub par:        Vec4,
 	#[texture(103)]
@@ -61,7 +61,7 @@ impl Plugin for FacadePlugin {
 		let mut shaders = app.world_mut().resource_mut::<Assets<Shader>>();
 		let _ = shaders.insert(
 			&FACADE_SHADER,
-			Shader::from_wgsl(include_str!("facade.wgsl"), "facade.wgsl")
+			Shader::from_wesl(include_str!("facade.wesl"), "embedded://st_agnes/facade.wesl")
 		);
 		app.add_plugins(MaterialPlugin::<FacadeMaterial>::default())
 			.add_systems(Update, swap);

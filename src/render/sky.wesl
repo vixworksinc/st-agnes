@@ -2,8 +2,7 @@
 // and then lightning a long way off: the clouds over there light up from inside, and for a
 // moment there's the bolt itself.
 
-#import bevy_pbr::forward_io::VertexOutput
-#import bevy_pbr::mesh_view_bindings::view
+import bevy_pbr::render::{forward_io::VertexOutput, mesh_view_bindings::view};
 
 struct SkyParams {
     // w: time in seconds.
@@ -14,9 +13,9 @@ struct SkyParams {
     storm: vec4<f32>,
 };
 
-@group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> params: SkyParams;
-@group(#{MATERIAL_BIND_GROUP}) @binding(1) var noise_tex: texture_3d<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(2) var noise_samp: sampler;
+@group(3) @binding(0) var<uniform> params: SkyParams;
+@group(3) @binding(1) var noise_tex: texture_3d<f32>;
+@group(3) @binding(2) var noise_samp: sampler;
 
 fn noise(p: vec3<f32>) -> vec2<f32> {
     return textureSampleLevel(noise_tex, noise_samp, p, 0.0).rg;

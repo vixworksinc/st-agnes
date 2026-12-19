@@ -12,11 +12,10 @@ pub(super) fn plants(
 ) -> Vec<Plant> {
 	let path = format!("models/{model}/{model}.gltf");
 	let mat: Handle<StandardMaterial> = assets.load(
-		GltfAssetLabel::Material {
+		format!("{}#{}/std", path.clone(), GltfAssetLabel::Material {
 			index:             0,
 			is_scale_inverted: false
-		}
-		.from_asset(path.clone())
+		})
 	);
 	(0..n)
 		.map(|mesh| {

@@ -1,5 +1,5 @@
 //! Breaks up the repeat of the scanned textures on the inside walls and floors
-//! (`antitile.wgsl`): two randomly shifted reads cross-faded in world-space
+//! (`antitile.wesl`): two randomly shifted reads cross-faded in world-space
 //! blobs, plus large-scale light/dark patches and grime low on the walls.
 //!
 //! Like the facade, the map builds with plain `StandardMaterial`s and registers
@@ -25,7 +25,7 @@ pub struct AntiTile {
 	pub brick:      Handle<Image>,
 	#[texture(103)]
 	pub brick_n:    Handle<Image>,
-	/// Parallax (see `parallax.wgsl`): depth scale, layers, relief steps, fade distance.
+	/// Parallax (see `parallax.wesl`): depth scale, layers, relief steps, fade distance.
 	#[uniform(104)]
 	pub par:        Vec4,
 	#[texture(105)]
@@ -87,7 +87,7 @@ impl Plugin for AntiTilePlugin {
 		let mut shaders = app.world_mut().resource_mut::<Assets<Shader>>();
 		let _ = shaders.insert(
 			&SHADER,
-			Shader::from_wgsl(include_str!("antitile.wgsl"), "antitile.wgsl")
+			Shader::from_wesl(include_str!("antitile.wesl"), "embedded://st_agnes/antitile.wesl")
 		);
 		app.add_plugins(MaterialPlugin::<WallMaterial>::default())
 			.add_systems(Update, swap);

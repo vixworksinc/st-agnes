@@ -7,8 +7,8 @@
 //!
 //! How it is drawn depends on the material:
 //!  - plain `StandardMaterial`s use Bevy's own relief mapping, tuned here;
-//!  - the wall/floor (`antitile.wgsl`) and facade (`facade.wgsl`) materials take
-//!    the depth map out of the base material and run `parallax.wgsl` instead,
+//!  - the wall/floor (`antitile.wesl`) and facade (`facade.wesl`) materials take
+//!    the depth map out of the base material and run `parallax.wesl` instead,
 //!    which adds a distance fade and grazing-angle control, and offsets the UVs
 //!    before each of the anti-tiling reads (so the height field is read where
 //!    the colour is).
@@ -95,7 +95,7 @@ impl ParallaxQuality {
 		}
 	}
 
-	/// Uniform for `parallax.wgsl`: (depth scale, layers, relief steps, fade distance).
+	/// Uniform for `parallax.wesl`: (depth scale, layers, relief steps, fade distance).
 	pub fn uniform(
 		self,
 		base_scale: f32
@@ -241,7 +241,7 @@ impl Plugin for ParallaxPlugin {
 		let mut shaders = app.world_mut().resource_mut::<Assets<Shader>>();
 		let _ = shaders.insert(
 			&SHADER,
-			Shader::from_wgsl(include_str!("parallax.wgsl"), "parallax.wgsl")
+			Shader::from_wesl(include_str!("parallax.wesl"), "embedded://st_agnes/parallax.wesl")
 		);
 		app.insert_resource(from_args().unwrap_or_default())
 			.init_resource::<StandardBases>()

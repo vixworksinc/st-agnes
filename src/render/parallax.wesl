@@ -10,9 +10,7 @@
 // The callers apply this to the UV *before* each texture read (each of the
 // anti-tiling reads shifts its UV first, then gets its own parallax).
 
-#define_import_path st_agnes::parallax
-
-#import bevy_pbr::{mesh_view_bindings::view, pbr_functions::calculate_tbn_mikktspace}
+import bevy_pbr::render::{mesh_view_bindings::view, pbr_functions::calculate_tbn_mikktspace};
 
 // par: x depth scale (UV units at full strength), y max layers (0 = off),
 //      z relief refinement steps, w fade-out distance in metres (0 = no fade).
