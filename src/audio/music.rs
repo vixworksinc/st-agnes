@@ -286,7 +286,7 @@ const MALL_LOUD: f32 = 1.6;
 const MALL_CARRY: f32 = 24.0;
 
 /// The mall's music: the speaker over the atrium, quieter the further you are from it, and
-/// heard from its direction. Not on the other maps.
+/// in plain stereo. Not on the other maps.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn mall_speaker(
 	mut commands: Commands,
@@ -295,7 +295,7 @@ pub(super) fn mall_speaker(
 	settings: Res<crate::settings::Settings>,
 	(duck, menu): (Res<MusicDuck>, Res<MenuLevel>),
 	all: Query<Entity, With<MallSpeaker>>,
-	mut playing: Query<(Entity, &mut SpatialAudioSink, &mut Transform), With<MallSpeaker>>,
+	mut playing: Query<(Entity, &mut AudioSink), With<MallSpeaker>>,
 	mut songs: Local<[Option<Handle<AudioSource>>; 2]>,
 	mut next: Local<usize>
 ) {
@@ -309,9 +309,8 @@ pub(super) fn mall_speaker(
 	let d = MALL_SPEAKER_AT - ear;
 	let v = MALL_LOUD * MUSIC_VOLUME * 2.0 * settings.effects * duck.0 * (1.0 - menu.0)
 		/ (1.0 + (d.length() / MALL_CARRY).powi(2));
-	// Placed a metre from you in the speaker's direction: the distance is in `v`, the
-	// direction comes from where it sits.
-	let at = ear + d.normalize_or_zero();
+	// (Plain stereo, not positional: the positional sink went silent on some machines. The
+	// distance is all in `v`.)
 	if all.is_empty() {
 		let i = *next % MALL_SONGS.len();
 		let h = songs[i].get_or_insert_with(|| {
@@ -321,14 +320,12 @@ pub(super) fn mall_speaker(
 		});
 		commands.spawn((
 			AudioPlayer::new(h.clone()),
-			PlaybackSettings::ONCE.with_volume(Volume::Linear(v)).with_spatial(true),
-			Transform::from_translation(at),
+			PlaybackSettings::ONCE.with_volume(Volume::Linear(v)),
 			MallSpeaker
 		));
 		return;
 	}
-	for (e, mut sink, mut t) in &mut playing {
-		t.translation = at;
+	for (e, mut sink) in &mut playing {
 		sink.set_volume(Volume::Linear(v));
 		// Done: on to the other one.
 		if sink.empty() {

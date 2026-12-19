@@ -8,7 +8,7 @@
 //! feet with the body, so they go down with it, and the thump on the floor is theirs to
 //! send (so it is heard once, by everyone, and by the guard).
 
-use std::{collections::HashMap, sync::Mutex};
+use std::sync::Mutex;
 
 use bevy::prelude::*;
 
