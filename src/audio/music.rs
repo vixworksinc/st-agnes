@@ -40,9 +40,16 @@ pub(super) fn music(
 		}
 		*restart_in = 2.2;
 	}
+	// The mall has no score: its own music comes from the speaker over the atrium.
+	let mall = crate::world::mall();
+	if mall {
+		for e in &tracks {
+			commands.entity(e).despawn();
+		}
+	}
 	if *dead && *restart_in > 0.0 {
 		*restart_in -= time.delta_secs();
-		if *restart_in <= 0.0 {
+		if *restart_in <= 0.0 && !mall {
 			commands.spawn((
 				AudioPlayer::new(bank.music.clone()),
 				PlaybackSettings::LOOP.with_volume(Volume::Linear(MUSIC_VOLUME)),
@@ -51,7 +58,7 @@ pub(super) fn music(
 		}
 	}
 	// Belt and braces: if the track ever ended up missing while playing, bring it back.
-	if !*dead && tracks.is_empty() {
+	if !*dead && tracks.is_empty() && !mall {
 		commands.spawn((
 			AudioPlayer::new(bank.music.clone()),
 			PlaybackSettings::LOOP.with_volume(Volume::Linear(MUSIC_VOLUME)),
@@ -260,4 +267,70 @@ pub(super) fn screamer(
 		));
 	}
 	*was = grabbed;
+}
+
+/// The mall's PA: one speaker hung over the fountain in the middle of the atrium.
+#[derive(Component)]
+pub(super) struct MallSpeaker;
+
+/// Its two songs, one after the other, round and round (the reverb is in the recordings).
+const MALL_SONGS: [&str; 2] = ["audio/music/mall/song1.wav", "audio/music/mall/song2.wav"];
+/// Where the speaker hangs: over the fountain, between the first and second floors.
+const MALL_SPEAKER_AT: Vec3 = Vec3::new(-20.0, crate::maps::extension::LEVEL + 3.0, 10.0);
+/// How loud it is right under the speaker (times the music setting), and how far it carries:
+/// at this distance it's at half, at twice it a fifth, at the far end of the mall a tenth.
+const MALL_LOUD: f32 = 1.0;
+const MALL_CARRY: f32 = 13.0;
+
+/// The mall's music: the speaker over the atrium, quieter the further you are from it, and
+/// heard from its direction. Not on the other maps.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn mall_speaker(
+	mut commands: Commands,
+	mut sources: ResMut<Assets<AudioSource>>,
+	player: Res<Player>,
+	settings: Res<crate::settings::Settings>,
+	(duck, menu): (Res<MusicDuck>, Res<MenuLevel>),
+	all: Query<Entity, With<MallSpeaker>>,
+	mut playing: Query<(Entity, &mut SpatialAudioSink, &mut Transform), With<MallSpeaker>>,
+	mut songs: Local<[Option<Handle<AudioSource>>; 2]>,
+	mut next: Local<usize>
+) {
+	if !crate::world::mall() || std::env::args().any(|a| a == "--shots") {
+		for e in &all {
+			commands.entity(e).despawn();
+		}
+		return;
+	}
+	let ear = player.pos + Vec3::Y * 1.6;
+	let d = MALL_SPEAKER_AT - ear;
+	let v = MALL_LOUD * MUSIC_VOLUME * 2.0 * settings.music * duck.0 * (1.0 - menu.0)
+		/ (1.0 + (d.length() / MALL_CARRY).powi(2));
+	// Placed a metre from you in the speaker's direction: the distance is in `v`, the
+	// direction comes from where it sits.
+	let at = ear + d.normalize_or_zero();
+	if all.is_empty() {
+		let i = *next % MALL_SONGS.len();
+		let h = songs[i].get_or_insert_with(|| {
+			let bytes = std::fs::read(crate::photo::assets_dir().join(MALL_SONGS[i])).unwrap_or_default();
+			info!("mall speaker: {} ({:.1} MB)", MALL_SONGS[i], bytes.len() as f32 / 1e6);
+			sources.add(AudioSource { bytes: bytes.into() })
+		});
+		commands.spawn((
+			AudioPlayer::new(h.clone()),
+			PlaybackSettings::ONCE.with_volume(Volume::Linear(v)).with_spatial(true),
+			Transform::from_translation(at),
+			MallSpeaker
+		));
+		return;
+	}
+	for (e, mut sink, mut t) in &mut playing {
+		t.translation = at;
+		sink.set_volume(Volume::Linear(v));
+		// Done: on to the other one.
+		if sink.empty() {
+			commands.entity(e).despawn();
+			*next += 1;
+		}
+	}
 }

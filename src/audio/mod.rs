@@ -54,6 +54,7 @@ impl Plugin for AudioPlugin {
 					sounds::guard_steps,
 					clips,
 					inside_ambience,
+					mall_speaker,
 					screamer,
 					(weather::rain_sound, weather::thunder_sound, weather::shot_sound)
 				)
@@ -231,6 +232,7 @@ fn setup(
 	}
 	commands.insert_resource(ChaseLevel::default());
 	if map.haunted()
+		&& !crate::world::mall()
 		&& playing.is_empty()
 		&& !std::env::args().any(|a| a == "--shots" || a == "--tackle-test" || a == "--ambush-test")
 	{
@@ -270,7 +272,7 @@ mod sounds;
 mod synth;
 mod weather;
 use bank::*;
-use music::{chase_music, inside_ambience, menu_music, music, screamer};
+use music::{chase_music, inside_ambience, mall_speaker, menu_music, music, screamer};
 pub use music::{MenuLevel, MenuMusic};
 use sounds::{flicker_buzz, footsteps, guard_sounds, player_sounds, world_sounds};
 use synth::{synth, wav};
