@@ -162,13 +162,22 @@ pub(super) fn restart_in_place(world: &mut World) {
 	if leaving {
 		world.resource_mut::<crate::net::Net>().leave();
 	}
-	let level = world.resource_mut::<Menu>().level.take();
+	let onward = std::mem::take(&mut world.resource_mut::<Menu>().onward);
+	let mut level = world.resource_mut::<Menu>().level.take();
+	if crate::journey::on() && !onward && (leaving || level.is_some()) {
+		// The story from its beginning, whenever it's the title you're going to.
+		level = level.or(Some(crate::world::MapChoice::Mall));
+		crate::journey::share::forget();
+		world.insert_resource(crate::journey::Journey::default());
+		world.insert_resource(crate::journey::store::Basket::default());
+		world.insert_resource(crate::journey::phone::Phone::default());
+	}
 	if let Some(map) = level {
 		info!("level: {map:?}");
 		world.insert_resource(map);
 		crate::world::note_level(map);
 	}
-	let leaving = leaving || level.is_some();
+	let leaving = leaving || (level.is_some() && !onward);
 	world.resource_mut::<Menu>().settings_open = false;
 
 	let doomed: Vec<Entity> = world

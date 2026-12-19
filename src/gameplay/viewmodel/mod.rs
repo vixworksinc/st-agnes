@@ -71,13 +71,22 @@ fn toggle_flashlight(
 	mut beam: Query<&mut Visibility, With<Flashlight>>,
 	mut spill: Query<&mut Visibility, (With<HandSpill>, Without<Flashlight>)>,
 	mut env: Query<&mut EnvironmentMapLight, With<VmCamera>>,
-	mut mats: ResMut<Assets<StandardMaterial>>
+	mut mats: ResMut<Assets<StandardMaterial>>,
+	mut lit: Local<bool>
 ) {
-	if !controls.locked || controls.frozen || !keys.just_pressed(KeyCode::KeyF) {
+	// (A new one's lit to begin with.)
+	if state.is_added() {
+		*lit = true;
+	}
+	if controls.locked && !controls.frozen && keys.just_pressed(KeyCode::KeyF) {
+		state.on = !state.on;
+		state.click = 1.0;
+	}
+	// Whoever switched it, the light goes with it.
+	if *lit == state.on {
 		return;
 	}
-	state.on = !state.on;
-	state.click = 1.0;
+	*lit = state.on;
 	if let Ok(mut v) = beam.single_mut() {
 		*v = if state.on {
 			Visibility::Inherited

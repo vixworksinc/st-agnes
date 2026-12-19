@@ -63,7 +63,8 @@ impl Plugin for AudioPlugin {
 	}
 }
 
-const RATE: u32 = 44_100;
+pub(crate) const RATE: u32 = 44_100;
+pub(crate) use weather::stereo;
 pub const MUSIC_VOLUME: f32 = 0.5;
 
 #[derive(Component)]

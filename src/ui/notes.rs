@@ -7,8 +7,10 @@ use bevy::prelude::*;
 use crate::{hud::Face, title::Title};
 
 /// Change this (and `NEWS`) with every update worth telling about.
-const EDITION: &str = "2026-12-19 mall";
-const NEWS: [(&str, &str); 8] = [
+const EDITION: &str = "2026-12-19 story radio";
+const NEWS: [(&str, &str); 10] = [
+	("STORY MODE", "You're hired by text. Drive the van to the store, the mall, the school and the hospital."),
+	("THE VAN'S RADIO", "Three songs, mixed together as you drive, in a different order every time."),
 	("NEW MAP: WINTERGROVE MALL", "Three floors of shops, eight tapes, three guards on shift."),
 	("SNEAK PAST THEM", "They only know what they see and hear. Crouch and stay behind them."),
 	("THE TALL MAN", "He walks the school on his rounds now, and steps through the walls."),

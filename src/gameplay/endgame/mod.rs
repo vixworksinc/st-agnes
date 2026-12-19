@@ -64,6 +64,7 @@ impl Plugin for EndgamePlugin {
 		app: &mut App
 	) {
 		app.add_plugins(crate::characters::officer::OfficerPlugin);
+		app.add_systems(Update, empty_hands.after(crate::player::movement));
 		app.init_resource::<Endgame>().add_systems(
 			Update,
 			(
@@ -89,4 +90,36 @@ impl Plugin for EndgamePlugin {
 			app.add_systems(Update, test::run.run_if(resource_equals(MapChoice::Abandoned)));
 		}
 	}
+}
+
+static HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Have the police got you (from the first shout on)?
+pub fn held() -> bool {
+	HELD.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Nothing in your hands once they have you, nor on the road: whatever you'd be holding in
+/// front of you isn't drawn.
+fn empty_hands(
+	title: Res<crate::title::Title>,
+	player: Res<crate::player::Player>,
+	mut vm: Query<&mut bevy::camera::visibility::RenderLayers, (With<crate::viewmodel::VmCamera>, Without<crate::player::WorldCamera>)>,
+	mut hid: Local<bool>
+) {
+	use bevy::camera::visibility::RenderLayers;
+	if title.on {
+		*hid = false;
+		return;
+	}
+	let empty = crate::journey::away() || held();
+	let none = RenderLayers::layer(7);
+	for mut l in &mut vm {
+		if empty && *l != none {
+			*l = none.clone();
+		} else if !empty && *hid && !player.third_person {
+			*l = RenderLayers::layer(crate::viewmodel::VM_LAYER);
+		}
+	}
+	*hid = empty;
 }

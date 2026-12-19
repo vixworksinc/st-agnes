@@ -243,7 +243,7 @@ fn scan(
 /// so the order they draw in flips with the camera. Give each decal material its own sort bias so the
 /// order is fixed (the sort bias never touches the depth test; the 4-6 mm lift in the maps does that).
 fn order_decals(
-	q: Query<(&Mesh3d, &MeshMaterial3d<StandardMaterial>), Added<MeshMaterial3d<StandardMaterial>>>,
+	q: Query<(&Mesh3d, &MeshMaterial3d<StandardMaterial>), (Added<MeshMaterial3d<StandardMaterial>>, Without<crate::journey::land::Country>, Without<crate::journey::Laid>)>,
 	meshes: Res<Assets<Mesh>>,
 	mut mats: ResMut<Assets<StandardMaterial>>,
 	mut done: Local<std::collections::HashSet<AssetId<StandardMaterial>>>

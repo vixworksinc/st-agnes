@@ -46,6 +46,9 @@ pub(super) const LOOK: u8 = 17;
 /// [LIFT_PRESS, their id, number, code].
 pub const LIFT: u8 = 18;
 pub const LIFT_PRESS: u8 = 19;
+/// The story: where the van is and how far it's got (from the host); something picked up at the store.
+pub const JOURNEY: u8 = 20;
+pub const TAKEN: u8 = 21;
 
 pub(super) fn parse_addrs(s: &str) -> Vec<SocketAddr> {
 	s.split(',').filter_map(|a| a.trim().parse().ok()).collect()

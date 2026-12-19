@@ -111,6 +111,10 @@ pub(super) fn restart(
 	{
 		return;
 	}
+	// (The story over: back to the menu, not the hospital again.)
+	if crate::journey::on() && story.outcome == Outcome::Escaped {
+		menu.to_title = true;
+	}
 	// A fresh run in the same window (settings.rs rebuilds the world).
 	menu.restart = true;
 }
@@ -149,7 +153,7 @@ pub(super) fn edge_of_woods(
 	mut wait: Local<f32>
 ) {
 	*wait -= time.delta_secs();
-	if story.outcome != Outcome::Playing || *wait > 0.0 || eg.phase >= crate::endgame::Phase::Police {
+	if crate::journey::away() || story.outcome != Outcome::Playing || *wait > 0.0 || eg.phase >= crate::endgame::Phase::Police {
 		return;
 	}
 	if crate::outside::from_building(player.pos.x, player.pos.z) > 39.0 {

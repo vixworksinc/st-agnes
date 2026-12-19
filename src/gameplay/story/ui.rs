@@ -316,6 +316,20 @@ pub(super) fn objective_ui(
 			Visibility::Hidden
 		};
 	}
+	if let Some((goal, more)) = crate::journey::goal() {
+		if let (Ok(mut t), Ok(mut d)) = (text.single_mut(), detail.single_mut()) {
+			if t.0 != goal {
+				t.0 = goal;
+			}
+			if d.0 != more {
+				d.0 = more;
+			}
+		}
+		if let Ok(mut v) = bar.single_mut() {
+			*v = Visibility::Hidden;
+		}
+		return;
+	}
 	let (done, total) = (archives.photographed(), archives.total());
 	let (goal, mut more) = if archives.all_done() {
 		if story.ambush.is_some() {

@@ -58,7 +58,7 @@ use camera::{autofocus, third_person, tp_shot};
 use classic::{cs_camera, handheld_classic};
 pub use collide::WORLD_LIMIT;
 use handheld::handheld;
-use movement::movement;
+pub use movement::movement;
 
 pub struct PlayerPlugin;
 
@@ -113,6 +113,8 @@ pub struct Player {
 	pub spawn_yaw:    f32,
 	/// Tucked into a vent: no moving, the view from inside the duct.
 	pub hide:         Option<Hide>,
+	/// Strapped into the van (`journey`).
+	pub seat:         Option<Seat>,
 	/// 0..1: how far into a sprint (it ramps up and down).
 	pub sprint:       f32,
 	/// 0..1: how far down into a crouch.
@@ -127,6 +129,14 @@ pub struct Player {
 	pub third_person: bool,
 	/// This frame's movement keys (x strafe, y forward), for the camera bob.
 	pub wish:         Vec2
+}
+
+/// Where your eyes are in the van, and how it's standing.
+#[derive(Clone, Copy, Debug)]
+pub struct Seat {
+	pub eye:  Vec3,
+	pub turn: Quat,
+	pub yaw:  f32
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -171,6 +181,7 @@ impl Default for Player {
 			spawn:        SPAWN,
 			spawn_yaw:    0.0,
 			hide:         None,
+			seat:         None,
 			sprint:       0.0,
 			duck:         0.0,
 			air_time:     0.0,
@@ -181,7 +192,7 @@ impl Default for Player {
 		}
 	}
 }
-fn look(
+pub fn look(
 	time: Res<Time>,
 	motion: Res<AccumulatedMouseMotion>,
 	controls: Res<Controls>,
@@ -197,6 +208,11 @@ fn look(
 	p.pitch -= d.y * controls.sensitivity;
 	let lim = std::f32::consts::FRAC_PI_2 - 0.01;
 	p.pitch = p.pitch.clamp(-lim, lim);
+	if let Some(s) = p.seat {
+		// (As far round as a neck goes.)
+		p.yaw = s.yaw + (p.yaw - s.yaw).clamp(-2.5, 2.5);
+		p.pitch = p.pitch.clamp(-1.1, 0.9);
+	}
 	if let Some(h) = p.hide {
 		// Inside the duct: you can only look out, not round.
 		let off = (p.yaw - h.yaw + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;

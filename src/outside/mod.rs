@@ -16,10 +16,11 @@ mod shed;
 mod trees;
 
 use bevy::prelude::*;
+pub(crate) use trees::needle_card;
 pub use logic::{from_building, SHED};
 #[allow(unused_imports)]
 pub use meshes::{axe_parts, gable};
-pub use road::{near_road, road};
+pub use road::{near_road, road, road_line};
 
 use crate::{
 	maps::data::{self, Host},

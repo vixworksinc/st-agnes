@@ -134,7 +134,7 @@ fn two_bone(
 }
 
 /// Transform that stretches a unit-length (cylinder part 1.0) capsule between two points.
-fn bone(
+pub(crate) fn bone(
 	p0: Vec3,
 	p1: Vec3,
 	radius: f32
@@ -217,7 +217,8 @@ fn pose(
 	for (part, t) in all {
 		for (bp, mut tr) in parts.iter_mut() {
 			if bp.0 == part {
-				*tr = t;
+				// (No torch in your hand for the police to shoot you over.)
+				*tr = if part == Part::Torch && crate::endgame::held() { t.with_scale(Vec3::splat(1e-4)) } else { t };
 			}
 		}
 	}

@@ -6,7 +6,7 @@ use super::meshes::MeshBuild;
 use crate::textures::{self as tex, Rng};
 
 /// A spruce branch spray on a transparent card: a twig with side shoots, densely needled.
-pub(super) fn needle_card() -> Image {
+pub(crate) fn needle_card() -> Image {
 	const W: usize = 256;
 	const H: usize = 512;
 	// Clear texels carry a needle colour, so the mips don't fringe the needles black.

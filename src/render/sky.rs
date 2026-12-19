@@ -33,7 +33,9 @@ pub struct SkyParams {
 	pub sun:  Vec4,
 	pub wind: Vec4,
 	/// The lightning: how bright, which way (x, z), which bolt (`storm`).
-	pub storm: Vec4
+	pub storm: Vec4,
+	/// The end of the day: how much of it is left, and which way the sun is.
+	pub dusk:  Vec4
 }
 
 #[derive(Asset, TypePath, AsBindGroup, Clone, Debug)]
@@ -62,7 +64,7 @@ impl Material for SkyMaterial {
 }
 
 #[derive(Component)]
-struct SkyDome;
+pub struct SkyDome;
 
 /// Direction toward the moon on the abandoned map (opposite of the light's travel):
 /// high behind you at the start, so the front of the building is moonlit and the
@@ -89,13 +91,14 @@ fn setup(
 		params: SkyParams {
 			sun:  sun_towards().extend(0.0),
 			wind: Vec4::new(9.0, 0.0, 4.0, 0.0),
-			storm: Vec4::ZERO
+			storm: Vec4::ZERO,
+			dusk: Vec4::ZERO
 		},
 		noise
 	});
 	commands.spawn((
 		SkyDome,
-		Mesh3d(meshes.add(Sphere::new(3500.0).mesh().uv(48, 24))),
+		Mesh3d(meshes.add(Sphere::new(3500.0).mesh().ico(16).unwrap())),
 		MeshMaterial3d(mat),
 		Transform::default(),
 		NotShadowCaster,

@@ -25,7 +25,7 @@ mod decay;
 mod scare;
 mod fronts;
 mod goods;
-mod kit;
+pub(crate) mod kit;
 pub mod plan;
 mod test;
 

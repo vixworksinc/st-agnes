@@ -30,6 +30,10 @@ pub fn load() -> Appearance {
 }
 
 pub fn save(a: &Appearance) {
+	// (What the story's put you in isn't yours to keep.)
+	if crate::journey::share::costume() {
+		return;
+	}
 	let Some(p) = current_file() else { return };
 	write(&p, a);
 }

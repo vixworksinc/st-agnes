@@ -34,6 +34,7 @@ pub use channels::{
 	emit, is_client, is_host, not_client, others, send_order, send_pushes, share, share_throw, take_events,
 	take_pushes, take_throws, MY_ID, SEED
 };
+pub use protocol::{JOURNEY, TAKEN};
 use protocol::*;
 pub use protocol::{state_packet, ESCAPE, EV_BANG, EV_BURST, EV_FALL, LIFT, LIFT_PRESS, RESCUE, VOICE};
 pub use target::{Target, Targets};
@@ -249,7 +250,7 @@ impl Net {
 			.unwrap_or(7)
 			| 1;
 		// (Which level it is goes with it, in two of its bits.)
-		let seed = seed & !6 | if crate::world::school() { 2 } else { 0 } | if crate::world::mall() { 4 } else { 0 };
+		let seed = seed & !14 | if crate::journey::on() { 8 } else { 0 } | if crate::world::school() { 2 } else { 0 } | if crate::world::mall() { 4 } else { 0 };
 		SEED.store(seed, Ordering::Relaxed);
 		ROLE.store(1, Ordering::Relaxed);
 		let code = crate::lobby::new_code();
@@ -257,6 +258,11 @@ impl Net {
 		self.code = Some(code.clone());
 		self.status = format!("Game code: {code}");
 		Ok(code)
+	}
+
+	/// Is it the story they're playing?
+	pub fn story(&self) -> bool {
+		SEED.load(Ordering::Relaxed) & 8 != 0
 	}
 
 	/// The level the game we've joined is on.

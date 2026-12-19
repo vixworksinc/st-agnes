@@ -154,7 +154,7 @@ pub(super) fn edge_watch(
 ) {
 	let dt = time.delta_secs().min(0.1);
 	// (The school has its own way down there.)
-	if crate::world::pages() {
+	if crate::world::pages() || crate::journey::away() {
 		return;
 	}
 	let ready = pres.fall.is_none()

@@ -52,8 +52,10 @@ pub(super) fn pump(
 	}
 
 	// Drop anyone we haven't heard from in a while.
-	net.remotes.retain(|x| now - x.last < 6.0);
-	net.peers.retain(|p| now - p.last < 8.0);
+	// (In the story they may only be busy building the next place: that's quiet, not gone.)
+	let more = if crate::journey::on() { 32.0 } else { 0.0 };
+	net.remotes.retain(|x| now - x.last < 6.0 + more);
+	net.peers.retain(|p| now - p.last < 8.0 + more);
 	OTHERS.store(net.remotes.len().min(255) as u8, Ordering::Relaxed);
 }
 
@@ -212,6 +214,17 @@ fn handle_packet(
 			crate::struggle::FREED.store(true, std::sync::atomic::Ordering::Relaxed);
 		}
 		FILE => on_file(net, pkt, &mut r),
+		JOURNEY if is_client() => crate::journey::share::heard(pkt),
+		TAKEN => {
+			if let (Some(id), Some(i)) = (r.u8(), r.u8()) {
+				if id != net.my_id {
+					if is_host() {
+						net.relay(id, pkt);
+					}
+					crate::journey::share::took(i);
+				}
+			}
+		}
 		NOISE => on_noise(net, pkt, &mut r, noise_out),
 		EVENT => on_event(net, pkt, &mut r),
 		PUSH if is_client() => on_push(&mut r),

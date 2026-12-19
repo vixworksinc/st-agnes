@@ -58,6 +58,17 @@ pub const MALL: [(&str, f32); 8] = [
 	("GET DOWN ON THE GROUND! NOW!", 2.4),
 	("Please. They work for them, don't they.", 2.6)
 ];
+/// And the end of the story: the tapes, the pages, the files, and who they were really for.
+pub const STORY: [(&str, f32); 8] = [
+	("POLICE! DON'T MOVE!", 2.0),
+	("We were hired! Halden and Pryce. It's all on my phone!", 3.2),
+	("THERE IS NO HALDEN AND PRYCE! ON THE GROUND!", 3.0),
+	("No. No, they texted us. They paid us.", 2.0),
+	("THE MAYOR SAID YOU'D SAY THAT!", 2.4),
+	("The tapes, the pages, the files... it was his dirt. We fetched it for him.", 3.4),
+	("GET DOWN ON THE GROUND! NOW!", 2.4),
+	("Please. There's nobody left who knows but us.", 2.6)
+];
 /// When it cuts away to you, to your hands going up from in front, to the same from behind you
 /// with them in front of you; when one of them fires; and when it goes to black.
 pub const CUT: f32 = 18.4;
@@ -111,7 +122,9 @@ pub(super) fn run(
 		eg.held = Some(0.0);
 		eg.from = player.pos;
 		subs.clear();
-		for (line, secs) in if crate::world::mall() {
+		for (line, secs) in if crate::journey::on() {
+			STORY
+		} else if crate::world::mall() {
 			MALL
 		} else if crate::world::school() {
 			LINES
@@ -123,6 +136,13 @@ pub(super) fn run(
 	}
 	if eg.held.is_none() && shot.0.is_some() {
 		shot.0 = None;
+	}
+	super::HELD.store(eg.held.is_some(), std::sync::atomic::Ordering::Relaxed);
+	if let (Some(torch), true) = (torch.as_mut(), eg.held.is_some()) {
+		// (Dropped, the moment they say not to move.)
+		if torch.on {
+			torch.on = false;
+		}
 	}
 	// Held from the first shout until the level's left: there's no walking away from this, not
 	// in the scene and not under the credits. (On your knees once it's over.)

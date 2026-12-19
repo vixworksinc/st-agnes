@@ -4,6 +4,7 @@
 mod audio;
 mod gameplay;
 mod hospital;
+mod journey;
 mod maps;
 mod mods;
 mod multiplayer;
@@ -81,6 +82,7 @@ fn main() {
 	let boot = settings::Settings::load();
 	let shots = std::env::args().any(|a| {
 		a == "--shots"
+			|| a == "--story-test"
 			|| a == "--restart-test"
 			|| a == "--tackle-test"
 			|| a == "--ambush-test"
@@ -146,7 +148,7 @@ fn main() {
 		.add_plugins(film::FilmPlugin)
 		.add_systems(
 			Update,
-			render::darkness::follow_ambient.run_if(world::haunted)
+			render::darkness::follow_ambient.run_if(world::haunted).run_if(journey::not_away)
 		)
 		.add_plugins(mods::ModsPlugin)
 		.add_plugins(credits::CreditsPlugin)
@@ -170,7 +172,7 @@ fn main() {
 		} else if std::env::args().any(|a| a == "--school") {
 			world::note_level(world::MapChoice::School);
 			world::MapChoice::School
-		} else if std::env::args().any(|a| a == "--mall") {
+		} else if std::env::args().any(|a| a == "--mall" || a == "--story-test") && !std::env::args().any(|a| a == "--hospital") {
 			world::note_level(world::MapChoice::Mall);
 			world::MapChoice::Mall
 		} else {
@@ -227,6 +229,7 @@ fn main() {
 		.add_plugins((render::vfx::VfxPlugin, render::gloss::plugin))
 		.add_plugins(maps::editor::EditorPlugin)
 		.add_plugins(render::zfight::ZFightPlugin)
+		.add_plugins(journey::JourneyPlugin)
 		.add_systems(Update, cursor_lock)
 		.run();
 }
@@ -247,6 +250,7 @@ pub fn cursor_lock(
 	let Ok((window, mut cursor)) = windows.single_mut() else { return };
 	if std::env::args().any(|a| {
 		a == "--shots"
+			|| a == "--story-test"
 			|| a == "--burst-test"
 			|| a == "--climb-test"
 			|| a == "--fall-test"

@@ -85,7 +85,7 @@ pub(super) fn graphics(
 		if ssr {
 			commands.entity(e).insert(ScreenSpaceReflections {
 				// (0.16-0.19 had one cut-off, 0.25; 0.20 fades in and out: no fade-in, out just under it.)
-			min_perceptual_roughness:  0.0..0.0001,
+			min_perceptual_roughness:  0.0..0.0,
 			max_perceptual_roughness:  0.24..0.25,
 				thickness:                      0.25,
 				linear_steps:                   24,

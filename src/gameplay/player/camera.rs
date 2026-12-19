@@ -49,7 +49,7 @@ pub fn spawn_camera(mut commands: Commands) {
 	if !std::env::args().any(|a| a == "--no-ssr") {
 		commands.entity(cam).insert(bevy::pbr::ScreenSpaceReflections {
 			// (0.16-0.19 had one cut-off, 0.25; 0.20 fades in and out: no fade-in, out just under it.)
-			min_perceptual_roughness:  0.0..0.0001,
+			min_perceptual_roughness:  0.0..0.0,
 			max_perceptual_roughness:  0.24..0.25,
 			thickness:                      0.25,
 			linear_steps:                   24,
@@ -167,7 +167,7 @@ pub(super) fn third_person(
 		}
 	}
 	let Ok((_, mut t)) = cam.single_mut() else { return };
-	if p.hide.is_some() {
+	if p.hide.is_some() || p.seat.is_some() {
 		return;
 	}
 	// From the middle of the head, inside the player's own box, out to where the

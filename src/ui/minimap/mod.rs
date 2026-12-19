@@ -168,7 +168,7 @@ fn draw(
 ) {
 	let Some(image) = image else { return };
 	let shots = std::env::args().any(|a| a == "--shots");
-	let show = story.outcome == Outcome::Playing && ((story.intro_done && controls.locked) || shots);
+	let show = !crate::journey::away() && story.outcome == Outcome::Playing && ((story.intro_done && controls.locked) || shots);
 	for mut v in &mut root {
 		*v = if show {
 			Visibility::Inherited

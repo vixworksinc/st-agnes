@@ -27,6 +27,7 @@ pub(super) fn avatars(
 ) {
 	let dt = time.delta_secs().min(0.05);
 	let boxes = colliders.as_deref().map(|c| c.0.as_slice()).unwrap_or(&[]);
+	let ids: Vec<u8> = net.remotes.iter().map(|x| x.id).chain([net.my_id]).collect();
 	for x in net.remotes.iter_mut() {
 		// (Re)spawn the body: first sight, after a restart cleared the world, or
 		// when they changed how they look.
@@ -122,6 +123,54 @@ pub(super) fn avatars(
 		if let Some(turn) = crate::shove::tilt(x.id).filter(|_| !s.caught) {
 			crate::shove::tip(&mut parts, x.shown, turn);
 		}
+		// Strapped in with you.
+		let seat = crate::journey::share::seat_of(x.id, ids.iter().copied().filter(|o| *o != x.id));
+		let van = crate::journey::share::sat(seat);
+		if let Some((van, at)) = van {
+			parts = crate::body::sitting(at + Vec3::new(0.0, 0.0, 0.06), 0.0, 0.06, 0.36);
+			if seat == 0 {
+				// (Their hands are on the wheel.)
+				for (p, t) in &mut parts {
+					let right = match p {
+						Part::UpperArm(r) | Part::Forearm(r) | Part::Hand(r) => *r,
+						_ => continue
+					};
+					let side = if right { 1.0 } else { -1.0 };
+					let hub = crate::journey::autos::HUB;
+					let hand = hub + Vec3::new(side * 0.175, 0.03, 0.03);
+					let shoulder = at + Vec3::new(side * 0.17, 0.56, 0.06);
+					let elbow = (shoulder + hand) * 0.5 + Vec3::new(side * 0.07, -0.13, 0.02);
+					*t = match p {
+						Part::UpperArm(_) => crate::body::bone(shoulder, elbow, 0.05),
+						Part::Forearm(_) => crate::body::bone(elbow, hand, 0.042),
+						_ => Transform::from_translation(hand).with_rotation(Quat::from_rotation_x(-0.5))
+					};
+				}
+			}
+			for (p, t) in &mut parts {
+				if matches!(p, Part::Head) {
+					let turn = Quat::from_euler(EulerRot::YXZ, (s.yaw - van.rotation.to_euler(EulerRot::YXZ).0 + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI, 0.0, 0.0);
+					let turn = Quat::IDENTITY.slerp(turn, 0.7);
+					t.rotation = turn * t.rotation;
+				}
+				*t = van * *t;
+			}
+			let roots: Vec<_> = parts
+				.iter()
+				.filter_map(|(p, t)| {
+					let r = match p {
+						Part::Head => Part::HeadRoot,
+						Part::Torso => Part::ChestRoot,
+						Part::Hand(r) => Part::HandRoot(*r),
+						Part::Foot(r) => Part::FootRoot(*r),
+						_ => return None
+					};
+					Some((r, t.with_scale(Vec3::ONE)))
+				})
+				.collect();
+			parts.extend(roots);
+			x.shown = van.transform_point(at - Vec3::Y * 0.56);
+		}
 		let hidden = s.hidden;
 		for (part, e) in &x.body {
 			if let Some((_, t)) = parts.iter().find(|(pp, _)| pp == part) {
@@ -142,7 +191,7 @@ pub(super) fn avatars(
 				*tr = cam.with_translation(cam.transform_point(Vec3::new(0.17, -0.2, -0.45)));
 			}
 			if let Ok(mut v) = vis.get_mut(e) {
-				*v = if s.torch && !hidden && !s.caught {
+				*v = if s.torch && !hidden && !s.caught && van.is_none() {
 					Visibility::Inherited
 				} else {
 					Visibility::Hidden
@@ -213,7 +262,7 @@ pub(super) fn tags(
 		if t.0 != x.name {
 			t.0 = x.name.clone();
 		}
-		let head = x.shown + Vec3::Y * (x.st.height + 0.35);
+		let head = x.shown + Vec3::Y * if crate::journey::share::sat(0).is_some() { 1.52 } else { x.st.height + 0.35 };
 		let d = cam_t.translation().distance(head);
 		match camera.world_to_viewport(cam_t, head) {
 			Ok(px) if d < 40.0 && !title.on && !x.st.hidden => {

@@ -225,7 +225,9 @@ pub(super) fn surroundings(
 		&outside
 	);
 	crate::outside::road(&mut b, &mut mats, &mut images, &mut rng, &assets, &raw, &galv_m);
-	crate::scenery::build(&mut b, &mut mats, &mut rng);
+	if !crate::journey::on() {
+		crate::scenery::build(&mut b, &mut mats, &mut rng);
+	}
 	crate::hospital::build(
 		&mut b,
 		&assets,

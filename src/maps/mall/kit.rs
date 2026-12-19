@@ -313,6 +313,16 @@ impl Geo {
 		}
 	}
 
+	#[allow(clippy::type_complexity)]
+	pub fn parts(self) -> (Vec<Vec3>, Vec<Vec3>, Vec<Vec2>, Vec<[f32; 4]>, Vec<u32>) {
+		(self.pos, self.nor, self.uv, self.col, self.idx)
+	}
+
+	/// Is there anything in it?
+	pub fn any(&self) -> bool {
+		!self.idx.is_empty()
+	}
+
 	pub fn mesh(
 		self,
 		tile: f32

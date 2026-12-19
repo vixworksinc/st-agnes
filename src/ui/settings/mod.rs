@@ -87,6 +87,8 @@ pub struct Menu {
 	pub to_title:      bool,
 	/// With `restart`: build this level instead, and stay on the title screen.
 	pub level:         Option<crate::world::MapChoice>,
+	/// With `level`: straight into it, the story going on.
+	pub onward:        bool,
 	/// Frames the loading screen has been up before the level's torn down.
 	pub covered:   u8,
 	/// The settings tab showing (an index into `TABS`).

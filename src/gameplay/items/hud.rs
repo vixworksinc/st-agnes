@@ -284,7 +284,7 @@ pub(super) fn hud(
 	>,
 	mut shutter: Query<&mut BackgroundColor, (With<Shutter>, Without<SlotBar>)>
 ) {
-	let playing = story.intro_done && story.outcome == Outcome::Playing && controls.locked;
+	let playing = !crate::journey::away() && !crate::endgame::held() && story.intro_done && story.outcome == Outcome::Playing && controls.locked;
 	if let Ok(mut v) = panel.single_mut() {
 		*v = if playing {
 			Visibility::Inherited

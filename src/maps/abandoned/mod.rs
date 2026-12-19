@@ -136,7 +136,9 @@ pub fn plot(
 		b, mats, images, rng, assets, &s.dirt, &s.wood, &s.rust, &s.raw, &s.galv_m, &s.outside
 	);
 	crate::outside::road(b, mats, images, rng, assets, &s.raw, &s.galv_m);
-	crate::scenery::build(b, mats, rng);
+	if !crate::journey::on() {
+		crate::scenery::build(b, mats, rng);
+	}
 	lighting::moon(b);
 	Plot {
 		raw:     s.raw.clone(),

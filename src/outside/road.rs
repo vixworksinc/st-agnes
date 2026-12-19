@@ -75,6 +75,11 @@ fn centreline() -> &'static [(Vec2, Vec2, f32)] {
 	})
 }
 
+/// The middle of it, from end to end.
+pub fn road_line() -> Vec<Vec2> {
+	centreline().iter().map(|p| p.0).collect()
+}
+
 /// Where the road is at world x: the centre, tangent and the point's index.
 fn centre_at(x: f32) -> (Vec2, Vec2) {
 	let line = centreline();

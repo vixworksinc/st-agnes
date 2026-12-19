@@ -38,6 +38,14 @@ pub(super) fn drive(
 	} else {
 		archives.all_done() || eg.testing
 	};
+	let all = all || crate::journey::forced();
+	if crate::journey::on() {
+		crate::journey::found(all);
+		// Nobody comes for you till the last of them.
+		if !crate::journey::last() {
+			return;
+		}
+	}
 	if all && story.fall.is_none() && (controls.locked || eg.testing) {
 		eg.files_t += dt;
 	}
@@ -50,7 +58,11 @@ pub(super) fn drive(
 		return;
 	}
 	eg.phase = next;
-	if crate::world::mall() {
+	if crate::journey::on() {
+		subs.say("Sirens. All round the building.", 3.0);
+		subs.say("Nobody knew we were here. Nobody except Halden and Pryce.", 4.2);
+		subs.say("They've got what they wanted. And now they want us holding it.", 4.4);
+	} else if crate::world::mall() {
 		subs.say("Sirens. Blue lights, all over the glass.", 2.8);
 		subs.say("They've got the front doors open. I've got the tapes. I can just walk out to them.", 4.2);
 	} else if school {

@@ -229,6 +229,7 @@ pub(crate) struct MenuRoot;
 
 #[derive(Component, Clone, Copy, PartialEq)]
 enum MenuButton {
+	Story,
 	Name,
 	Ip,
 	Alone,
@@ -436,6 +437,13 @@ fn menu(
 			MenuButton::Name | MenuButton::Ip => f.focus = Some(*b),
 			MenuButton::Alone => go = true,
 			MenuButton::Customize => customizer.open = true,
+			MenuButton::Story => {
+				if !crate::journey::on() && f.joining.is_none() {
+					crate::journey::set(true);
+					settings.level = Some(crate::world::MapChoice::Mall);
+					settings.restart = true;
+				}
+			}
 			MenuButton::Hospital | MenuButton::School | MenuButton::Mall => {
 				let to = if *b == MenuButton::School {
 					crate::world::MapChoice::School
@@ -444,7 +452,8 @@ fn menu(
 				} else {
 					crate::world::MapChoice::Abandoned
 				};
-				if to != *map && f.joining.is_none() {
+				if (to != *map || crate::journey::on()) && f.joining.is_none() {
+					crate::journey::set(false);
 					settings.level = Some(to);
 					settings.restart = true;
 				}
@@ -474,7 +483,8 @@ fn menu(
 		if net.ready {
 			// Their level, if it isn't the one that's up.
 			let theirs = net.level();
-			if theirs != *map {
+			if theirs != *map || net.story() != crate::journey::on() {
+				crate::journey::set(net.story());
 				say("Loading their level...".into(), &mut status);
 				settings.level = Some(theirs);
 				settings.restart = true;
@@ -595,8 +605,9 @@ fn spawn_menu(
 	map: crate::world::MapChoice
 ) {
 	use crate::hud::Face;
-	let school = map == crate::world::MapChoice::School;
-	let mall = map == crate::world::MapChoice::Mall;
+	let tale = crate::journey::on();
+	let school = !tale && map == crate::world::MapChoice::School;
+	let mall = !tale && map == crate::world::MapChoice::Mall;
 	let words = |text: &str, size: f32, face: Face, ink: Color| {
 		(
 			Text::new(text),
@@ -751,7 +762,9 @@ fn spawn_menu(
 						));
 					}
 				});
-				let tag = if mall {
+				let tag = if tale {
+					"ONE VAN.  THREE BUILDINGS.  DON'T ASK WHO'S PAYING."
+				} else if mall {
 					"WINTERGROVE MALL.  EIGHT TAPES.  THREE OF THEM ON SHIFT."
 				} else if school {
 					"HOLLOWAY HIGH.  EIGHT PAGES.  HE IS ALREADY INSIDE."
@@ -768,7 +781,8 @@ fn spawn_menu(
 					..default()
 				})
 				.with_children(|r| {
-					place(r, "THE HOSPITAL", "Photograph the files", MenuButton::Hospital, !school && !mall);
+					place(r, "STORY MODE", "Drive. Break in. Get out.", MenuButton::Story, tale);
+					place(r, "THE HOSPITAL", "Photograph the files", MenuButton::Hospital, !tale && !school && !mall);
 					place(r, "THE SCHOOL", "Find eight pages", MenuButton::School, school);
 					place(r, "THE MALL", "Find eight tapes", MenuButton::Mall, mall);
 				});

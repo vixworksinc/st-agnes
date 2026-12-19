@@ -6,10 +6,10 @@
 use bevy::prelude::*;
 
 pub mod camera;
-pub mod ik;
+pub(crate) mod ik;
 pub mod layout;
 pub mod presets;
-pub mod schema;
+pub(crate) mod schema;
 pub mod skeleton;
 pub mod store;
 pub mod validate;

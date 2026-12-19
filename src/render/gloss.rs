@@ -7,8 +7,16 @@ use bevy::prelude::*;
 
 /// Bevy's own (bevy_pbr/src/ssr.wesl), loaded as an embedded asset.
 const SSR: &str = "embedded://bevy_pbr/ssr.wesl";
-const WAS: &str = "var indirect_light = (ssr_specular.rgb * brdf_sample_value_over_pdf) * fade;";
-const NOW: &str = "var indirect_light = (ssr_specular.rgb * brdf_sample_value_over_pdf) * fade;
+/// (0.20 scatters each ray at random and keeps only the few percent a real floor gives back
+/// head on, and marches the rough things too, for nothing. This is 0.17's: one clean mirror
+/// ray at full strength, and none off anything too rough for it.)
+const WAS: &str = "let ssr_specular = evaluate_ssr(R_stochastic, world_position, raymarch_jitter);
+    var indirect_light = (ssr_specular.rgb * brdf_sample_value_over_pdf) * fade;";
+const NOW: &str = "if (fade <= 0.0) {
+        return fragment;
+    }
+    let ssr_specular = evaluate_ssr(reflect(-V, N), world_position, 1.0);
+    var indirect_light = ssr_specular.rgb * fade;
     let paint_metal = pbr_input.material.metallic;
     if (paint_metal > 0.03 && paint_metal < 0.12) {
         indirect_light *= 0.09 + 0.75 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0);

@@ -160,7 +160,7 @@ pub(super) fn mute(
 	placed.iter_mut().for_each(|mut s| s.mute());
 }
 
-fn stereo(samples: &[[f32; 2]]) -> Arc<[u8]> {
+pub(crate) fn stereo(samples: &[[f32; 2]]) -> Arc<[u8]> {
 	let data = samples.len() as u32 * 4;
 	let mut b = Vec::with_capacity(44 + data as usize);
 	b.extend_from_slice(b"RIFF");

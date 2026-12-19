@@ -60,6 +60,17 @@ pub fn load_image(
 	Some(out)
 }
 
+/// A set with only a roughness picture (the mall's marble, granite and boards): pack it as
+/// AO/roughness/metal, with no AO and no metal.
+fn rough_only(mut i: Image) -> Image {
+	if let Some(d) = i.data.as_mut() {
+		for p in d.chunks_exact_mut(4) {
+			(p[0], p[1], p[2]) = (255, p[0], 0);
+		}
+	}
+	i
+}
+
 /// One Poly Haven set: colour, OpenGL normal map, and AO/roughness/metal packed as R/G/B.
 pub struct PhotoSet {
 	pub albedo: Image,
@@ -75,7 +86,7 @@ pub fn load_set(name: &str) -> Option<PhotoSet> {
 	let (a, n, m, depth) = std::thread::scope(|s| {
 		let a = s.spawn(|| load_image(&file("diff"), true));
 		let n = s.spawn(|| load_image(&file("nor_gl"), false));
-		let m = s.spawn(|| load_image(&file("arm"), false));
+		let m = s.spawn(|| load_image(&file("arm"), false).or_else(|| load_image(&file("rough"), false).map(rough_only)));
 		let d = s.spawn(|| {
 			let f = file("disp");
 			if f.exists() {

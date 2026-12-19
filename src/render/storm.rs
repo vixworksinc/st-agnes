@@ -133,7 +133,7 @@ struct Rain;
 
 /// How high the top of what's there is, every half metre (0: open ground).
 #[derive(Resource)]
-struct Roofs {
+pub struct Roofs {
 	top:   Vec<f32>,
 	image: Handle<Image>,
 	/// How many colliders there were when it was made.
@@ -256,7 +256,7 @@ fn tick(
 }
 
 /// The light that gets through the cloud, and the haze of the rain (thinner indoors).
-fn light(
+pub fn light(
 	time: Res<Time>,
 	storm: Res<Storm>,
 	title: Res<crate::title::Title>,
@@ -267,7 +267,7 @@ fn light(
 	mut out: Local<f32>
 ) {
 	// (The title sets its own, and the yellow rooms have no weather.)
-	if title.on || backrooms::inside(player.pos) {
+	if title.on || backrooms::inside(player.pos) || crate::journey::away() {
 		return;
 	}
 	for mut s in &mut suns {
@@ -319,7 +319,7 @@ fn fall(
 	let (Ok((h, mut vis)), Some(roofs), Ok(cam)) = (rain.single_mut(), roofs, cam.single()) else {
 		return;
 	};
-	let here = if backrooms::inside(player.pos) { Visibility::Hidden } else { Visibility::Inherited };
+	let here = if backrooms::inside(player.pos) || crate::journey::away() { Visibility::Hidden } else { Visibility::Inherited };
 	vis.set_if_neq(here);
 	let Some(mut m) = mats.get_mut(&h.0) else { return };
 	let eye = cam.translation();

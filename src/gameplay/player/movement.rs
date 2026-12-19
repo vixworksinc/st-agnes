@@ -6,7 +6,7 @@ use super::{
 	*
 };
 
-pub(super) fn movement(
+pub fn movement(
 	time: Res<Time>,
 	keys: Res<ButtonInput<KeyCode>>,
 	controls: Res<Controls>,
@@ -17,6 +17,19 @@ pub(super) fn movement(
 	mut p: ResMut<Player>,
 	mut cam: Query<&mut Transform, With<WorldCamera>>
 ) {
+	if let Some(s) = p.seat {
+		p.vel = Vec3::ZERO;
+		p.speed = 0.0;
+		p.sprinting = false;
+		p.crouching = false;
+		p.on_ground = true;
+		p.wish = Vec2::ZERO;
+		if let Ok(mut t) = cam.single_mut() {
+			t.translation = s.eye;
+			t.rotation = s.turn * Quat::from_euler(EulerRot::YXZ, p.yaw - s.yaw, p.pitch, 0.0);
+		}
+		return;
+	}
 	if let Some(h) = p.hide {
 		hide_pose(&mut p, h, &mut cam);
 		return;

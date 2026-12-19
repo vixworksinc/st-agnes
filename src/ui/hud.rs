@@ -122,6 +122,9 @@ const KEYS: &[(&str, &str)] = &[
 		"A S D F G, Space, Tab",
 		"Toy guitar (hidden in the guard's station): frets, strum, star power"
 	),
+	("W S, A D, Space", "Driving (story mode): go, brake, steer, handbrake"),
+	("T", "Your phone (story mode): messages, map"),
+	("R", "The van's radio on and off (story mode)"),
 	("F3", "Show frame rate"),
 	("Esc", "Pause")
 ];
