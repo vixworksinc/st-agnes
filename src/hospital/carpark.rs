@@ -79,18 +79,18 @@ fn spawn_cracks(
 	}
 	let count = pos.len();
 	let mesh = Mesh::new(
-		bevy::render::mesh::PrimitiveTopology::TriangleList,
+		bevy::mesh::PrimitiveTopology::TriangleList,
 		bevy::asset::RenderAssetUsages::RENDER_WORLD
 	)
 	.with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, pos)
 	.with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[0.0f32, 1.0, 0.0]; count])
 	.with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, vec![[0.0f32, 0.0]; count])
-	.with_inserted_indices(bevy::render::mesh::Indices::U32(idx));
+	.with_inserted_indices(bevy::mesh::Indices::U32(idx));
 	b.commands.spawn((
 		Mesh3d(b.meshes.add(mesh)),
 		MeshMaterial3d(crack.clone()),
 		Transform::IDENTITY,
-		bevy::pbr::NotShadowCaster
+		bevy::light::NotShadowCaster
 	));
 }
 

@@ -118,7 +118,7 @@ fn stuck(
 	mut tf: Query<&mut Transform>,
 	mut cols: ResMut<crate::world::Colliders>,
 	mut subs: ResMut<Subtitles>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	(keys, mouse): (Res<ButtonInput<KeyCode>>, Res<ButtonInput<MouseButton>>),
 	(sounds, settings, cam): (
 		Option<Res<super::LiftSounds>>,
@@ -340,10 +340,10 @@ fn test(
 	mut player: ResMut<Player>,
 	mut keys: ResMut<ButtonInput<KeyCode>>,
 	mut mouse: ResMut<ButtonInput<MouseButton>>,
-	mut events: EventWriter<crate::story::StoryAction>,
+	mut events: MessageWriter<crate::story::StoryAction>,
 	mut guards: Query<&mut Guard>,
 	mut st: Local<(f32, Phase, bool, u32)>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let _ = std::fs::create_dir_all("shots/stuck");
 	let t = time.elapsed_secs();
@@ -442,10 +442,10 @@ fn roof_test(
 	mut story: ResMut<Story>,
 	mut controls: ResMut<Controls>,
 	mut player: ResMut<Player>,
-	mut events: EventWriter<crate::story::StoryAction>,
+	mut events: MessageWriter<crate::story::StoryAction>,
 	mut guards: Query<&mut Guard>,
 	mut st: Local<(u32, f32, f32)>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let _ = std::fs::create_dir_all("shots/stuck");
 	let t = time.elapsed_secs();

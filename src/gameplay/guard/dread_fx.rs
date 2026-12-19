@@ -73,7 +73,7 @@ impl Default for Dread {
 	}
 }
 
-#[derive(Event, Clone, Copy)]
+#[derive(Message, Clone, Copy)]
 pub struct DreadCue(pub Cue);
 
 #[derive(Resource)]
@@ -459,7 +459,7 @@ pub(super) fn sense(
 	guards: Query<&Guard>,
 	stalkers: Query<&Stalker>,
 	mut dread: ResMut<Dread>,
-	mut cues: EventWriter<DreadCue>,
+	mut cues: MessageWriter<DreadCue>,
 	mut flash: Local<f32>
 ) {
 	if !controls.locked && story.struggle.is_none() {
@@ -561,7 +561,7 @@ fn shot(
 #[allow(clippy::too_many_arguments)]
 pub(super) fn cues(
 	mut commands: Commands,
-	mut events: EventReader<DreadCue>,
+	mut events: MessageReader<DreadCue>,
 	sounds: Option<Res<Sounds>>,
 	mut dread: ResMut<Dread>,
 	mut subs: ResMut<Subtitles>,

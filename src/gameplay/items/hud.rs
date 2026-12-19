@@ -100,7 +100,7 @@ fn spawn_viewfinder(
 					border: UiRect::all(Val::Px(1.5)),
 					..default()
 				},
-				BorderColor(Color::srgba(1.0, 0.86, 0.35, 0.9))
+				BorderColor::all(Color::srgba(1.0, 0.86, 0.35, 0.9))
 			));
 			p.spawn((
 				ViewfinderText,
@@ -117,7 +117,7 @@ fn spawn_viewfinder(
 					width: Val::Px(120.0),
 					..default()
 				},
-				TextLayout::new_with_justify(JustifyText::Center)
+				TextLayout::new_with_justify(Justify::Center)
 			));
 			// Shutter button.
 			p.spawn((
@@ -131,7 +131,7 @@ fn spawn_viewfinder(
 					border: UiRect::all(Val::Px(3.0)),
 					..default()
 				},
-				BorderColor(Color::srgba(1.0, 1.0, 1.0, 0.85)),
+				BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.85)),
 				BorderRadius::MAX
 			));
 		});
@@ -188,7 +188,7 @@ fn spawn_items_panel(
 						align_items: AlignItems::Center,
 						..default()
 					},
-					BorderColor(Color::srgba(1.0, 0.55, 0.3, 0.9)),
+					BorderColor::all(Color::srgba(1.0, 0.55, 0.3, 0.9)),
 					BorderRadius::all(Val::Px(4.0)),
 					BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.3))
 				))

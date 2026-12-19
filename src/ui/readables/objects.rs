@@ -5,12 +5,7 @@
 
 use std::f32::consts::FRAC_PI_2;
 
-use bevy::{
-	asset::RenderAssetUsages,
-	pbr::NotShadowCaster,
-	prelude::*,
-	render::render_resource::{Extent3d, TextureDimension, TextureFormat}
-};
+use bevy::{asset::RenderAssetUsages, light::NotShadowCaster, prelude::*, render::render_resource::Extent3d, render::render_resource::TextureDimension, render::render_resource::TextureFormat};
 
 use super::{
 	catalogue::{Kind, Readable, Surface},

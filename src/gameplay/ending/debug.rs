@@ -10,7 +10,7 @@ pub(super) fn test(
 	mut story: ResMut<Story>,
 	mut controls: ResMut<crate::Controls>,
 	mut taken: Local<usize>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let t = time.elapsed_secs();
 	story.intro_done = true;
@@ -53,7 +53,7 @@ pub fn falldeath_test(
 	mut story: ResMut<Story>,
 	mut controls: ResMut<crate::Controls>,
 	mut st: Local<u32>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let t = time.elapsed_secs();
 	story.intro_done = true;

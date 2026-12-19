@@ -49,7 +49,7 @@ pub fn run(
 	mut story: ResMut<Story>,
 	mut player: ResMut<Player>,
 	mut plan: Local<Plan>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let t = time.elapsed_secs();
 	story.intro_done = true;

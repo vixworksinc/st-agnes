@@ -131,7 +131,7 @@ fn card(
 			..default()
 		},
 		BackgroundColor(Color::srgb(0.085, 0.09, 0.11)),
-		BorderColor(Color::srgb(0.3, 0.33, 0.4)),
+		BorderColor::all(Color::srgb(0.3, 0.33, 0.4)),
 		BorderRadius::all(Val::Px(8.0)),
 		Interaction::None,
 		FocusPolicy::Block
@@ -446,7 +446,7 @@ models/{m}"),
 							..default()
 						},
 						BackgroundColor(BTN),
-						BorderColor(if mine { ACCENT } else { PANEL_EDGE }),
+						BorderColor::all(if mine { ACCENT } else { PANEL_EDGE }),
 						BorderRadius::all(Val::Px(4.0))
 					))
 					.with_children(|s| {
@@ -458,7 +458,7 @@ models/{m}"),
 								..default()
 							},
 							BackgroundColor(col),
-							BorderColor(Color::srgb(0.7, 0.7, 0.7))
+							BorderColor::all(Color::srgb(0.7, 0.7, 0.7))
 						));
 						s.spawn((
 							text(name.clone(), SMALL, TEXT),
@@ -582,7 +582,7 @@ models/{m}"),
 					..default()
 				},
 				BackgroundColor(Color::srgb(0.05, 0.055, 0.07)),
-				BorderColor(ACCENT),
+				BorderColor::all(ACCENT),
 				BorderRadius::all(Val::Px(4.0))
 			))
 			.with_child(text(format!("{name}|"), BODY + 3.0, TEXT));
@@ -721,7 +721,7 @@ fn build_tour(
 			..default()
 		},
 		BackgroundColor(Color::srgba(0.07, 0.075, 0.095, 0.97)),
-		BorderColor(ACCENT),
+		BorderColor::all(ACCENT),
 		BorderRadius::all(Val::Px(8.0)),
 		Interaction::None,
 		FocusPolicy::Block

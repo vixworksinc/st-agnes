@@ -7,11 +7,7 @@
 
 use std::f32::consts::{FRAC_PI_2, PI};
 
-use bevy::{
-	pbr::{NotShadowCaster, VolumetricLight},
-	prelude::*,
-	render::view::RenderLayers
-};
+use bevy::{light::NotShadowCaster, light::VolumetricLight, prelude::*, camera::visibility::RenderLayers};
 
 use crate::{
 	guard::{Guard, Mode},
@@ -46,7 +42,7 @@ impl Plugin for EndingPlugin {
 		app.add_systems(Update, track_files)
 			.add_systems(
 				PostUpdate,
-				fall.before(bevy::transform::TransformSystem::TransformPropagate)
+				fall.before(bevy::transform::TransformSystems::Propagate)
 			)
 			.add_systems(Update, flash)
 			.add_systems(PostUpdate, fall_death)

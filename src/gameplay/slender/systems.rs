@@ -156,7 +156,7 @@ pub fn aim(
 	pages: Query<&Page>,
 	readers: Query<(), With<ReaderRoot>>,
 	mut state: ResMut<InteractState>,
-	mut take: EventWriter<Take>
+	mut take: MessageWriter<Take>
 ) {
 	let Ok(cam) = cam.single() else { return };
 	if !readers.is_empty() || controls.frozen {
@@ -185,7 +185,7 @@ pub fn aim(
 #[allow(clippy::too_many_arguments)]
 pub fn take(
 	mut commands: Commands,
-	mut events: EventReader<Take>,
+	mut events: MessageReader<Take>,
 	mut slender: ResMut<Slender>,
 	mut images: ResMut<Assets<Image>>,
 	reader: Res<pages::Reader>,

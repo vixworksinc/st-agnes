@@ -13,8 +13,8 @@ pub(super) fn pump(
 	mut story: ResMut<Story>,
 	flashlight: Option<Res<crate::viewmodel::FlashlightState>>,
 	mut guards: Query<(&mut Guard, &mut Transform)>,
-	mut noise_out: EventWriter<Noise>,
-	mut voice: EventWriter<VoiceIn>,
+	mut noise_out: MessageWriter<Noise>,
+	mut voice: MessageWriter<VoiceIn>,
 	look: Res<crate::customize::Look>,
 	lift: Res<crate::lift::LiftState>
 ) {
@@ -190,8 +190,8 @@ fn handle_packet(
 	pkt: &[u8],
 	story: &mut Story,
 	guards: &mut Query<(&mut Guard, &mut Transform)>,
-	noise_out: &mut EventWriter<Noise>,
-	voice: &mut EventWriter<VoiceIn>
+	noise_out: &mut MessageWriter<Noise>,
+	voice: &mut MessageWriter<VoiceIn>
 ) {
 	let mut r = Rd(pkt, 1);
 	match pkt[0] {
@@ -367,7 +367,7 @@ fn on_voice(
 	net: &mut Net,
 	pkt: &[u8],
 	r: &mut Rd,
-	voice: &mut EventWriter<VoiceIn>
+	voice: &mut MessageWriter<VoiceIn>
 ) {
 	let (Some(id), Some(chan), Some(pos)) = (r.u8(), r.u8(), r.v()) else {
 		return;
@@ -558,7 +558,7 @@ fn on_noise(
 	net: &mut Net,
 	pkt: &[u8],
 	r: &mut Rd,
-	noise_out: &mut EventWriter<Noise>
+	noise_out: &mut MessageWriter<Noise>
 ) {
 	// Someone's sound: heard here too, from where they are (and the guard hears it on the host).
 	let (Some(id), Some(at), Some(rad)) = (r.u8(), r.v(), r.f()) else {

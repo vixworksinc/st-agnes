@@ -1,11 +1,7 @@
 //! The moving parts of the abandoned map: dust motes, drips and ripples, floating
 //! debris, the drifting fog volume and the scrolling water.
 
-use bevy::{
-	math::Affine2,
-	pbr::{DirectionalLightShadowMap, FogVolume, PointLightShadowMap},
-	prelude::*
-};
+use bevy::{math::Affine2, light::DirectionalLightShadowMap, light::FogVolume, light::PointLightShadowMap, prelude::*};
 
 use crate::{player::WorldCamera, textures::smoothstep, ui::settings::ShadowQuality, world::Aabb};
 

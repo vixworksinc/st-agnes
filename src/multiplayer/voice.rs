@@ -363,7 +363,7 @@ fn send(
 	mut net: ResMut<Net>,
 	player: Res<Player>,
 	mut radio: ResMut<Radio>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	mut loud_t: Local<f32>,
 	mut hold: Local<f32>,
 	mut clean: Local<Denoise>,
@@ -580,7 +580,7 @@ fn panned(
 #[allow(clippy::too_many_arguments)]
 fn play(
 	time: Res<Time>,
-	mut events: EventReader<VoiceIn>,
+	mut events: MessageReader<VoiceIn>,
 	player: Res<Player>,
 	mut radio: ResMut<Radio>,
 	mut rng: Local<u32>,
@@ -788,7 +788,7 @@ fn code_ui(
 			},
 			crate::hud::Face::Osd,
 			TextColor(Color::srgb(0.95, 0.9, 0.7)),
-			TextLayout::new_with_justify(JustifyText::Right),
+			TextLayout::new_with_justify(Justify::Right),
 			Node {
 				position_type: PositionType::Absolute,
 				right: Val::Percent(4.8),
@@ -867,10 +867,7 @@ struct Talkers;
 
 /// A 16x16 speaker with two sound waves, white on nothing.
 fn speaker_icon() -> Image {
-	use bevy::render::{
-		render_asset::RenderAssetUsages,
-		render_resource::{Extent3d, TextureDimension, TextureFormat}
-	};
+	use bevy::{asset::RenderAssetUsages, render::render_resource::Extent3d, render::render_resource::TextureDimension, render::render_resource::TextureFormat};
 	const N: u32 = 64;
 	let mut px = Vec::with_capacity((N * N * 4) as usize);
 	for y in 0..N {

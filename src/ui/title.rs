@@ -2,7 +2,7 @@
 //! building you've picked, lightning now and then, all of it through the camcorder. Click to
 //! play and it's night, and you're arriving.
 
-use bevy::{pbr::DistanceFog, prelude::*, render::camera::Exposure, transform::TransformSystem};
+use bevy::{pbr::DistanceFog, prelude::*, camera::Exposure, transform::TransformSystems};
 
 use crate::{player::WorldCamera, sky::SkyMaterial, viewmodel::VmCamera};
 
@@ -26,7 +26,7 @@ impl Plugin for TitlePlugin {
 		.add_systems(
 			PostUpdate,
 			title
-				.before(TransformSystem::TransformPropagate)
+				.before(TransformSystems::Propagate)
 				.run_if(crate::world::haunted)
 		)
 		.add_systems(Update, (menu, dress).run_if(crate::world::haunted))
@@ -69,7 +69,7 @@ fn title(
 	mut title: ResMut<Title>,
 	controls: Res<crate::Controls>,
 	mut cam: Query<(&mut Transform, Option<&mut DistanceFog>, Option<&mut Exposure>), With<WorldCamera>>,
-	mut vm: Query<&mut bevy::render::view::RenderLayers, (With<VmCamera>, Without<WorldCamera>)>,
+	mut vm: Query<&mut bevy::camera::visibility::RenderLayers, (With<VmCamera>, Without<WorldCamera>)>,
 	mut sun: Query<&mut DirectionalLight>,
 	(mut ambient, storm): (ResMut<AmbientLight>, Res<crate::render::storm::Storm>),
 	mut skies: ResMut<Assets<SkyMaterial>>,
@@ -116,7 +116,7 @@ fn title(
 			m.params.wind.w = 0.0;
 		}
 		for mut l in &mut vm {
-			*l = bevy::render::view::RenderLayers::layer(crate::viewmodel::VM_LAYER);
+			*l = bevy::camera::visibility::RenderLayers::layer(crate::viewmodel::VM_LAYER);
 		}
 		for (e, was) in title.hidden.drain(..) {
 			if let Ok((_, mut v)) = ui.get_mut(e) {
@@ -136,7 +136,7 @@ fn title(
 	}
 	// The torch camera still draws the menu text; it just shows nothing of the torch.
 	for mut l in &mut vm {
-		*l = bevy::render::view::RenderLayers::layer(7);
+		*l = bevy::camera::visibility::RenderLayers::layer(7);
 	}
 	// Only the title over it: no HUD, and just a soft shade behind the words.
 	for (e, mut v) in &mut ui {
@@ -203,7 +203,7 @@ fn shot(
 	time: Res<Time>,
 	mut commands: Commands,
 	mut n: Local<u32>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let t = time.elapsed_secs();
 	for (i, at) in [12.0f32, 22.0, 30.0].into_iter().enumerate() {
@@ -281,7 +281,7 @@ fn name_file() -> std::path::PathBuf {
 /// Typing into the focused box.
 fn type_into_form(
 	f: &mut Form,
-	keys: &mut EventReader<bevy::input::keyboard::KeyboardInput>,
+	keys: &mut MessageReader<bevy::input::keyboard::KeyboardInput>,
 	held: &ButtonInput<KeyCode>
 ) {
 	for k in keys.read() {
@@ -361,11 +361,11 @@ fn update_fields(
 	}
 	for (b, mut c) in boxes.iter_mut() {
 		if matches!(b, MenuButton::Name | MenuButton::Ip) {
-			c.0 = if f.focus == Some(*b) {
+			c.set_all(if f.focus == Some(*b) {
 				Color::srgb(0.95, 0.85, 0.6)
 			} else {
 				Color::srgba(1.0, 1.0, 1.0, 0.35)
-			};
+			});
 		}
 	}
 }
@@ -376,7 +376,7 @@ fn menu(
 	time: Res<Time>,
 	title: Res<Title>,
 	mut form: Local<Option<Form>>,
-	mut keys: EventReader<bevy::input::keyboard::KeyboardInput>,
+	mut keys: MessageReader<bevy::input::keyboard::KeyboardInput>,
 	held: Res<ButtonInput<KeyCode>>,
 	buttons: Query<(&Interaction, &MenuButton), Changed<Interaction>>,
 	mut fields: Query<(&FieldText, &mut Text), Without<StatusText>>,
@@ -385,8 +385,8 @@ fn menu(
 	root: Query<Entity, With<MenuRoot>>,
 	mut net: ResMut<crate::net::Net>,
 	mut controls: ResMut<crate::Controls>,
-	mut windows: Query<&mut Window, With<bevy::window::PrimaryWindow>>,
-	mut exit: EventWriter<AppExit>,
+	mut windows: Query<&mut bevy::window::CursorOptions, With<bevy::window::PrimaryWindow>>,
+	mut exit: MessageWriter<AppExit>,
 	(mut images, mut customizer, map, mut settings): (
 		ResMut<Assets<Image>>,
 		ResMut<crate::customize::Customizer>,
@@ -493,8 +493,8 @@ fn menu(
 	if go {
 		f.joining = None;
 		if let Ok(mut w) = windows.single_mut() {
-			w.cursor_options.grab_mode = bevy::window::CursorGrabMode::Locked;
-			w.cursor_options.visible = false;
+			w.grab_mode = bevy::window::CursorGrabMode::Locked;
+			w.visible = false;
 		}
 		controls.locked = true;
 	}
@@ -527,7 +527,7 @@ fn dress(
 		if (px - to).abs() > 0.05 {
 			n.padding.left = Val::Px(px + (to - px) * k);
 		}
-		edge.0 = if on { RED } else { Color::srgba(0.9, 0.9, 0.9, 0.16) };
+		edge.set_all(if on { RED } else { Color::srgba(0.9, 0.9, 0.9, 0.16) });
 		bg.0 = if on { Color::srgba(0.5, 0.03, 0.02, 0.28) } else { Color::NONE };
 		for c in kids.iter() {
 			if let Ok(mut t) = inks.get_mut(c) {
@@ -628,7 +628,7 @@ fn spawn_menu(
 				border: UiRect::left(Val::Px(3.0)),
 				..default()
 			},
-			BorderColor(Color::srgba(0.9, 0.9, 0.9, 0.16)),
+			BorderColor::all(Color::srgba(0.9, 0.9, 0.9, 0.16)),
 			BackgroundColor(Color::NONE)
 		))
 		.with_children(|b| {
@@ -648,7 +648,7 @@ fn spawn_menu(
 				overflow: Overflow::clip(),
 				..default()
 			},
-			BorderColor(Color::srgba(1.0, 1.0, 1.0, 0.35)),
+			BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.35)),
 			BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.5))
 		))
 		.with_children(|b| {
@@ -669,7 +669,7 @@ fn spawn_menu(
 				border: UiRect::bottom(Val::Px(3.0)),
 				..default()
 			},
-			BorderColor(if on { RED } else { Color::srgba(1.0, 1.0, 1.0, 0.14) }),
+			BorderColor::all(if on { RED } else { Color::srgba(1.0, 1.0, 1.0, 0.14) }),
 			BackgroundColor(if on { Color::srgba(0.36, 0.03, 0.02, 0.5) } else { Color::srgba(0.0, 0.0, 0.0, 0.4) })
 		))
 		.with_children(|b| {
@@ -711,7 +711,7 @@ fn spawn_menu(
 						border: UiRect::new(w(l), w(!l), w(t), w(!t)),
 						..fixed(side(l), side(!l), side(t), side(!t))
 					},
-					BorderColor(Color::srgba(1.0, 1.0, 1.0, 0.5))
+					BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.5))
 				));
 			}
 			p.spawn(Node {

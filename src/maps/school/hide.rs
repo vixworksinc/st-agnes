@@ -64,7 +64,7 @@ pub fn hide(
 	controls: Res<crate::Controls>,
 	story: Res<Story>,
 	spots: Option<Res<Spots>>,
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	mut player: ResMut<Player>,
 	mut state: ResMut<InteractState>,
 	slats: Query<Entity, With<Slats>>

@@ -75,7 +75,7 @@ fn field_box(
 				..default()
 			},
 			BackgroundColor(Color::srgb(0.07, 0.075, 0.09)),
-			BorderColor(PANEL_EDGE),
+			BorderColor::all(PANEL_EDGE),
 			BorderRadius::all(Val::Px(4.0))
 		))
 		.with_child((FieldValue(f), text("", BODY + 1.0, TEXT)));
@@ -275,7 +275,7 @@ fn build(
 				..default()
 			},
 			BackgroundColor(BTN),
-			BorderColor(PANEL_EDGE),
+			BorderColor::all(PANEL_EDGE),
 			BorderRadius::all(Val::Px(5.0))
 		))
 		.with_children(|b| {
@@ -288,7 +288,7 @@ fn build(
 					..default()
 				},
 				BackgroundColor(Color::srgb(0.5, 0.5, 0.5)),
-				BorderColor(Color::WHITE)
+				BorderColor::all(Color::WHITE)
 			));
 			b.spawn((MatName, text("", BODY, TEXT)));
 			b.spawn(text("Change...", SMALL, DIM));

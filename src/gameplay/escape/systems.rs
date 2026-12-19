@@ -170,7 +170,7 @@ pub(super) fn drive(
 	player: Res<Player>,
 	mut stun_guards: Query<&mut Guard, Without<Stalker>>,
 	mut stun_stalkers: Query<(&mut Stalker, Has<Bhopper>)>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	mut subs: ResMut<Subtitles>,
 	mut held: Local<bool>
 ) {
@@ -362,7 +362,7 @@ pub(super) fn escape_test(
 	mut controls: ResMut<Controls>,
 	mut guards: Query<&mut Guard>,
 	mut bot: Local<Bot>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let dt = time.delta_secs();
 	let t = time.elapsed_secs();

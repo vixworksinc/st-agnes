@@ -9,11 +9,7 @@
 
 pub mod frame;
 
-use bevy::{
-	core_pipeline::{dof::DepthOfField, motion_blur::MotionBlur},
-	prelude::*,
-	render::camera::Exposure
-};
+use bevy::{post_process::dof::DepthOfField, post_process::motion_blur::MotionBlur, prelude::*, camera::Exposure};
 
 use crate::{player::WorldCamera, settings::Settings};
 
@@ -55,7 +51,7 @@ impl Plugin for FilmPlugin {
 				Update,
 				(sync_user_look, sync_lens, apply_exposure, sync_motion_blur, update_eye).chain()
 			)
-			.add_systems(PostUpdate, drive.after(TransformSystem::TransformPropagate));
+			.add_systems(PostUpdate, drive.after(TransformSystems::Propagate));
 	}
 }
 

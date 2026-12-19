@@ -71,7 +71,7 @@ impl Editor {
 
 /// Keys typed into the open number field or the file-name box.
 pub fn typing(
-	mut events: EventReader<KeyboardInput>,
+	mut events: MessageReader<KeyboardInput>,
 	mut ed: ResMut<Editor>
 ) {
 	for e in events.read() {

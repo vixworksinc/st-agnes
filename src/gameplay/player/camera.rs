@@ -9,9 +9,9 @@ pub fn spawn_camera(mut commands: Commands) {
 			Camera3d::default(),
 			Camera {
 				order: 0,
-				hdr: true,
 				..default()
 			},
+			bevy::render::view::Hdr,
 			Projection::from(PerspectiveProjection {
 				fov: FOV_DEGREES.to_radians(),
 				near: 0.05,
@@ -102,7 +102,7 @@ pub(super) fn tp_shot(
 	mut controls: ResMut<Controls>,
 	mut story: ResMut<crate::story::Story>,
 	mut n: Local<u32>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let t = time.elapsed_secs();
 	story.intro_done = true;
@@ -134,7 +134,7 @@ pub(super) fn third_person(
 	cols: Res<Colliders>,
 	mut p: ResMut<Player>,
 	mut cam: Query<(Entity, &mut Transform), With<WorldCamera>>,
-	mut vm: Query<&mut bevy::render::view::RenderLayers, (With<crate::viewmodel::VmCamera>, Without<WorldCamera>)>,
+	mut vm: Query<&mut bevy::camera::visibility::RenderLayers, (With<crate::viewmodel::VmCamera>, Without<WorldCamera>)>,
 	mut commands: Commands,
 	mut shown: Local<bool>
 ) {
@@ -148,18 +148,18 @@ pub(super) fn third_person(
 			if tp {
 				commands
 					.entity(e)
-					.insert(bevy::render::view::RenderLayers::from_layers(&[
+					.insert(bevy::camera::visibility::RenderLayers::from_layers(&[
 						0,
 						crate::body::BODY_LAYER
 					]));
 			} else {
-				commands.entity(e).insert(bevy::render::view::RenderLayers::layer(0));
+				commands.entity(e).insert(bevy::camera::visibility::RenderLayers::layer(0));
 			}
 		}
 		// (That camera also draws the HUD, the camcorder overlay and the menus: it stays
 		// on, it just stops drawing your hands.)
 		for mut l in &mut vm {
-			*l = bevy::render::view::RenderLayers::layer(if tp { 7 } else { crate::viewmodel::VM_LAYER });
+			*l = bevy::camera::visibility::RenderLayers::layer(if tp { 7 } else { crate::viewmodel::VM_LAYER });
 		}
 	}
 	let Ok((_, mut t)) = cam.single_mut() else { return };

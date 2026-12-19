@@ -29,8 +29,8 @@ pub(super) fn run(
 	mut slender: ResMut<Slender>,
 	pages: Query<(&Page, &Transform)>,
 	readers: Query<Entity, With<ReaderRoot>>,
-	mut take: EventWriter<Take>,
-	mut exit: EventWriter<AppExit>,
+	mut take: MessageWriter<Take>,
+	mut exit: MessageWriter<AppExit>,
 	mut st: Local<(usize, u32)>
 ) {
 	let t = time.elapsed_secs();

@@ -10,7 +10,7 @@
 
 use std::{collections::VecDeque, f32::consts::PI};
 
-use bevy::{pbr::VolumetricLight, prelude::*};
+use bevy::prelude::*;
 
 use crate::{
 	characters::{
@@ -70,7 +70,7 @@ impl Plugin for GuardPlugin {
 		app: &mut App
 	) {
 		app.init_resource::<dread_fx::Dread>()
-			.add_event::<dread_fx::DreadCue>()
+			.add_message::<dread_fx::DreadCue>()
 			.add_systems(Startup, dread_fx::setup)
 			.add_systems(
 				Update,
@@ -87,7 +87,7 @@ impl Plugin for GuardPlugin {
 			.add_systems(
 				PostUpdate,
 				(dread_fx::tilt, dread_fx::torch)
-					.before(bevy::transform::TransformSystem::TransformPropagate)
+					.before(bevy::transform::TransformSystems::Propagate)
 					.run_if(crate::world::haunted)
 			)
 			.add_systems(

@@ -8,7 +8,7 @@ use super::*;
 pub(super) fn fall_death(
 	player: Res<Player>,
 	mut story: ResMut<Story>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	mut st: Local<(f32, Vec3, bool)>
 ) {
 	let (ref mut top, ref mut last, ref mut was_ground) = *st;

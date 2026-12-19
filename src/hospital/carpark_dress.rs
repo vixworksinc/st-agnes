@@ -4,12 +4,7 @@
 //! colliders and routes are exactly what the data files and the lamp posts make them.
 //! Everything that is a flat mark on the ground is part of the texture, so nothing is coplanar.
 
-use bevy::{
-	asset::RenderAssetUsages,
-	pbr::{NotShadowCaster, ParallaxMappingMethod},
-	prelude::*,
-	render::mesh::{Indices, PrimitiveTopology}
-};
+use bevy::{asset::RenderAssetUsages, light::NotShadowCaster, pbr::ParallaxMappingMethod, prelude::*, mesh::Indices, mesh::PrimitiveTopology};
 
 use super::VEHICLES;
 use crate::{

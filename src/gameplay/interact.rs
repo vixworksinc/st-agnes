@@ -58,7 +58,7 @@ pub fn interact(
 	items: Query<&Interactable>,
 	mut lights: Query<&mut Visibility>,
 	mut state: ResMut<InteractState>,
-	mut story: EventWriter<crate::story::StoryAction>
+	mut story: MessageWriter<crate::story::StoryAction>
 ) {
 	if let Some((_, left)) = &mut state.message {
 		*left -= time.delta_secs();

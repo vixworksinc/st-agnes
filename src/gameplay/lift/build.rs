@@ -3,12 +3,7 @@
 //! inside the car a lining, a ceiling lamp, a panel of floor buttons and an indicator.
 //! The derelict doors, the jammed car doors and the service ladder are cleared away.
 
-use bevy::{
-	asset::RenderAssetUsages,
-	pbr::NotShadowCaster,
-	prelude::*,
-	render::render_resource::{Extent3d, TextureDimension, TextureFormat}
-};
+use bevy::{asset::RenderAssetUsages, light::NotShadowCaster, prelude::*, render::render_resource::Extent3d, render::render_resource::TextureDimension, render::render_resource::TextureFormat};
 
 use super::{geom::*, Landing, Mats, Shaft};
 use crate::{

@@ -130,7 +130,7 @@ pub(super) fn noise_sound(
 pub(super) fn world_sounds(
 	mut commands: Commands,
 	mut bank: ResMut<Bank>,
-	mut noise: EventReader<Noise>,
+	mut noise: MessageReader<Noise>,
 	player: Res<Player>,
 	archives: Res<Archives>,
 	inv: Option<Res<Inventory>>,

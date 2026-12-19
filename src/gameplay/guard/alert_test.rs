@@ -27,10 +27,10 @@ pub(super) fn test(
 	mut story: ResMut<Story>,
 	archives: Res<crate::archives::Archives>,
 	music: Res<crate::audio::ChaseLevel>,
-	mut act: EventWriter<crate::story::StoryAction>,
+	mut act: MessageWriter<crate::story::StoryAction>,
 	mut guards: Query<&mut Guard>,
 	mut s: Local<State>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let Some(nav) = nav else { return };
 	if time.elapsed_secs() > 5.0 && (s.t * 0.5).floor() != ((s.t - time.delta_secs()) * 0.5).floor() {

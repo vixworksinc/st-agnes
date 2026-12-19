@@ -4,12 +4,12 @@ use super::*;
 
 pub(super) fn actions(
 	mut commands: Commands,
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	mut story: ResMut<Story>,
 	mut windows: ResMut<Windows>,
 	props: Res<StoryProps>,
 	mut cols: ResMut<Colliders>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	mut subs: ResMut<Subtitles>,
 	mut transforms: Query<&mut Transform>,
 	mut vis: Query<&mut Visibility>,
@@ -140,7 +140,7 @@ fn break_window(
 	windows: &mut Windows,
 	props: &StoryProps,
 	cols: &mut Colliders,
-	noise: &mut EventWriter<Noise>,
+	noise: &mut MessageWriter<Noise>,
 	subs: &mut Subtitles,
 	i: usize,
 	mate: bool

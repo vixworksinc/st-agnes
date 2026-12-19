@@ -1,7 +1,4 @@
-use bevy::{
-	pbr::{FogVolume, NotShadowCaster, VolumetricFog, VolumetricLight},
-	prelude::*
-};
+use bevy::{light::FogVolume, light::NotShadowCaster, light::VolumetricFog, light::VolumetricLight, prelude::*};
 
 use super::{
 	params::{self, Kind},

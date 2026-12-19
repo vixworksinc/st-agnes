@@ -564,7 +564,7 @@ pub fn furnish(
 		}
 	}
 	let m = p.meshes.add(lenses.mesh(1.0));
-	p.commands.spawn((Mesh3d(m), MeshMaterial3d(lens.clone()), bevy::pbr::NotShadowCaster, Transform::default()));
+	p.commands.spawn((Mesh3d(m), MeshMaterial3d(lens.clone()), bevy::light::NotShadowCaster, Transform::default()));
 	if on {
 		let colour = if warm { Color::srgb(1.0, 0.8, 0.56) } else { Color::srgb(0.9, 0.97, 1.0) };
 		let n = if u.x1 - u.x0 > 12.0 { 2 } else { 1 };

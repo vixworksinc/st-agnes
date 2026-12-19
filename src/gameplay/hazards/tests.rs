@@ -11,10 +11,10 @@ pub(super) fn test(
 	mut story: ResMut<Story>,
 	mut controls: ResMut<crate::Controls>,
 	b: Res<Burst>,
-	mut events: EventWriter<StoryAction>,
+	mut events: MessageWriter<StoryAction>,
 	mut shot: Commands,
 	mut st: Local<(f32, u32, bool)>,
-	mut exit: EventWriter<AppExit>,
+	mut exit: MessageWriter<AppExit>,
 	lights: Query<&Flicker>,
 	dbg: Query<
 		(
@@ -23,7 +23,7 @@ pub(super) fn test(
 			Option<&Name>,
 			Option<&bevy::pbr::MeshMaterial3d<StandardMaterial>>,
 			Option<&super::Puff>,
-			Option<&bevy::render::primitives::Aabb>
+			Option<&bevy::camera::primitives::Aabb>
 		),
 		With<Mesh3d>
 	>,
@@ -122,7 +122,7 @@ pub fn climb_test(
 	mut controls: ResMut<crate::Controls>,
 	mut keys: ResMut<ButtonInput<KeyCode>>,
 	mut st: Local<(u32, f32)>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let t = time.elapsed_secs();
 	story.intro_done = true;

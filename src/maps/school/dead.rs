@@ -2,7 +2,7 @@
 //! for the whole team), so you can't have all eight without kneeling in it: when the police
 //! come (`endgame`), that's what they see.
 
-use bevy::{prelude::*, render::view::RenderLayers};
+use bevy::{prelude::*, camera::visibility::RenderLayers};
 
 use super::dress::Loose;
 use crate::{

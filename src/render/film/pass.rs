@@ -2,30 +2,11 @@
 //! camera, right after tonemapping, reading the picture and writing it back
 //! with the lens, the film, the eye and the tape on it.
 
-use bevy::{
-	asset::weak_handle,
-	core_pipeline::{
-		core_3d::graph::{Core3d, Node3d},
-		fullscreen_vertex_shader::fullscreen_shader_vertex_state
-	},
-	ecs::query::QueryItem,
-	prelude::*,
-	render::{
-		extract_component::{ComponentUniforms, DynamicUniformIndex, ExtractComponentPlugin, UniformComponentPlugin},
-		render_graph::{NodeRunError, RenderGraphApp, RenderGraphContext, RenderLabel, ViewNode, ViewNodeRunner},
-		render_resource::{
-			binding_types::{sampler, texture_2d, uniform_buffer},
-			*
-		},
-		renderer::{RenderContext, RenderDevice},
-		view::ViewTarget,
-		RenderApp
-	}
-};
+use bevy::{asset::uuid_handle, core_pipeline::core_3d::graph::Core3d, core_pipeline::core_3d::graph::Node3d, core_pipeline::FullscreenShader, ecs::query::QueryItem, prelude::*, render::extract_component::ComponentUniforms, render::extract_component::DynamicUniformIndex, render::extract_component::ExtractComponentPlugin, render::extract_component::UniformComponentPlugin, render::render_graph::NodeRunError, render::render_graph::RenderGraphExt, render::render_graph::RenderGraphContext, render::render_graph::RenderLabel, render::render_graph::ViewNode, render::render_graph::ViewNodeRunner, render::render_resource::binding_types::sampler, render::render_resource::binding_types::texture_2d, render::render_resource::binding_types::uniform_buffer, render::render_resource::*, render::renderer::RenderContext, render::renderer::RenderDevice, render::view::ViewTarget, render::RenderApp};
 
 use super::params::FilmUniform;
 
-pub const SHADER: Handle<Shader> = weak_handle!("7c1f0e52-3a4b-4d86-9e21-5b8a6d3c9f10");
+pub const SHADER: Handle<Shader> = uuid_handle!("7c1f0e52-3a4b-4d86-9e21-5b8a6d3c9f10");
 
 pub struct FilmPassPlugin;
 
@@ -96,6 +77,7 @@ impl ViewNode for FilmNode {
 			label:                    Some("film_pass"),
 			color_attachments:        &[Some(RenderPassColorAttachment {
 				view:           post.destination,
+				depth_slice:    None,
 				resolve_target: None,
 				ops:            Operations::default()
 			})],
@@ -119,6 +101,7 @@ struct FilmPipeline {
 
 impl FromWorld for FilmPipeline {
 	fn from_world(world: &mut World) -> Self {
+		let vertex = world.resource::<FullscreenShader>().to_vertex_state();
 		let device = world.resource::<RenderDevice>();
 		let layout = device.create_bind_group_layout(
 			"film_bind_group_layout",
@@ -144,11 +127,11 @@ impl FromWorld for FilmPipeline {
 			.queue_render_pipeline(RenderPipelineDescriptor {
 				label:                            Some("film_pipeline".into()),
 				layout:                           vec![layout.clone()],
-				vertex:                           fullscreen_shader_vertex_state(),
+				vertex,
 				fragment:                         Some(FragmentState {
 					shader:      SHADER,
 					shader_defs: vec![],
-					entry_point: "fragment".into(),
+					entry_point: Some("fragment".into()),
 					// The world camera is HDR.
 					targets:     vec![Some(ColorTargetState {
 						format:     ViewTarget::TEXTURE_FORMAT_HDR,

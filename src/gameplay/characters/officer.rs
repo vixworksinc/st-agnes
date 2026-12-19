@@ -6,7 +6,7 @@
 
 use std::f32::consts::PI;
 
-use bevy::{prelude::*, render::view::NoFrustumCulling, transform::TransformSystem};
+use bevy::{prelude::*, camera::visibility::NoFrustumCulling, transform::TransformSystems};
 
 pub struct OfficerPlugin;
 
@@ -18,7 +18,7 @@ impl Plugin for OfficerPlugin {
 		app.add_systems(Update, ready).add_systems(
 			PostUpdate,
 			pose.after(bevy::animation::animate_targets)
-				.before(TransformSystem::TransformPropagate)
+				.before(TransformSystems::Propagate)
 		);
 	}
 }
@@ -224,7 +224,7 @@ fn ready(
 			Mesh3d(meshes.add(Rectangle::new(150.0, 150.0))),
 			MeshMaterial3d(halo),
 			Transform::from_xyz(0.0, 0.0, -17.0).with_rotation(Quat::from_rotation_y(PI)),
-			bevy::pbr::NotShadowCaster,
+			bevy::light::NotShadowCaster,
 			ChildOf(torch)
 		));
 		commands.spawn((
@@ -286,7 +286,7 @@ fn ready(
 				Mesh3d(meshes.add(Rectangle::new(w, h))),
 				MeshMaterial3d(fire.clone()),
 				Transform::from_xyz(0.0, 0.0, z).with_rotation(Quat::from_rotation_y(PI) * Quat::from_rotation_z(turn)),
-				bevy::pbr::NotShadowCaster,
+				bevy::light::NotShadowCaster,
 				ChildOf(blaze)
 			));
 		}
@@ -385,7 +385,7 @@ fn pose(
 			}
 			all
 		};
-		let target = whole.compute_matrix().inverse().transform_point3(cop.target);
+		let target = whole.to_matrix().inverse().transform_point3(cop.target);
 		if let Ok(mut v) = vis.get_mut(arms.torch) {
 			v.set_if_neq(if cop.aim > 0.25 { Visibility::Inherited } else { Visibility::Hidden });
 		}

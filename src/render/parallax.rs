@@ -18,7 +18,7 @@
 //! overrides it on the command line (used by `--shots`).
 
 use bevy::{
-	asset::{weak_handle, AssetEvent},
+	asset::{uuid_handle, AssetEvent},
 	pbr::ParallaxMappingMethod,
 	prelude::*,
 	render::render_resource::TextureFormat
@@ -26,7 +26,7 @@ use bevy::{
 
 use super::{antitile::WallMaterial, facade::FacadeMaterial};
 
-const SHADER: Handle<Shader> = weak_handle!("a4d29f1e-5b36-4c80-91d7-3e8f6c2b7a05");
+const SHADER: Handle<Shader> = uuid_handle!("a4d29f1e-5b36-4c80-91d7-3e8f6c2b7a05");
 
 /// How much parallax to draw.
 #[derive(Resource, Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -239,7 +239,7 @@ impl Plugin for ParallaxPlugin {
 		app: &mut App
 	) {
 		let mut shaders = app.world_mut().resource_mut::<Assets<Shader>>();
-		shaders.insert(
+		let _ = shaders.insert(
 			&SHADER,
 			Shader::from_wgsl(include_str!("parallax.wgsl"), "parallax.wgsl")
 		);
@@ -285,7 +285,7 @@ struct StandardBases(std::collections::HashMap<AssetId<StandardMaterial>, f32>);
 #[allow(clippy::type_complexity)]
 fn apply(
 	q: Res<ParallaxQuality>,
-	mut std_events: EventReader<AssetEvent<StandardMaterial>>,
+	mut std_events: MessageReader<AssetEvent<StandardMaterial>>,
 	mut std_mats: ResMut<Assets<StandardMaterial>>,
 	mut bases: ResMut<StandardBases>,
 	mut walls: ResMut<Assets<WallMaterial>>,

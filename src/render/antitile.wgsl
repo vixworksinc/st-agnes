@@ -23,14 +23,14 @@
 #endif
 
 // x: seed, y: blob scale (1/m), z: storey height (m), w: grime strength
-@group(2) @binding(100) var<uniform> anti: vec4<f32>;
-@group(2) @binding(101) var brick_tex: texture_2d<f32>;
-@group(2) @binding(102) var brick_smp: sampler;
-@group(2) @binding(103) var brick_nrm: texture_2d<f32>;
+@group(#{MATERIAL_BIND_GROUP}) @binding(100) var<uniform> anti: vec4<f32>;
+@group(#{MATERIAL_BIND_GROUP}) @binding(101) var brick_tex: texture_2d<f32>;
+@group(#{MATERIAL_BIND_GROUP}) @binding(102) var brick_smp: sampler;
+@group(#{MATERIAL_BIND_GROUP}) @binding(103) var brick_nrm: texture_2d<f32>;
 // parallax: x depth scale, y layers (0 = off), z relief steps, w fade distance (m)
-@group(2) @binding(104) var<uniform> par: vec4<f32>;
-@group(2) @binding(105) var depth_tex: texture_2d<f32>;
-@group(2) @binding(106) var depth_smp: sampler;
+@group(#{MATERIAL_BIND_GROUP}) @binding(104) var<uniform> par: vec4<f32>;
+@group(#{MATERIAL_BIND_GROUP}) @binding(105) var depth_tex: texture_2d<f32>;
+@group(#{MATERIAL_BIND_GROUP}) @binding(106) var depth_smp: sampler;
 
 // This fragment's UV with parallax applied (for a UV already shifted by the anti-tiling).
 fn pom(in: VertexOutput, uv: vec2<f32>) -> vec2<f32> {

@@ -49,7 +49,7 @@ pub fn flat_dump(app: &mut App) -> String {
 		Entity,
 		&Mesh3d,
 		Option<&MeshMaterial3d<StandardMaterial>>,
-		Option<&bevy::pbr::NotShadowCaster>
+		Option<&bevy::light::NotShadowCaster>
 	)>();
 	let rows: Vec<_> = q
 		.iter(world)
@@ -113,7 +113,7 @@ fn color(c: Color) -> String {
 }
 
 fn mesh_sig(m: &Mesh) -> String {
-	use bevy::render::mesh::VertexAttributeValues;
+	use bevy::mesh::VertexAttributeValues;
 	let Some(VertexAttributeValues::Float32x3(pos)) = m.attribute(Mesh::ATTRIBUTE_POSITION) else {
 		return "mesh(no positions)".into();
 	};

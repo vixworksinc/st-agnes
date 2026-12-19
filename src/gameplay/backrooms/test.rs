@@ -159,7 +159,7 @@ pub(super) fn run(
 	mut meshes: ResMut<Assets<Mesh>>,
 	mut mats: ResMut<Assets<StandardMaterial>>,
 	mut st: Local<State>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let _ = std::fs::create_dir_all("shots/backrooms");
 	controls.locked = true;

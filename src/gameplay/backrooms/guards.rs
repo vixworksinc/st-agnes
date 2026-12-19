@@ -588,7 +588,7 @@ fn wrap(a: f32) -> f32 {
 // ---- Bevy glue -----------------------------------------------------------------
 
 /// Siren Head screamed here: the wardens within earshot come to look.
-#[derive(Event, Clone, Copy)]
+#[derive(Message, Clone, Copy)]
 pub struct Scream(pub Vec3);
 
 /// How far a scream carries (m).
@@ -620,8 +620,8 @@ pub(super) fn run(
 	world: Res<Backrooms>,
 	player: Res<Player>,
 	mut story: ResMut<Story>,
-	mut noise: EventReader<Noise>,
-	mut screams: EventReader<Scream>,
+	mut noise: MessageReader<Noise>,
+	mut screams: MessageReader<Scream>,
 	mut frame: Local<u32>,
 	mut guards: Query<(&mut Stalker, &mut Transform)>
 ) {

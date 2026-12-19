@@ -150,10 +150,8 @@ fn main() {
 		.add_plugins(mods::ModsPlugin)
 		.add_plugins(credits::CreditsPlugin)
 		.add_plugins(tv::TvPlugin)
-		.add_plugins((
-			FrameTimeDiagnosticsPlugin::default(),
-			bevy::core_pipeline::experimental::taa::TemporalAntiAliasPlugin
-		))
+		// (TAA comes with the default plugins since 0.17.)
+		.add_plugins(FrameTimeDiagnosticsPlugin::default())
 		.add_systems(Update, fps_probe.run_if(|| std::env::args().any(|a| a == "--fps")))
 		.add_systems(Update, fps_strip.run_if(|| std::env::args().any(|a| a == "--fps")))
 		.add_systems(Update, window_icon)
@@ -234,7 +232,7 @@ fn main() {
 
 /// Click to lock the mouse, Esc (or alt-tab) to release it. [ and ] change sensitivity.
 pub fn cursor_lock(
-	mut windows: Query<&mut Window, With<PrimaryWindow>>,
+	mut windows: Query<(&Window, &mut bevy::window::CursorOptions), With<PrimaryWindow>>,
 	mouse: Res<ButtonInput<MouseButton>>,
 	keys: Res<ButtonInput<KeyCode>>,
 	mut controls: ResMut<Controls>,
@@ -245,7 +243,7 @@ pub fn cursor_lock(
 	customizer: Res<customize::Customizer>,
 	journal: Res<readables::Journal>
 ) {
-	let Ok(mut window) = windows.single_mut() else { return };
+	let Ok((window, mut cursor)) = windows.single_mut() else { return };
 	if std::env::args().any(|a| {
 		a == "--shots"
 			|| a == "--burst-test"
@@ -285,12 +283,12 @@ pub fn cursor_lock(
 		None
 	};
 	if let Some(lock) = lock {
-		window.cursor_options.grab_mode = if lock {
+		cursor.grab_mode = if lock {
 			CursorGrabMode::Locked
 		} else {
 			CursorGrabMode::None
 		};
-		window.cursor_options.visible = !lock;
+		cursor.visible = !lock;
 		controls.locked = lock;
 	}
 }
@@ -303,7 +301,7 @@ fn fps_probe(
 	mut player: ResMut<player::Player>,
 	mut story: ResMut<story::Story>,
 	mut acc: Local<(f32, u32, f32, u32, f32, u32)>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let t = time.elapsed_secs();
 	story.intro_done = true;
@@ -356,10 +354,11 @@ fn fps_probe(
 /// The game's icon on the window and the taskbar (the exe's own icon is put in
 /// by build.rs).
 fn window_icon(
-	windows: NonSend<bevy::winit::WinitWindows>,
+	// The windows live on the main thread (since 0.17, in a thread-local).
+	_main: bevy::ecs::system::NonSendMarker,
 	mut done: Local<bool>
 ) {
-	if *done || windows.windows.is_empty() {
+	if *done || bevy::winit::WINIT_WINDOWS.with_borrow(|w| w.windows.is_empty()) {
 		return;
 	}
 	*done = true;
@@ -372,9 +371,11 @@ fn window_icon(
 	let Ok(icon) = winit::window::Icon::from_rgba(data[..(w * h * 4) as usize].to_vec(), w, h) else {
 		return;
 	};
-	for win in windows.windows.values() {
-		win.set_window_icon(Some(icon.clone()));
-	}
+	bevy::winit::WINIT_WINDOWS.with_borrow(|windows| {
+		for win in windows.windows.values() {
+			win.set_window_icon(Some(icon.clone()));
+		}
+	});
 }
 
 /// `--fps` with FPS_OFF="a,b": switch effects off to see what each one costs.
@@ -389,12 +390,12 @@ fn fps_strip(
 	time: Res<Time>,
 	mh: Query<(&Mesh3d, &GlobalTransform)>,
 	mut knobs: (
-		Query<(Entity, &bevy::render::primitives::Aabb, &GlobalTransform), With<Mesh3d>>,
-		Query<&mut bevy::pbr::CascadeShadowConfig>,
-		ResMut<bevy::pbr::DirectionalLightShadowMap>,
-		Query<&mut bevy::pbr::VolumetricFog>
+		Query<(Entity, &bevy::camera::primitives::Aabb, &GlobalTransform), With<Mesh3d>>,
+		Query<&mut bevy::light::CascadeShadowConfig>,
+		ResMut<bevy::light::DirectionalLightShadowMap>,
+		Query<&mut bevy::light::VolumetricFog>
 	),
-	casters: Query<(), (With<Mesh3d>, With<bevy::pbr::NotShadowCaster>)>
+	casters: Query<(), (With<Mesh3d>, With<bevy::light::NotShadowCaster>)>
 ) {
 	if *done || time.elapsed_secs() < 2.0 {
 		return;
@@ -405,30 +406,30 @@ fn fps_strip(
 	for e in &cam {
 		let mut c = commands.entity(e);
 		if has("vfog") {
-			c.remove::<bevy::pbr::VolumetricFog>();
+			c.remove::<bevy::light::VolumetricFog>();
 		}
 		if has("ssr") {
 			c.remove::<bevy::pbr::ScreenSpaceReflections>();
 		}
 		if has("dof") {
-			c.remove::<bevy::core_pipeline::dof::DepthOfField>();
+			c.remove::<bevy::post_process::dof::DepthOfField>();
 		}
 		if has("ssao") {
 			c.remove::<bevy::pbr::ScreenSpaceAmbientOcclusion>();
 		}
 		if has("taa") {
-			c.remove::<bevy::core_pipeline::experimental::taa::TemporalAntiAliasing>();
+			c.remove::<bevy::anti_alias::taa::TemporalAntiAliasing>();
 		}
 		if has("film") {
 			c.remove::<film::FilmUniform>();
 		}
 		if has("bloom") {
-			c.remove::<bevy::core_pipeline::bloom::Bloom>();
+			c.remove::<bevy::post_process::bloom::Bloom>();
 		}
 	}
 	if has("c3") || has("c2") {
 		for mut c in &mut knobs.1 {
-			*c = bevy::pbr::CascadeShadowConfigBuilder {
+			*c = bevy::light::CascadeShadowConfigBuilder {
 				num_cascades:            if has("c2") { 2 } else { 3 },
 				minimum_distance:        0.1,
 				first_cascade_far_bound: 8.0,
@@ -458,7 +459,7 @@ fn fps_strip(
 		let mut k = 0;
 		for (e, a, t) in &knobs.0 {
 			if (Vec3::from(a.half_extents) * t.scale()).max_element() < 0.35 {
-				commands.entity(e).insert(bevy::pbr::NotShadowCaster);
+				commands.entity(e).insert(bevy::light::NotShadowCaster);
 				k += 1;
 			}
 		}

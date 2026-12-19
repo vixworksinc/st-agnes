@@ -36,7 +36,7 @@ pub(super) fn run(
 	mut controls: ResMut<Controls>,
 	mut party: ResMut<Party>,
 	mut dancers: Query<&mut Dancer>,
-	mut exit: EventWriter<AppExit>,
+	mut exit: MessageWriter<AppExit>,
 	mut done: Local<u32>,
 	mut home: Local<Option<Vec3>>
 ) {

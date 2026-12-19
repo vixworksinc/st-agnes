@@ -104,8 +104,8 @@ pub fn run(
 	player: Res<Player>,
 	mut story: ResMut<Story>,
 	mut subs: ResMut<Subtitles>,
-	mut noise: EventReader<Noise>,
-	mut screams: EventWriter<Scream>,
+	mut noise: MessageReader<Noise>,
+	mut screams: MessageWriter<Scream>,
 	sounds: Option<Res<super::audio::Sounds>>,
 	mut sirens: Query<(Entity, &mut Siren, &mut Transform)>
 ) {

@@ -197,7 +197,7 @@ pub fn ensure_ui(
 				..default()
 			},
 			BackgroundColor(Color::srgba(0.05, 0.055, 0.07, 0.97)),
-			BorderColor(ACCENT),
+			BorderColor::all(ACCENT),
 			BorderRadius::all(Val::Px(4.0)),
 			GlobalZIndex(500),
 			Visibility::Hidden

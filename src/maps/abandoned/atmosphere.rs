@@ -1,11 +1,6 @@
 //! Sky, exposure and atmosphere: the night over the clearing.
 
-use bevy::{
-	core_pipeline::bloom::Bloom,
-	pbr::{DistanceFog, FogFalloff, VolumetricFog},
-	prelude::*,
-	render::camera::Exposure
-};
+use bevy::{post_process::bloom::Bloom, pbr::DistanceFog, pbr::FogFalloff, light::VolumetricFog, prelude::*, camera::Exposure};
 
 use crate::{player::WorldCamera, render::darkness};
 
@@ -30,7 +25,7 @@ pub(super) fn setup_sky(
 			Bloom {
 				intensity: 0.06,
 				// Only real highlights bloom: a wall the torch lights up mustn't fog the cone.
-				prefilter: bevy::core_pipeline::bloom::BloomPrefilter {
+				prefilter: bevy::post_process::bloom::BloomPrefilter {
 					threshold:          2.0,
 					threshold_softness: 0.5
 				},

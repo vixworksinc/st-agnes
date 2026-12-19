@@ -1,10 +1,7 @@
 //! The look of every level: textures, panels, and the haze that replaces the night
 //! while you are in there. One `Mood` per style says how it is lit.
 
-use bevy::{
-	pbr::{DirectionalLight, DistanceFog, FogFalloff},
-	prelude::*
-};
+use bevy::{light::DirectionalLight, pbr::DistanceFog, pbr::FogFalloff, prelude::*};
 
 use super::{gen::Style, levels, Backrooms};
 use crate::{

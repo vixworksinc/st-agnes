@@ -42,9 +42,9 @@ pub(super) fn run(
 	mut story: ResMut<Story>,
 	mut controls: ResMut<Controls>,
 	mut guards: Query<&mut Guard>,
-	mut events: EventWriter<StoryAction>,
+	mut events: MessageWriter<StoryAction>,
 	mut bot: Local<Bot>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let _ = std::fs::create_dir_all("shots/lift");
 	story.intro_done = true;

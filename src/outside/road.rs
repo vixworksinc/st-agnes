@@ -5,12 +5,7 @@
 
 use std::sync::OnceLock;
 
-use bevy::{
-	asset::RenderAssetUsages,
-	pbr::{NotShadowCaster, ParallaxMappingMethod},
-	prelude::*,
-	render::mesh::{Indices, PrimitiveTopology}
-};
+use bevy::{asset::RenderAssetUsages, light::NotShadowCaster, pbr::ParallaxMappingMethod, prelude::*, mesh::Indices, mesh::PrimitiveTopology};
 
 use crate::{
 	textures::{self as tex, Rng, ROAD_HALF, ROAD_TILE},

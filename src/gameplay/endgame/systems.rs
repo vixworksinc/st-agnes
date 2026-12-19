@@ -28,7 +28,7 @@ pub(super) fn drive(
 	story: Res<Story>,
 	mut eg: ResMut<Endgame>,
 	mut subs: ResMut<Subtitles>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	slender: Res<crate::slender::Slender>
 ) {
 	let dt = time.delta_secs().min(0.1);
@@ -67,7 +67,7 @@ pub(super) fn drive(
 
 /// The back door stays chained; and a teammate's police are ours too.
 pub(super) fn door(
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	mut eg: ResMut<Endgame>,
 	story: Res<Story>,
 	mut subs: ResMut<Subtitles>

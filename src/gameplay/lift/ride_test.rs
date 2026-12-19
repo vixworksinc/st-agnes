@@ -52,9 +52,9 @@ pub(super) fn run(
 	mut story: ResMut<Story>,
 	mut controls: ResMut<Controls>,
 	mut guards: Query<&mut Guard>,
-	mut events: EventWriter<StoryAction>,
+	mut events: MessageWriter<StoryAction>,
 	mut b: Local<Bot>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let name = who().unwrap_or_else(|| "host".into());
 	let host = name == "host";

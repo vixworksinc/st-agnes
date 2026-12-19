@@ -6,16 +6,11 @@
 //! with a placeholder material and registers it in `FacadeSwap`; `swap` then
 //! moves every mesh using it onto the extended material.
 
-use bevy::{
-	asset::weak_handle,
-	pbr::{ExtendedMaterial, MaterialExtension},
-	prelude::*,
-	render::render_resource::{AsBindGroup, ShaderRef}
-};
+use bevy::{asset::uuid_handle, pbr::ExtendedMaterial, pbr::MaterialExtension, prelude::*, render::render_resource::AsBindGroup, shader::ShaderRef};
 
 use super::parallax::{self, ParallaxQuality};
 
-const FACADE_SHADER: Handle<Shader> = weak_handle!("3b7e1d52-8c44-4f0a-9e61-2a9d5c7f0b13");
+const FACADE_SHADER: Handle<Shader> = uuid_handle!("3b7e1d52-8c44-4f0a-9e61-2a9d5c7f0b13");
 
 /// How bright the sky makes a wall in shade, in nits.
 const SKY_FILL: f32 = 18.0;
@@ -64,7 +59,7 @@ impl Plugin for FacadePlugin {
 		app: &mut App
 	) {
 		let mut shaders = app.world_mut().resource_mut::<Assets<Shader>>();
-		shaders.insert(
+		let _ = shaders.insert(
 			&FACADE_SHADER,
 			Shader::from_wgsl(include_str!("facade.wgsl"), "facade.wgsl")
 		);

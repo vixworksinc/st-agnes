@@ -6,7 +6,7 @@ use super::*;
 pub(super) fn footsteps(
 	time: Res<Time>,
 	player: Res<Player>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	mut inv: ResMut<Inventory>,
 	mut last: Local<(f32, f32)>,
 	story: Res<Story>

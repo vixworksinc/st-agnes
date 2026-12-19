@@ -128,7 +128,7 @@ pub fn spawn(
 				..default()
 			})),
 			Transform::from_xyz(0.0, TALL * 0.5, 0.0),
-			bevy::pbr::NotShadowCaster
+			bevy::light::NotShadowCaster
 		))
 		.id();
 	commands.entity(root).add_child(card);

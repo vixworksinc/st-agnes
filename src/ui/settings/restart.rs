@@ -55,7 +55,7 @@ pub(super) fn reload_test(
 	all: Query<()>,
 	loading: Query<(), With<crate::loading::Loading>>,
 	(menu_music, tracks): (Res<crate::audio::MenuLevel>, Query<&AudioSink, With<crate::audio::MenuMusic>>),
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	use crate::world::MapChoice::{Abandoned, Mall, School};
 	let dt = time.delta_secs();
@@ -111,7 +111,7 @@ pub(super) fn leave_test(
 	mut controls: ResMut<Controls>,
 	title: Res<crate::title::Title>,
 	guards: Query<(), With<crate::guard::Guard>>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let due = [7.0, 8.0, 14.0, 15.0, 21.0, 23.0];
 	// (A test starts in the game; keep it there until it leaves, and once it's back.)

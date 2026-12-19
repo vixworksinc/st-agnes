@@ -251,7 +251,7 @@ impl Plugin for BackroomsPlugin {
 			.init_resource::<fx::Fx>()
 			.init_resource::<Seed>()
 			.init_resource::<Backrooms>()
-			.add_event::<guards::Scream>()
+			.add_message::<guards::Scream>()
 			.add_systems(Startup, (audio::setup, fx::setup_veil).run_if(under))
 			.add_systems(
 				Update,
@@ -298,7 +298,7 @@ impl Plugin for BackroomsPlugin {
 			)
 			.add_systems(
 				PostUpdate,
-				spawn::camera_sink.before(bevy::transform::TransformSystem::TransformPropagate)
+				spawn::camera_sink.before(bevy::transform::TransformSystems::Propagate)
 			);
 		if gentleman::testing() {
 			app.add_systems(Update, gentleman::test.before(gentleman::run));

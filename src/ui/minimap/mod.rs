@@ -34,6 +34,7 @@ impl Plugin for MinimapPlugin {
 
 mod raster;
 use raster::*;
+use raster::px;
 
 #[derive(Component)]
 struct MapRoot;
@@ -86,7 +87,7 @@ fn setup(
 				border: UiRect::all(Val::Px(1.0)),
 				..default()
 			},
-			BorderColor(Color::srgba(0.94, 0.94, 0.9, 0.35)),
+			BorderColor::all(Color::srgba(0.94, 0.94, 0.9, 0.35)),
 			ImageNode {
 				image: handle,
 				rect: Some(Rect::new(0.0, 0.0, W as f32, shown() as f32)),

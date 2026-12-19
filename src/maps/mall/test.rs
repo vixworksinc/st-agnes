@@ -58,13 +58,13 @@ pub(super) fn run(
 	mut controls: ResMut<crate::Controls>,
 	mut keys: ResMut<ButtonInput<KeyCode>>,
 	mut slender: ResMut<Slender>,
-	mut take: EventWriter<crate::slender::Take>,
+	mut take: MessageWriter<crate::slender::Take>,
 	mut eg: ResMut<crate::endgame::Endgame>,
 	mut torch: ResMut<crate::viewmodel::FlashlightState>,
 	pages: Query<&Page>,
 	mut guards: Query<&mut crate::guard::Guard>,
 	mut s: Local<(usize, f32, u32)>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	controls.locked = true;
 	keys.reset_all();

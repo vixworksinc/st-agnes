@@ -297,12 +297,12 @@ fn test(
 	mut controls: ResMut<crate::Controls>,
 	(spots, mut hides, mut keys, mut slender, mut pres, world, mut take, mut eg, bodies, mut torch, cops): (
 		Option<Res<hide::Spots>>,
-		EventWriter<crate::story::StoryAction>,
+		MessageWriter<crate::story::StoryAction>,
 		ResMut<ButtonInput<KeyCode>>,
 		ResMut<crate::slender::Slender>,
 		ResMut<crate::backrooms::spawn::Presence>,
 		Res<crate::backrooms::Backrooms>,
-		EventWriter<crate::slender::Take>,
+		MessageWriter<crate::slender::Take>,
 		ResMut<crate::endgame::Endgame>,
 		Query<&Transform, With<dead::Dead>>,
 		ResMut<crate::viewmodel::FlashlightState>,
@@ -312,11 +312,11 @@ fn test(
 		Query<&crate::slender::spawn::Page>,
 		(Query<&mut crate::backrooms::gentleman::Gentleman, With<crate::backrooms::gentleman::Above>>, Query<&mut senses::Senses>),
 		Query<(&Transform, &dress::Pinned)>,
-		Query<(&GlobalTransform, &bevy::render::primitives::Aabb, Entity), With<Mesh3d>>
+		Query<(&GlobalTransform, &bevy::camera::primitives::Aabb, Entity), With<Mesh3d>>
 	),
 	mut s: Local<(usize, f32)>,
 	mut was: Local<Vec3>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	controls.locked = true;
 	// (Whatever's typed at the window meanwhile is none of its business.)

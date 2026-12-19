@@ -2,11 +2,7 @@
 
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
-use bevy::{
-	asset::RenderAssetUsages,
-	prelude::*,
-	render::mesh::{Indices, PrimitiveTopology}
-};
+use bevy::{asset::RenderAssetUsages, prelude::*, mesh::Indices, mesh::PrimitiveTopology};
 
 /// A body surface from a profile of (height, half-width, half-depth, forward offset)
 /// rings, bottom to top, closed at both ends. Facing -Z.

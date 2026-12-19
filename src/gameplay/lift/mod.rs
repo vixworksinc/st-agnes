@@ -17,11 +17,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use bevy::{
-	audio::{AudioSinkPlayback, Volume},
-	prelude::*,
-	transform::TransformSystem
-};
+use bevy::{audio::AudioSinkPlayback, audio::Volume, prelude::*, transform::TransformSystems};
 
 use crate::{
 	interact::Interactable,
@@ -218,7 +214,7 @@ impl Plugin for LiftPlugin {
 			.add_systems(
 				PostUpdate,
 				shake
-					.before(TransformSystem::TransformPropagate)
+					.before(TransformSystems::Propagate)
 					.run_if(resource_equals(MapChoice::Abandoned))
 			);
 		if testing() {
@@ -329,7 +325,7 @@ fn drive(
 	mut commands: Commands,
 	time: Res<Time>,
 	mut state: ResMut<LiftState>,
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	mut player: ResMut<Player>,
 	story: Res<Story>,
 	power: Res<PowerState>,

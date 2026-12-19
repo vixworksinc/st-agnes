@@ -131,11 +131,11 @@ fn boards(p: &mut Build) {
 	}
 	let tex = kit::picture(p.images, w, hgt, data);
 	let n = pos.len();
-	let mut mesh = Mesh::new(bevy::render::mesh::PrimitiveTopology::TriangleList, bevy::asset::RenderAssetUsages::default());
+	let mut mesh = Mesh::new(bevy::mesh::PrimitiveTopology::TriangleList, bevy::asset::RenderAssetUsages::default());
 	mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, pos);
 	mesh.insert_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[0.0f32, 1.0, 0.0]; n]);
 	mesh.insert_attribute(Mesh::ATTRIBUTE_UV_0, uv);
-	mesh.insert_indices(bevy::render::mesh::Indices::U32((0..n as u32 / 4).flat_map(|k| [0, 1, 2, 0, 2, 3].map(|i| k * 4 + i)).collect()));
+	mesh.insert_indices(bevy::mesh::Indices::U32((0..n as u32 / 4).flat_map(|k| [0, 1, 2, 0, 2, 3].map(|i| k * 4 + i)).collect()));
 	let m = p.mats.add(StandardMaterial {
 		base_color: Color::linear_rgba(0.1, 0.13, 0.2, 1.0),
 		base_color_texture: Some(tex),
@@ -146,7 +146,7 @@ fn boards(p: &mut Build) {
 		fog_enabled: false,
 		..default()
 	});
-	p.commands.spawn((Mesh3d(p.meshes.add(mesh)), MeshMaterial3d(m), bevy::pbr::NotShadowCaster, bevy::pbr::NotShadowReceiver, Transform::default()));
+	p.commands.spawn((Mesh3d(p.meshes.add(mesh)), MeshMaterial3d(m), bevy::light::NotShadowCaster, bevy::light::NotShadowReceiver, Transform::default()));
 	// And down through the dome over the atrium.
 	let v = void(FLOORS);
 	// (One soft light, no shadows, not in the fog: a dozen shadowed, volumetric beams cost
@@ -1079,7 +1079,7 @@ fn car_park(p: &mut Build) {
 		let mut g = kit::Geo::default();
 		g.bx(head - Vec3::new(0.13, 0.06, 0.3), head + Vec3::new(0.13, -0.04, 0.3), ONE);
 		let mesh = p.meshes.add(g.mesh(1.0));
-		p.commands.spawn((Mesh3d(mesh), MeshMaterial3d(lens.clone()), bevy::pbr::NotShadowCaster, Transform::default()));
+		p.commands.spawn((Mesh3d(mesh), MeshMaterial3d(lens.clone()), bevy::light::NotShadowCaster, Transform::default()));
 		if let Some(bad) = works {
 			p.lamp(head - Vec3::Y * 0.1, Vec3::NEG_Y, Color::srgb(1.0, 0.84, 0.62), 800_000.0, 19.0, Some((lens, glow)), bad);
 		}

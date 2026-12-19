@@ -128,7 +128,7 @@ pub(super) fn place(
 	for (mesh, mat) in &p.0 {
 		let mut e = b.commands.spawn((Mesh3d(mesh.clone()), MeshMaterial3d(mat.clone()), t));
 		if !shadow {
-			e.insert(bevy::pbr::NotShadowCaster);
+			e.insert(bevy::light::NotShadowCaster);
 		}
 	}
 }

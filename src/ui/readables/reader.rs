@@ -109,7 +109,7 @@ pub fn spawn_root(mut commands: Commands) {
 /// E on an item (or a journal click) opens it.
 #[allow(clippy::too_many_arguments)]
 pub fn begin(
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	mut reader: ResMut<Reader>,
 	mut journal: ResMut<Journal>,
 	lib: Res<Library>,
@@ -328,7 +328,7 @@ fn page(
 			..default()
 		},
 		ImageNode::new(paper_tex),
-		BorderColor(Color::srgba(0.0, 0.0, 0.0, 0.6))
+		BorderColor::all(Color::srgba(0.0, 0.0, 0.0, 0.6))
 	))
 	.with_children(|p| {
 		// The title heads the first page.
@@ -358,9 +358,9 @@ fn page(
 				},
 				TextColor(ink),
 				TextLayout::new_with_justify(if r.kind.printed() {
-					JustifyText::Center
+					Justify::Center
 				} else {
-					JustifyText::Left
+					Justify::Left
 				})
 			));
 			match face {
@@ -386,7 +386,7 @@ fn page(
 					justify_content: JustifyContent::Center,
 					..default()
 				},
-				BorderColor(if framed {
+				BorderColor::all(if framed {
 					Color::srgb(0.9, 0.9, 0.86)
 				} else {
 					Color::srgba(0.0, 0.0, 0.0, 0.7)
@@ -428,7 +428,7 @@ fn page(
 				},
 				face,
 				TextColor(ink),
-				TextLayout::new_with_justify(if poster { JustifyText::Center } else { JustifyText::Left }),
+				TextLayout::new_with_justify(if poster { Justify::Center } else { Justify::Left }),
 				Node {
 					width: Val::Percent(100.0),
 					..default()

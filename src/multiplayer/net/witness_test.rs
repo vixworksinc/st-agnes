@@ -12,9 +12,9 @@ pub(super) fn witness_test(
 	mut controls: ResMut<crate::Controls>,
 	mut guards: Query<&mut Guard>,
 	mut st: Local<(f32, usize)>,
-	mut voice: EventWriter<VoiceIn>,
+	mut voice: MessageWriter<VoiceIn>,
 	drops: Query<&Mesh3d, With<crate::blood::Drop>>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	story.intro_done = true;
 	story.intro_t = 10.0;

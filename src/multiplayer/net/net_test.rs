@@ -13,15 +13,15 @@ pub(super) fn net_test(
 	mut controls: ResMut<crate::Controls>,
 	mut commands: Commands,
 	mut done: Local<(bool, bool)>,
-	mut exit: EventWriter<AppExit>,
+	mut exit: MessageWriter<AppExit>,
 	mut guards: Query<&mut Guard>,
 	mut sent: Local<bool>,
 	(mut steps, mut heard, mut since, mut noise_ev, mut cursor, burst, ids): (
 		Local<u32>,
 		Local<u32>,
 		Local<Option<f32>>,
-		ResMut<Events<Noise>>,
-		Local<bevy::ecs::event::EventCursor<Noise>>,
+		ResMut<Messages<Noise>>,
+		Local<bevy::ecs::message::MessageCursor<Noise>>,
 		Option<Res<crate::hazards::Burst>>,
 		Query<&crate::pushable::PushId>
 	)
@@ -156,7 +156,7 @@ fn host_steps(
 	story: &mut Story,
 	guards: &mut Query<&mut Guard>,
 	player: &Player,
-	noise_ev: &mut Events<Noise>,
+	noise_ev: &mut Messages<Noise>,
 	commands: &mut Commands,
 	ids: &Query<&crate::pushable::PushId>
 ) {
@@ -174,7 +174,7 @@ fn host_steps(
 			-crate::maps::extension::CORR + crate::maps::extension::PART + 0.12
 		);
 		share(EV_BURST, at, 0.0);
-		noise_ev.send(Noise(player.pos, 48.0));
+		noise_ev.write(Noise(player.pos, 48.0));
 		info!(
 			"net-test: host shares a pipe burst and a bang; guard stun {:.0}",
 			guards.iter().find(|g| g.id == 0).map(|g| g.stun).unwrap_or(-1.0)
@@ -272,7 +272,7 @@ pub(super) fn net3_test(
 	mut story: ResMut<Story>,
 	mut controls: ResMut<crate::Controls>,
 	mut st: Local<(bool, f32)>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let host = std::env::args().any(|a| a == "--net3-host");
 	let t = time.elapsed_secs();
@@ -314,7 +314,7 @@ pub(super) fn school_test(
 	mut slender: ResMut<crate::slender::Slender>,
 	pages: Query<(Entity, &crate::slender::spawn::Page, &GlobalTransform)>,
 	mut st: Local<(bool, Option<f32>, u32)>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let host = std::env::args().any(|a| a == "--net-school-host");
 	let t = time.elapsed_secs();

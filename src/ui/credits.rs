@@ -332,7 +332,7 @@ fn spawn(commands: &mut Commands) {
 			TextColor(c),
 			BaseAlpha(c.alpha()),
 			face,
-			TextLayout::new_with_justify(JustifyText::Center)
+			TextLayout::new_with_justify(Justify::Center)
 		)
 	};
 	commands

@@ -14,18 +14,7 @@ use std::{
 	sync::{mpsc::Receiver, Mutex}
 };
 
-use bevy::{
-	asset::RenderAssetUsages,
-	prelude::*,
-	render::{
-		mesh::{
-			skinning::{SkinnedMesh, SkinnedMeshInverseBindposes},
-			Indices, VertexAttributeValues
-		},
-		primitives::Aabb,
-		render_resource::{Face, PrimitiveTopology}
-	}
-};
+use bevy::{asset::RenderAssetUsages, prelude::*, mesh::skinning::SkinnedMesh, mesh::skinning::SkinnedMeshInverseBindposes, mesh::Indices, mesh::VertexAttributeValues, camera::primitives::Aabb, render::render_resource::Face, render::render_resource::PrimitiveTopology};
 
 use super::{levels, Backrooms, Level};
 use crate::{
@@ -528,7 +517,7 @@ pub fn test(
 	mut goobers: Query<Entity, With<super::goober::Goober>>,
 	mut him: Query<(&mut Gentleman, &mut Transform)>,
 	mut st: Local<(f32, usize, Vec3)>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	use bevy::render::view::screenshot::{save_to_disk, Screenshot};
 	controls.locked = true;

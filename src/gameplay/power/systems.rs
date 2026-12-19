@@ -48,7 +48,7 @@ pub(super) fn world_seed() -> u64 {
 
 /// E on a box: start its minigame. A teammate's box (co-op) just comes on.
 pub(super) fn use_box(
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	mut power: ResMut<PowerState>,
 	story: Res<Story>,
 	player: Res<Player>,
@@ -128,7 +128,7 @@ pub(super) fn drive(
 	player: Res<Player>,
 	guards: Query<&Guard>,
 	boxes: Query<&PowerBox>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	mut subs: ResMut<Subtitles>
 ) {
 	let Some(mut s) = power.session.take() else { return };
@@ -337,12 +337,12 @@ pub(super) fn power_test(
 	mut player: ResMut<Player>,
 	mut story: ResMut<Story>,
 	mut controls: ResMut<Controls>,
-	mut events: EventWriter<StoryAction>,
-	mut noise: EventReader<Noise>,
+	mut events: MessageWriter<StoryAction>,
+	mut noise: MessageReader<Noise>,
 	mut guards: Query<&mut Guard>,
 	panels: Query<&Interactable>,
 	mut bot: Local<Bot>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let dt = time.delta_secs();
 	story.intro_done = true;

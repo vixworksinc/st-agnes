@@ -42,7 +42,7 @@ pub(super) fn think(
 	net: Res<crate::net::Net>,
 	cols: Res<Colliders>,
 	archives: Res<crate::archives::Archives>,
-	mut noise: EventReader<Noise>,
+	mut noise: MessageReader<Noise>,
 	mut visits: Local<Visits>,
 	mut guards: Query<&mut Guard>
 ) {

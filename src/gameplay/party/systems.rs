@@ -2,7 +2,7 @@
 //! that starts the party, the party's flow (fade, stage, dancing, credits, wake up), the
 //! dancers, the lights, the particles and the camera.
 
-use bevy::{pbr::NotShadowCaster, prelude::*};
+use bevy::{light::NotShadowCaster, prelude::*};
 
 use super::{
 	audio::{self, Sounds},
@@ -72,7 +72,7 @@ impl Plugin for PartySystems {
 			PostUpdate,
 			(attach_hats, dancers_move, dancers_joints, dancer_extras, camera_dance)
 				.chain()
-				.before(TransformSystem::TransformPropagate)
+				.before(TransformSystems::Propagate)
 				.run_if(resource_equals(MapChoice::Abandoned))
 		);
 	}
@@ -495,7 +495,7 @@ fn overlay(
 						..default()
 					},
 					TextColor(Color::srgba(1.0, 1.0, 1.0, 0.0)),
-					TextLayout::new_with_justify(JustifyText::Center)
+					TextLayout::new_with_justify(Justify::Center)
 				));
 			});
 		return;

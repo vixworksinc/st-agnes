@@ -1,10 +1,7 @@
 //! Procedural meshes and textures for the outside: grass blades, the mesh
 //! builder the trees use, shed gables, the axe and bare brick.
 
-use bevy::{
-	prelude::*,
-	render::mesh::{Indices, PrimitiveTopology}
-};
+use bevy::{prelude::*, mesh::Indices, mesh::PrimitiveTopology};
 
 use super::logic::from_building;
 use crate::textures::{self as tex, Rng};

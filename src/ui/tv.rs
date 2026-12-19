@@ -16,18 +16,7 @@ use std::sync::{
 	mpsc, Mutex
 };
 
-use bevy::{
-	asset::RenderAssetUsages,
-	audio::Volume,
-	image::{CompressedImageFormats, ImageSampler, ImageType},
-	pbr::NotShadowCaster,
-	prelude::*,
-	render::{
-		render_resource::{Extent3d, TextureDimension, TextureFormat},
-		view::{RenderLayers, VisibilitySystems}
-	},
-	ui::widget::NodeImageMode
-};
+use bevy::{asset::RenderAssetUsages, audio::Volume, image::CompressedImageFormats, image::ImageSampler, image::ImageType, light::NotShadowCaster, prelude::*, render::render_resource::Extent3d, render::render_resource::TextureDimension, render::render_resource::TextureFormat, camera::visibility::RenderLayers, camera::visibility::VisibilitySystems, ui::widget::NodeImageMode};
 
 use crate::{
 	player::{Player, WorldCamera},
@@ -153,7 +142,7 @@ impl Plugin for TvPlugin {
 			.add_systems(
 				PostUpdate,
 				(
-					camera.before(bevy::transform::TransformSystem::TransformPropagate),
+					camera.before(bevy::transform::TransformSystems::Propagate),
 					hide_ui.before(VisibilitySystems::VisibilityPropagate)
 				)
 			);
@@ -997,7 +986,7 @@ fn test(
 	chairs: Query<&TvChair>,
 	mut st: Local<(bool, usize, f32)>,
 	mut commands: Commands,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let t = time.elapsed_secs();
 	story.intro_done = true;

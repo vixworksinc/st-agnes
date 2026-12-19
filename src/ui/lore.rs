@@ -149,7 +149,7 @@ pub fn place_note(
 }
 
 fn read(
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	mut state: ResMut<InteractState>,
 	mut subs: ResMut<Subtitles>,
 	mut read: Local<Vec<usize>>

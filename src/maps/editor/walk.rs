@@ -11,7 +11,7 @@ use crate::player::Player;
 pub fn apply(
 	mut ed: ResMut<Editor>,
 	mut player: ResMut<Player>,
-	mut windows: Query<&mut Window, With<PrimaryWindow>>
+	mut windows: Query<&mut bevy::window::CursorOptions, With<PrimaryWindow>>
 ) {
 	let Some(want) = ed.want_walk.take() else { return };
 	let Ok(mut w) = windows.single_mut() else { return };
@@ -37,8 +37,8 @@ pub fn apply(
 		ed.map_view = false;
 		ed.modal = super::state::Modal::None;
 		ed.placing = None;
-		w.cursor_options.grab_mode = CursorGrabMode::Locked;
-		w.cursor_options.visible = false;
+		w.grab_mode = CursorGrabMode::Locked;
+		w.visible = false;
 		ed.say("Walking around your map. Esc or F4 goes back to editing.");
 	} else if !want {
 		if let Some(s) = ed.walk.take() {
@@ -47,8 +47,8 @@ pub fn apply(
 			ed.pitch = s.pitch;
 			ed.map_view = s.map_view;
 		}
-		w.cursor_options.grab_mode = CursorGrabMode::None;
-		w.cursor_options.visible = true;
+		w.grab_mode = CursorGrabMode::None;
+		w.visible = true;
 		ed.say("Back to editing.");
 	}
 }

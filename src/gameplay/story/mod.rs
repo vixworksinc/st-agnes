@@ -34,8 +34,8 @@ impl Plugin for StoryPlugin {
 		&self,
 		app: &mut App
 	) {
-		app.add_event::<StoryAction>()
-			.add_event::<Noise>()
+		app.add_message::<StoryAction>()
+			.add_message::<Noise>()
 			.init_resource::<Story>()
 			.init_resource::<Windows>()
 			.init_resource::<Detection>()
@@ -107,7 +107,7 @@ impl StoryAction {
 }
 
 /// What an `Interactable` can ask the story to do.
-#[derive(Event, Clone, Debug)]
+#[derive(Message, Clone, Debug)]
 pub enum StoryAction {
 	TryDoor,
 	OpenShed,
@@ -148,7 +148,7 @@ pub enum StoryAction {
 }
 
 /// A loud sound somewhere: the guard comes to look.
-#[derive(Event, Clone, Copy)]
+#[derive(Message, Clone, Copy)]
 pub struct Noise(pub Vec3, pub f32);
 
 /// How long the guard has had eyes on you, in seconds. Three and he calls the police.

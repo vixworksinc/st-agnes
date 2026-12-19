@@ -49,7 +49,7 @@ impl Plugin for SlenderPlugin {
 		app.init_resource::<Slender>()
 			.init_resource::<Truce>()
 			.init_resource::<pages::Reader>()
-			.add_event::<Take>()
+			.add_message::<Take>()
 			.add_systems(Startup, systems::setup.run_if(crate::world::haunted))
 			.add_systems(
 				Update,
@@ -78,7 +78,7 @@ impl Plugin for SlenderPlugin {
 pub struct Truce(pub bool);
 
 /// Take page `n` (sent by E on a page, or by the test script).
-#[derive(Event)]
+#[derive(Message)]
 pub struct Take(pub usize);
 
 #[derive(Resource)]

@@ -14,7 +14,7 @@ use std::{
 	f32::consts::{PI, TAU}
 };
 
-use bevy::render::mesh::skinning::SkinnedMeshInverseBindposes;
+use bevy::mesh::skinning::SkinnedMeshInverseBindposes;
 
 use super::{
 	dress::Pinned,
@@ -121,7 +121,7 @@ pub fn pages(
 
 /// A page someone else took is gone from here too, and counts.
 pub fn shared_pages(
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	mut slender: ResMut<Slender>,
 	mut subs: ResMut<Subtitles>,
 	mut pages: Query<(&mut Page, &mut Visibility)>
@@ -248,7 +248,7 @@ pub fn walk(
 	mut model: Local<Model>,
 	mut mind: Local<Mind>,
 	mut him: Query<(Entity, &mut Gentleman, &mut Guard, &mut Senses, &mut Transform), With<Above>>,
-	(rooms, torch, mut noise): (Res<RoomList>, Option<Res<crate::viewmodel::FlashlightState>>, EventReader<Noise>)
+	(rooms, torch, mut noise): (Res<RoomList>, Option<Res<crate::viewmodel::FlashlightState>>, MessageReader<Noise>)
 ) {
 	// (Read from disk while you're still on your way in.)
 	let built = model.poll(&mut meshes, &mut mats, &mut images, &mut binds);

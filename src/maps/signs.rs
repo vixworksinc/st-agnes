@@ -2,12 +2,7 @@
 //! corridors, a floor directory by the stairs. The text is drawn into a texture
 //! in a small block-letter face, then aged: faded, grimy, paint flaking off.
 
-use bevy::{
-	asset::RenderAssetUsages,
-	pbr::NotShadowCaster,
-	prelude::*,
-	render::render_resource::{Extent3d, TextureDimension, TextureFormat}
-};
+use bevy::{asset::RenderAssetUsages, light::NotShadowCaster, prelude::*, render::render_resource::Extent3d, render::render_resource::TextureDimension, render::render_resource::TextureFormat};
 
 /// Paint schemes.
 #[derive(Clone, Copy, Debug, PartialEq)]

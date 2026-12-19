@@ -1,6 +1,6 @@
 //! Decals: graffiti, leak stains, mould, tide-lines, streaks, weeds and the two-tone wall band.
 
-use bevy::{math::Affine2, pbr::NotShadowCaster, prelude::*, render::mesh::PrimitiveTopology};
+use bevy::{math::Affine2, light::NotShadowCaster, prelude::*, mesh::PrimitiveTopology};
 
 use super::{
 	geometry::{decal, layer},

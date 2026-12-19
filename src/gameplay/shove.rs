@@ -133,7 +133,7 @@ fn testing() -> bool {
 fn film(
 	mut commands: Commands,
 	time: Res<Time>,
-	mut exit: EventWriter<AppExit>,
+	mut exit: MessageWriter<AppExit>,
 	mut player: ResMut<Player>,
 	mut controls: ResMut<crate::Controls>,
 	mut beam: Query<&mut Visibility, With<crate::gameplay::viewmodel::Flashlight>>,
@@ -171,7 +171,7 @@ fn shove(
 	story: Res<Story>,
 	mut player: ResMut<Player>,
 	mut controls: ResMut<crate::Controls>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	mut me: Local<Mine>
 ) {
 	let dt = time.delta_secs().min(0.05);
@@ -300,7 +300,7 @@ impl Plugin for ShovePlugin {
 		}
 		app.add_systems(Update, shove).add_systems(
 			PostUpdate,
-			eyes.before(bevy::transform::TransformSystem::TransformPropagate)
+			eyes.before(bevy::transform::TransformSystems::Propagate)
 		);
 	}
 }

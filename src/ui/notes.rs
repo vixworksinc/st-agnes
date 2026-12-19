@@ -117,7 +117,7 @@ fn spawn(commands: &mut Commands) {
 					border: UiRect::top(Val::Px(3.0)),
 					..default()
 				},
-				BorderColor(red),
+				BorderColor::all(red),
 				BackgroundColor(Color::srgba(0.02, 0.022, 0.026, 0.97)),
 				bevy::ui::FocusPolicy::Pass
 			))

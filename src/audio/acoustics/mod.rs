@@ -59,7 +59,7 @@ impl Plugin for AcousticsPlugin {
 			)
 			.add_systems(
 				PostUpdate,
-				systems::drive_emitters.before(bevy::transform::TransformSystem::TransformPropagate)
+				systems::drive_emitters.before(bevy::transform::TransformSystems::Propagate)
 			);
 	}
 }

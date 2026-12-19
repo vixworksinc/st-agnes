@@ -3,17 +3,7 @@
 //! round from lens to lens, so the pictures jump a little, as they do on these things. It
 //! only runs while you're near enough to look.
 
-use bevy::{
-	core_pipeline::{
-		prepass::{DeferredPrepass, DepthPrepass},
-		tonemapping::Tonemapping
-	},
-	render::{
-		camera::Exposure,
-		render_resource::TextureUsages,
-		view::{ColorGrading, ColorGradingGlobal}
-	}
-};
+use bevy::{core_pipeline::prepass::DeferredPrepass, core_pipeline::prepass::DepthPrepass, core_pipeline::tonemapping::Tonemapping, camera::Exposure, render::render_resource::TextureUsages, render::view::ColorGrading, render::view::ColorGradingGlobal};
 
 use super::*;
 

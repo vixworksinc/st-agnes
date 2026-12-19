@@ -5,7 +5,7 @@
 //! full human shadow (walking legs, swinging arm, the torch held out in front)
 //! onto the world and into the light shafts, but no camera ever draws it.
 
-use bevy::{prelude::*, render::view::RenderLayers};
+use bevy::{prelude::*, camera::visibility::RenderLayers};
 
 use crate::{
 	customize::{schema::Appearance, Look},
@@ -32,7 +32,7 @@ impl Plugin for BodyPlugin {
 			.add_systems(Update, rebuild)
 			.add_systems(
 				PostUpdate,
-				(pose, on_film).before(TransformSystem::TransformPropagate)
+				(pose, on_film).before(TransformSystems::Propagate)
 			);
 	}
 }

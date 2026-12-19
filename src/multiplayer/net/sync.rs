@@ -5,7 +5,7 @@ use super::*;
 /// A client passes its noises (firecrackers, windows, talking) to the host's guard.
 pub(super) fn forward_noise(
 	mut net: ResMut<Net>,
-	mut noise: EventReader<Noise>,
+	mut noise: MessageReader<Noise>,
 	story: Res<crate::story::Story>
 ) {
 	// Shared happenings, out to everyone.
@@ -121,7 +121,7 @@ pub(super) fn sync_world(
 	power: Res<crate::power::PowerState>,
 	eg: Res<crate::endgame::Endgame>,
 	(top, slender): (Option<Res<crate::severed::Floor>>, Res<crate::slender::Slender>),
-	mut actions: EventWriter<crate::story::StoryAction>,
+	mut actions: MessageWriter<crate::story::StoryAction>,
 	mut known: Local<Vec<crate::story::Shared>>,
 	time: Res<Time>,
 	mut resend: Local<f32>

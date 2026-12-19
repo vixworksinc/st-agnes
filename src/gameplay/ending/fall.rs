@@ -23,7 +23,7 @@ pub(super) fn fall(
 	mut vm: Query<&mut RenderLayers, With<VmCamera>>,
 	mut guards: Query<&mut Guard>,
 	mut subs: ResMut<Subtitles>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	(mut meshes, mut mats): (ResMut<Assets<Mesh>>, ResMut<Assets<StandardMaterial>>),
 	mut lift: Option<ResMut<crate::story::Elevator>>,
 	mut cols: ResMut<Colliders>,
@@ -135,7 +135,7 @@ fn driven_back(
 fn down_the_shaft(
 	story: &mut Story,
 	guards: &mut Query<&mut Guard>,
-	noise: &mut EventWriter<Noise>,
+	noise: &mut MessageWriter<Noise>,
 	sc: &mut Script,
 	y0: f32,
 	t: f32,
@@ -169,7 +169,7 @@ fn down_the_shaft(
 fn in_the_dark(
 	commands: &mut Commands,
 	story: &mut Story,
-	noise: &mut EventWriter<Noise>,
+	noise: &mut MessageWriter<Noise>,
 	sc: &mut Script,
 	meshes: &mut Assets<Mesh>,
 	mats: &mut Assets<StandardMaterial>,
@@ -231,7 +231,7 @@ fn crawling_out(
 	commands: &mut Commands,
 	meshes: &mut Assets<Mesh>,
 	mats: &mut Assets<StandardMaterial>,
-	noise: &mut EventWriter<Noise>,
+	noise: &mut MessageWriter<Noise>,
 	sc: &mut Script,
 	t: f32
 ) -> View {

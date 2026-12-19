@@ -195,7 +195,7 @@ fn input(
 	mut mods: ResMut<Mods>,
 	mut controls: ResMut<Controls>,
 	title: Res<crate::title::Title>,
-	mut windows: Query<&mut Window, With<PrimaryWindow>>,
+	mut windows: Query<&mut bevy::window::CursorOptions, With<PrimaryWindow>>,
 	clicks: Query<(&Interaction, &RowButton), Changed<Interaction>>
 ) {
 	let mut set_open = |mods: &mut Mods, controls: &mut Controls, open: bool, relock: bool| {
@@ -204,12 +204,12 @@ fn input(
 		if let Ok(mut w) = windows.single_mut() {
 			let lock = !open && relock;
 			if open || relock {
-				w.cursor_options.grab_mode = if lock {
+				w.grab_mode = if lock {
 					CursorGrabMode::Locked
 				} else {
 					CursorGrabMode::None
 				};
-				w.cursor_options.visible = !lock;
+				w.visible = !lock;
 				controls.locked = lock;
 			}
 		}
@@ -394,7 +394,7 @@ fn guard_acts(
 	player: Res<Player>,
 	guards: Query<&Guard>,
 	mut controls: ResMut<Controls>,
-	mut windows: Query<&mut Window, With<PrimaryWindow>>
+	mut windows: Query<&mut bevy::window::CursorOptions, With<PrimaryWindow>>
 ) {
 	let g = guards.iter().next();
 	let (held, blind) = g.map(|g| (g.held, g.blind)).unwrap_or_default();
@@ -434,8 +434,8 @@ fn guard_acts(
 		mods.open = false;
 		OPEN.store(false, Ordering::Relaxed);
 		if let Ok(mut w) = windows.single_mut() {
-			w.cursor_options.grab_mode = CursorGrabMode::Locked;
-			w.cursor_options.visible = false;
+			w.grab_mode = CursorGrabMode::Locked;
+			w.visible = false;
 			controls.locked = true;
 		}
 	}
@@ -506,7 +506,7 @@ pub fn test(
 	archives: Res<Archives>,
 	guards: Query<&Guard>,
 	mut step: Local<u32>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let t = time.elapsed_secs();
 	let at = |s: f32, step: &mut Local<u32>, n: u32| {

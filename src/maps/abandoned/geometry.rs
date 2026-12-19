@@ -2,7 +2,7 @@
 
 use std::f32::consts::FRAC_PI_2;
 
-use bevy::{pbr::NotShadowCaster, prelude::*, render::mesh::VertexAttributeValues};
+use bevy::{light::NotShadowCaster, prelude::*, mesh::VertexAttributeValues};
 
 use super::logic::{T, X0};
 use crate::{

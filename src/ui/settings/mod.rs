@@ -3,16 +3,7 @@
 //! %APPDATA%\StAgnes\settings.txt. Also the pause menu's buttons, and restarting a
 //! run in place (the world is rebuilt; the window and the music carry on).
 
-use bevy::{
-	audio::{AudioSink, GlobalVolume, Volume},
-	core_pipeline::{
-		dof::{DepthOfField, DepthOfFieldMode},
-		motion_blur::MotionBlur
-	},
-	prelude::*,
-	render::camera::Projection,
-	window::{CursorGrabMode, MonitorSelection, PresentMode, PrimaryWindow, WindowMode}
-};
+use bevy::{audio::AudioSink, audio::GlobalVolume, audio::Volume, post_process::dof::DepthOfField, post_process::dof::DepthOfFieldMode, post_process::motion_blur::MotionBlur, prelude::*, camera::Projection, window::CursorGrabMode, window::MonitorSelection, window::PresentMode, window::PrimaryWindow, window::WindowMode};
 
 use crate::{
 	hud::{Face, DIM, TEXT},
@@ -341,7 +332,7 @@ fn build_ui(
 						},
 						Face::Semibold,
 						TextColor(TEXT),
-						TextLayout::new_with_justify(JustifyText::Center),
+						TextLayout::new_with_justify(Justify::Center),
 						Node {
 							width: Val::Px(if def.is_some() { 70.0 } else { 130.0 }),
 							justify_content: JustifyContent::Center,
@@ -370,8 +361,8 @@ fn buttons(
 	mut settings: ResMut<Settings>,
 	mut menu: ResMut<Menu>,
 	mut controls: ResMut<Controls>,
-	mut windows: Query<&mut Window, With<PrimaryWindow>>,
-	mut exit: EventWriter<AppExit>,
+	mut windows: Query<&mut bevy::window::CursorOptions, With<PrimaryWindow>>,
+	mut exit: MessageWriter<AppExit>,
 	mut customizer: ResMut<crate::customize::Customizer>,
 	mut journal: ResMut<crate::readables::Journal>
 ) {
@@ -401,8 +392,8 @@ fn buttons(
 			}
 			Click::Resume => {
 				if let Ok(mut w) = windows.single_mut() {
-					w.cursor_options.grab_mode = CursorGrabMode::Locked;
-					w.cursor_options.visible = false;
+					w.grab_mode = CursorGrabMode::Locked;
+					w.visible = false;
 					controls.locked = true;
 				}
 			}
@@ -579,7 +570,7 @@ fn settings_shot(
 	mut controls: ResMut<Controls>,
 	mut story: ResMut<crate::story::Story>,
 	mut n: Local<u32>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let t = time.elapsed_secs();
 	story.intro_done = true;

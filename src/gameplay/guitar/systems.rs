@@ -310,7 +310,7 @@ pub fn drive(
 	mut songs: ResMut<Assets<Song>>,
 	mut guards: Query<&mut Guard>,
 	mut props: Query<&mut Visibility, With<Prop>>,
-	mut windows: Query<&mut Window, With<PrimaryWindow>>
+	mut windows: Query<(&Window, &mut bevy::window::CursorOptions), With<PrimaryWindow>>
 ) {
 	let open = g.screen != Screen::Off;
 	if let Ok(mut v) = props.single_mut() {
@@ -333,9 +333,9 @@ pub fn drive(
 	if keys.just_pressed(KeyCode::Escape) {
 		// The same press released the mouse for the pause menu: take it back.
 		controls.locked = true;
-		if let Ok(mut w) = windows.single_mut() {
-			w.cursor_options.grab_mode = CursorGrabMode::Locked;
-			w.cursor_options.visible = false;
+		if let Ok((_, mut w)) = windows.single_mut() {
+			w.grab_mode = CursorGrabMode::Locked;
+			w.visible = false;
 		}
 		close(&mut commands, &mut g, &mut controls);
 		return;
@@ -346,7 +346,7 @@ pub fn drive(
 		g.age = 0.0;
 		let s = windows
 			.single()
-			.map(|w| (w.height() / 720.0).clamp(0.5, 2.5))
+			.map(|(w, _)| (w.height() / 720.0).clamp(0.5, 2.5))
 			.unwrap_or(1.0);
 		g.scale = s;
 		ui::rebuild(&mut commands, &mut g);

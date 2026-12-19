@@ -1,6 +1,6 @@
 //! Everyone else's body and name tag.
 
-use bevy::render::view::RenderLayers;
+use bevy::camera::visibility::RenderLayers;
 
 use super::*;
 use crate::characters::clips::{dying, DEATH_SECS};

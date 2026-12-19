@@ -108,7 +108,7 @@ fn run(
 	mut plan: ResMut<ShotPlan>,
 	mut player: ResMut<Player>,
 	mut controls: ResMut<Controls>,
-	mut exit: EventWriter<AppExit>,
+	mut exit: MessageWriter<AppExit>,
 	mut beam: Query<&mut Visibility, With<crate::gameplay::viewmodel::Flashlight>>
 ) {
 	// SHOT_LIGHT: with the flashlight on.

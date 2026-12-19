@@ -6,16 +6,11 @@
 //! which ones to upgrade in `WallSwap`; `swap` moves every mesh using one of
 //! them onto its extended twin.
 
-use bevy::{
-	asset::weak_handle,
-	pbr::{ExtendedMaterial, MaterialExtension},
-	prelude::*,
-	render::render_resource::{AsBindGroup, ShaderRef}
-};
+use bevy::{asset::uuid_handle, pbr::ExtendedMaterial, pbr::MaterialExtension, prelude::*, render::render_resource::AsBindGroup, shader::ShaderRef};
 
 use super::parallax::{self, ParallaxQuality};
 
-const SHADER: Handle<Shader> = weak_handle!("6c1f0e7a-2d4b-4a9e-8f3c-5b7d9e1a2c40");
+const SHADER: Handle<Shader> = uuid_handle!("6c1f0e7a-2d4b-4a9e-8f3c-5b7d9e1a2c40");
 
 pub type WallMaterial = ExtendedMaterial<StandardMaterial, AntiTile>;
 
@@ -90,7 +85,7 @@ impl Plugin for AntiTilePlugin {
 		app: &mut App
 	) {
 		let mut shaders = app.world_mut().resource_mut::<Assets<Shader>>();
-		shaders.insert(
+		let _ = shaders.insert(
 			&SHADER,
 			Shader::from_wgsl(include_str!("antitile.wgsl"), "antitile.wgsl")
 		);

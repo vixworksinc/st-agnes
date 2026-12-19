@@ -33,10 +33,10 @@ impl ShadowQuality {
 pub(super) fn graphics(
 	mut commands: Commands,
 	settings: Res<Settings>,
-	mut shadow_map: Option<ResMut<bevy::pbr::DirectionalLightShadowMap>>,
-	mut light_map: Option<ResMut<bevy::pbr::PointLightShadowMap>>,
+	mut shadow_map: Option<ResMut<bevy::light::DirectionalLightShadowMap>>,
+	mut light_map: Option<ResMut<bevy::light::PointLightShadowMap>>,
 	mut tier: ResMut<ShadowQuality>,
-	mut cams: Query<(Entity, Option<&mut bevy::pbr::VolumetricFog>), With<WorldCamera>>,
+	mut cams: Query<(Entity, Option<&mut bevy::light::VolumetricFog>), With<WorldCamera>>,
 	new: Query<(), Added<WorldCamera>>,
 	mut last: Local<Option<u8>>
 ) {
@@ -126,7 +126,7 @@ pub(super) fn moon_shadows(
 	};
 	for e in &suns {
 		commands.entity(e).insert(
-			bevy::pbr::CascadeShadowConfigBuilder {
+			bevy::light::CascadeShadowConfigBuilder {
 				num_cascades:            cascades,
 				minimum_distance:        0.1,
 				first_cascade_far_bound: 6.0,

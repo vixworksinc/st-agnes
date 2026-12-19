@@ -12,7 +12,7 @@
 //! * The stage: (3920, 0, -3000), inside the "backrooms" region so the woods' limit does not
 //!   stop you walking, and nothing else is ever near it.
 
-use bevy::{pbr::NotShadowCaster, prelude::*};
+use bevy::{light::NotShadowCaster, prelude::*};
 
 use crate::{
 	characters::lathe,

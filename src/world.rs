@@ -1,11 +1,7 @@
 //! Shared world plumbing: colliders, the map switch and the mesh/collider builder
 //! the maps use. The maps themselves live in `src/maps/`.
 
-use bevy::{
-	asset::RenderAssetUsages,
-	prelude::*,
-	render::mesh::{Indices, PrimitiveTopology}
-};
+use bevy::{asset::RenderAssetUsages, prelude::*, mesh::Indices, mesh::PrimitiveTopology};
 
 use crate::{maps, player::spawn_camera};
 

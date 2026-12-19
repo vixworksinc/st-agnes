@@ -81,7 +81,7 @@ pub(super) fn full_dump(seed: u64) -> String {
 		&Mesh3d,
 		&MeshMaterial3d<StandardMaterial>,
 		&Transform,
-		Has<bevy::pbr::NotShadowCaster>
+		Has<bevy::light::NotShadowCaster>
 	)>();
 	for (mesh, mat, t, no_shadow) in q.iter(world) {
 		// Meshes of model files (the modular kits) are known by their asset path.

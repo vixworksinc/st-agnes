@@ -297,7 +297,7 @@ impl Build<'_, '_, '_, '_> {
 			.spawn((
 				Mesh3d(mesh),
 				MeshMaterial3d(m),
-				bevy::pbr::NotShadowCaster,
+				bevy::light::NotShadowCaster,
 				Transform::from_translation(at).looking_to(-n, Vec3::Y)
 			))
 			.id()

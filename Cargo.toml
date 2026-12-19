@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-bevy = { version = "0.16", features = ["jpeg", "experimental_pbr_pcss", "mp3", "wav", "vorbis"] }
+bevy = { version = "0.17", features = ["jpeg", "experimental_pbr_pcss", "mp3", "wav", "vorbis"] }
 # Same winit as Bevy's, only to give the window its icon.
 winit = { version = "0.30", default-features = false }
 cpal = "0.15"

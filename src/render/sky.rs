@@ -1,19 +1,7 @@
 //! The outdoor sky: a dome that follows the camera, drawn by `sky.wgsl`
 //! (thick black storm cloud that rolls with the wind, and far-off lightning).
 
-use bevy::{
-	asset::{weak_handle, RenderAssetUsages},
-	image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor},
-	pbr::{MaterialPipeline, MaterialPipelineKey, NotShadowCaster, NotShadowReceiver},
-	prelude::*,
-	render::{
-		mesh::MeshVertexBufferLayoutRef,
-		render_resource::{
-			AsBindGroup, Extent3d, RenderPipelineDescriptor, ShaderRef, ShaderType, SpecializedMeshPipelineError,
-			TextureDimension, TextureFormat
-		}
-	}
-};
+use bevy::{asset::uuid_handle, asset::RenderAssetUsages, image::ImageAddressMode, image::ImageSampler, image::ImageSamplerDescriptor, pbr::MaterialPipeline, pbr::MaterialPipelineKey, light::NotShadowCaster, light::NotShadowReceiver, prelude::*, mesh::MeshVertexBufferLayoutRef, render::render_resource::AsBindGroup, render::render_resource::Extent3d, render::render_resource::RenderPipelineDescriptor, shader::ShaderRef, render::render_resource::ShaderType, render::render_resource::SpecializedMeshPipelineError, render::render_resource::TextureDimension, render::render_resource::TextureFormat};
 
 use crate::{
 	player::WorldCamera,
@@ -21,7 +9,7 @@ use crate::{
 	world::MapChoice
 };
 
-const SKY_SHADER: Handle<Shader> = weak_handle!("6f1c2b3a-9d7e-4c1f-8a2b-5e6d7c8b9a01");
+const SKY_SHADER: Handle<Shader> = uuid_handle!("6f1c2b3a-9d7e-4c1f-8a2b-5e6d7c8b9a01");
 const NOISE: usize = 64;
 
 pub struct SkyPlugin;
@@ -33,7 +21,7 @@ impl Plugin for SkyPlugin {
 	) {
 		app.add_plugins(MaterialPlugin::<SkyMaterial>::default())
 			.add_systems(Startup, setup)
-			.add_systems(PostUpdate, follow.before(TransformSystem::TransformPropagate))
+			.add_systems(PostUpdate, follow.before(TransformSystems::Propagate))
 			.add_systems(Update, tick);
 	}
 }
@@ -61,7 +49,7 @@ impl Material for SkyMaterial {
 		ShaderRef::Handle(SKY_SHADER)
 	}
 	fn specialize(
-		_pipeline: &MaterialPipeline<Self>,
+		_pipeline: &MaterialPipeline,
 		descriptor: &mut RenderPipelineDescriptor,
 		_layout: &MeshVertexBufferLayoutRef,
 		_key: MaterialPipelineKey<Self>

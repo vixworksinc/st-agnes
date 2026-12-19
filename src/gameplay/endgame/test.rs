@@ -38,7 +38,7 @@ pub(super) fn run(
 	mut controls: ResMut<crate::Controls>,
 	mut story: ResMut<Story>,
 	mut eg: ResMut<Endgame>,
-	mut exit: EventWriter<AppExit>,
+	mut exit: MessageWriter<AppExit>,
 	mut st: Local<(usize, f32)>
 ) {
 	let (step, was) = *st;

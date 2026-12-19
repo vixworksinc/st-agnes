@@ -22,7 +22,7 @@ pub(super) fn test(
 	mut guards: Query<&mut Guard>,
 	mut lamp: Query<&mut Transform, (With<GaitLamp>, Without<Guard>)>,
 	mut st: Local<(usize, f32, usize)>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let Ok(mut g) = guards.single_mut() else { return };
 	controls.locked = true;

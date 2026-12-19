@@ -14,7 +14,7 @@ pub(super) fn vision(
 	mut detection: ResMut<Detection>,
 	mut guards: Query<(Entity, &mut Guard)>,
 	mut torch: Query<
-		(&mut SpotLight, &mut Visibility, &mut Transform, &ChildOf),
+		(&mut Visibility, &mut Transform, &ChildOf),
 		(With<GuardTorch>, Without<WorldCamera>)
 	>
 ) {
@@ -31,8 +31,8 @@ pub(super) fn vision(
 		continue;
 	}
 	let player = &targets.0[g.id as usize];
-	if let Some((l, v, t, _)) = torch.iter_mut().find(|(.., of)| of.parent() == e) {
-		update_torch(&mut g, l, v, t);
+	if let Some((v, t, _)) = torch.iter_mut().find(|(.., of)| of.parent() == e) {
+		update_torch(&mut g, v, t);
 	}
 	// Done for us here. In co-op he keeps going for whoever's still in the building.
 	if story.outcome != Outcome::Playing && player.remote.is_none() {
@@ -66,7 +66,6 @@ pub(super) fn vision(
 /// Torch: flickers in its last seconds, dark while dead; it follows his sweep.
 fn update_torch(
 	g: &mut Guard,
-	mut l: Mut<SpotLight>,
 	mut v: Mut<Visibility>,
 	mut tt: Mut<Transform>
 ) {
@@ -77,12 +76,6 @@ fn update_torch(
 		} else {
 			Visibility::Hidden
 		};
-		l.intensity = 650_000.0
-			* if g.battery < 10.0 {
-				(0.4 + g.battery / 16.0).max(0.25)
-			} else {
-				1.0
-			};
 		tt.rotation = Quat::from_rotation_y(wrap(g.look_yaw - g.yaw)) * Quat::from_rotation_x(-0.2);
 	}
 }

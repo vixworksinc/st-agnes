@@ -3,12 +3,7 @@
 
 use std::collections::HashMap;
 
-use bevy::{
-	ecs::system::RunSystemOnce,
-	pbr::{DirectionalLight, PointLight, SpotLight},
-	prelude::*,
-	render::mesh::VertexAttributeValues
-};
+use bevy::{ecs::system::RunSystemOnce, light::DirectionalLight, light::PointLight, light::SpotLight, prelude::*, mesh::VertexAttributeValues};
 
 use crate::{
 	interact::{Action, Interactable},
@@ -26,6 +21,8 @@ pub fn test_app() -> App {
 		.init_asset::<Scene>()
 		.init_resource::<Colliders>()
 		.init_resource::<Player>();
+	// What the game's camera plugin gives every mesh (since Bevy 0.17 it isn't on Mesh3d itself).
+	app.register_required_components::<Mesh3d, Visibility>();
 	app.world_mut().spawn(WorldCamera);
 	app
 }

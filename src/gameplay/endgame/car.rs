@@ -3,13 +3,7 @@
 
 use std::f32::consts::FRAC_PI_2;
 
-use bevy::{
-	prelude::*,
-	render::{
-		mesh::{Indices, PrimitiveTopology},
-		render_asset::RenderAssetUsages
-	}
-};
+use bevy::{prelude::*, mesh::Indices, mesh::PrimitiveTopology, asset::RenderAssetUsages};
 
 /// A slice across the car: where along it, its foot, its top, half its width.
 type Slice = (f32, f32, f32, f32);

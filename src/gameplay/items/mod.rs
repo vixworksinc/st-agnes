@@ -11,7 +11,7 @@
 //! breaking glass and bangs make noise; the guard hears roughly where it came
 //! from, not where you are.
 
-use bevy::{input::mouse::MouseWheel, prelude::*, render::view::RenderLayers};
+use bevy::{input::mouse::MouseWheel, prelude::*, camera::visibility::RenderLayers};
 
 use crate::{
 	archives::{Archives, FileState},

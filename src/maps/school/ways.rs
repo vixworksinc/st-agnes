@@ -2,7 +2,7 @@
 //! fire door's barred for good. Round the back, the bricks have come away between the music
 //! room's windows: a gap just wide enough to squeeze through.
 
-use bevy::render::mesh::VertexAttributeValues;
+use bevy::mesh::VertexAttributeValues;
 
 use super::{
 	build::{deco, Hole, Kit},

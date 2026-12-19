@@ -49,7 +49,7 @@ impl Plugin for NetPlugin {
 	) {
 		app.insert_resource(Net::default())
 			.insert_resource(Targets::default())
-			.add_event::<VoiceIn>()
+			.add_message::<VoiceIn>()
 			.add_systems(PreUpdate, (pump::pump, target::target).chain())
 			.add_systems(PostUpdate, sync::forward_noise)
 			.add_systems(Update, (sync::sync_files, sync::sync_world))
@@ -66,7 +66,7 @@ impl Plugin for NetPlugin {
 				PostUpdate,
 				(avatars::avatars, avatars::tags)
 					.chain()
-					.before(bevy::transform::TransformSystem::TransformPropagate)
+					.before(bevy::transform::TransformSystems::Propagate)
 			);
 	}
 }
@@ -75,7 +75,7 @@ impl Plugin for NetPlugin {
 pub const MAX_PLAYERS: usize = 4;
 
 /// A voice packet that arrived: who, where they are, which channels, the samples.
-#[derive(Event)]
+#[derive(Message)]
 pub struct VoiceIn {
 	pub id:      u8,
 	pub pos:     Vec3,

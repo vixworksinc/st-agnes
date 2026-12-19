@@ -5,15 +5,7 @@
 //! Built from quads rather than the `Builder`'s boxes: a hidden face would never be
 //! seen, and a maze this size would otherwise be tens of thousands of boxes.
 
-use bevy::{
-	asset::RenderAssetUsages,
-	pbr::NotShadowCaster,
-	prelude::*,
-	render::{
-		mesh::{Indices, PrimitiveTopology},
-		view::VisibilityRange
-	}
-};
+use bevy::{asset::RenderAssetUsages, light::NotShadowCaster, prelude::*, mesh::Indices, mesh::PrimitiveTopology, camera::visibility::VisibilityRange};
 
 use super::{
 	gen::{Style, Tile, CELL, H, W},

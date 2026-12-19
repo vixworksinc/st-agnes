@@ -32,7 +32,7 @@ impl Plugin for SpectatePlugin {
 			PostUpdate,
 			follow
 				.after(crate::footage::TackleCam)
-				.before(TransformSystem::TransformPropagate)
+				.before(TransformSystems::Propagate)
 		);
 	}
 }
@@ -100,20 +100,20 @@ fn follow(
 	cols: Res<Colliders>,
 	time: Res<Time>,
 	mut cam: Query<&mut Transform, With<WorldCamera>>,
-	mut vm: Query<&mut bevy::render::view::RenderLayers, With<crate::viewmodel::VmCamera>>,
+	mut vm: Query<&mut bevy::camera::visibility::RenderLayers, With<crate::viewmodel::VmCamera>>,
 	mut eased: Local<Option<Transform>>
 ) {
 	let Some(id) = watching.0.filter(|_| active()) else {
 		if eased.take().is_some() {
 			for mut l in &mut vm {
-				*l = bevy::render::view::RenderLayers::layer(crate::viewmodel::VM_LAYER);
+				*l = bevy::camera::visibility::RenderLayers::layer(crate::viewmodel::VM_LAYER);
 			}
 		}
 		return;
 	};
 	// Your own hands are gone from the picture (that camera keeps drawing the HUD and overlay).
 	for mut l in &mut vm {
-		*l = bevy::render::view::RenderLayers::layer(7);
+		*l = bevy::camera::visibility::RenderLayers::layer(7);
 	}
 	let Some(x) = net.remotes.iter().find(|x| x.id == id) else {
 		return;

@@ -7,7 +7,7 @@ use super::*;
 pub(super) fn control(
 	mut commands: Commands,
 	player: Res<Player>,
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	sec: Option<ResMut<Security>>,
 	mut mats: ResMut<Assets<StandardMaterial>>,
 	mut subs: ResMut<Subtitles>,
@@ -65,7 +65,7 @@ pub(super) fn vents(
 	controls: Res<crate::Controls>,
 	story: Res<Story>,
 	vents: Option<Res<Vents>>,
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	mut player: ResMut<Player>,
 	guards: Query<&Guard>,
 	mut state: ResMut<InteractState>,

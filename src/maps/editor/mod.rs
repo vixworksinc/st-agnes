@@ -40,14 +40,7 @@ use std::{
 };
 
 use actions::Tool;
-use bevy::{
-	app::AppExit,
-	input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll},
-	prelude::*,
-	render::camera::{OrthographicProjection, PerspectiveProjection, ScalingMode},
-	transform::TransformSystem,
-	window::{CursorGrabMode, PrimaryWindow}
-};
+use bevy::{app::AppExit, input::mouse::AccumulatedMouseMotion, input::mouse::AccumulatedMouseScroll, prelude::*, camera::OrthographicProjection, camera::PerspectiveProjection, camera::ScalingMode, transform::TransformSystems, window::CursorGrabMode, window::PrimaryWindow};
 use save::Doc;
 use select::ItemKey;
 use state::{Cmd, Drag, FieldState, Group, Handle, Modal, Placing, WalkSave};
@@ -135,7 +128,7 @@ impl Plugin for EditorPlugin {
 				)
 					.chain()
 			)
-			.add_systems(PostUpdate, fly.before(TransformSystem::TransformPropagate));
+			.add_systems(PostUpdate, fly.before(TransformSystems::Propagate));
 		if flag("--edit-shot") {
 			app.add_systems(Update, shots::run);
 		}
@@ -489,7 +482,7 @@ fn hold_controls(
 fn tune_camera(
 	mut commands: Commands,
 	cams: Query<Entity, (With<WorldCamera>, Without<Tuned>)>,
-	mut vm: Query<&mut bevy::render::view::RenderLayers, (With<crate::viewmodel::VmCamera>, Without<WorldCamera>)>
+	mut vm: Query<&mut bevy::camera::visibility::RenderLayers, (With<crate::viewmodel::VmCamera>, Without<WorldCamera>)>
 ) {
 	for e in &cams {
 		commands
@@ -503,7 +496,7 @@ fn tune_camera(
 				}
 			))
 			.remove::<(
-				bevy::core_pipeline::dof::DepthOfField,
+				bevy::post_process::dof::DepthOfField,
 				bevy::pbr::ScreenSpaceAmbientOcclusion,
 				bevy::pbr::ScreenSpaceReflections,
 				bevy::pbr::DistanceFog
@@ -527,8 +520,8 @@ fn tune_camera(
 	}
 	// (That camera draws the interface too: it stays on, looking at a layer nothing is on.)
 	for mut l in &mut vm {
-		if *l != bevy::render::view::RenderLayers::layer(7) {
-			*l = bevy::render::view::RenderLayers::layer(7);
+		if *l != bevy::camera::visibility::RenderLayers::layer(7) {
+			*l = bevy::camera::visibility::RenderLayers::layer(7);
 		}
 	}
 }
@@ -576,8 +569,8 @@ impl Repeat {
 fn process(
 	mut ed: ResMut<Editor>,
 	mut menu: ResMut<crate::settings::Menu>,
-	mut exit: EventWriter<AppExit>,
-	mut closes: EventReader<bevy::window::WindowCloseRequested>
+	mut exit: MessageWriter<AppExit>,
+	mut closes: MessageReader<bevy::window::WindowCloseRequested>
 ) {
 	if closes.read().count() > 0 {
 		ed.act(actions::Action::Quit);
@@ -734,7 +727,7 @@ fn keys(
 
 /// Holding the right button grabs the mouse for looking round.
 fn look_grab(
-	mut windows: Query<&mut Window, With<PrimaryWindow>>,
+	mut windows: Query<&mut bevy::window::CursorOptions, With<PrimaryWindow>>,
 	buttons: Res<ButtonInput<MouseButton>>,
 	ed: Res<Editor>
 ) {
@@ -748,9 +741,9 @@ fn look_grab(
 	} else {
 		(CursorGrabMode::None, true)
 	};
-	if w.cursor_options.grab_mode != mode {
-		w.cursor_options.grab_mode = mode;
-		w.cursor_options.visible = vis;
+	if w.grab_mode != mode {
+		w.grab_mode = mode;
+		w.visible = vis;
 	}
 }
 

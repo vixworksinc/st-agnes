@@ -25,7 +25,7 @@ mod walls;
 mod windows;
 
 use basement::*;
-use bevy::{pbr::NotShadowCaster, prelude::*};
+use bevy::{light::NotShadowCaster, prelude::*};
 pub use consts::*;
 use dress::*;
 use elevator::*;

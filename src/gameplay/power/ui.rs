@@ -91,7 +91,7 @@ fn build(commands: &mut Commands) {
 				..default()
 			},
 			BackgroundColor(Color::srgba(0.03, 0.04, 0.04, 0.92)),
-			BorderColor(STEEL)
+			BorderColor::all(STEEL)
 		))
 		.with_children(|p| {
 			p.spawn(text(Label::Title, 20.0, AMBER));
@@ -123,7 +123,7 @@ fn build(commands: &mut Commands) {
 								..default()
 							},
 							BackgroundColor(DARK),
-							BorderColor(STEEL)
+							BorderColor::all(STEEL)
 						));
 						c.spawn(text(Label::Key(i), 15.0, Color::srgba(0.93, 0.92, 0.89, 0.7)));
 					});
@@ -148,7 +148,7 @@ fn build(commands: &mut Commands) {
 							..default()
 						},
 						BackgroundColor(DARK),
-						BorderColor(STEEL)
+						BorderColor::all(STEEL)
 					));
 				}
 			});
@@ -162,7 +162,7 @@ fn build(commands: &mut Commands) {
 					..default()
 				},
 				BackgroundColor(DARK),
-				BorderColor(STEEL)
+				BorderColor::all(STEEL)
 			))
 			.with_children(|g| {
 				g.spawn((
@@ -206,7 +206,7 @@ fn bar(
 			..default()
 		},
 		BackgroundColor(DARK),
-		BorderColor(STEEL)
+		BorderColor::all(STEEL)
 	));
 	if let Some(o) = outer {
 		b.insert(o);
@@ -404,11 +404,11 @@ pub(super) fn panel(
 			Part::Root => {
 				let red = s.flash / 0.45;
 				bg.0 = Color::srgba(0.03 + red * 0.5, 0.04, 0.04, 0.92);
-				border.0 = if red > 0.0 {
+				border.set_all(if red > 0.0 {
 					Color::srgb(1.0, 0.15, 0.1)
 				} else {
 					lit(STEEL, 1.3)
-				};
+				});
 			}
 			Part::SlotsRow => node.display = show(lamp_keys),
 			Part::Lamp(i) => {

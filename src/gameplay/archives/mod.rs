@@ -136,9 +136,9 @@ const SKIP: [&str; 4] = ["Roof collapse", "Flooded back room", "Main hall", "Ent
 #[allow(clippy::too_many_arguments)]
 fn act(
 	mut commands: Commands,
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	mut archives: ResMut<Archives>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	mut subs: ResMut<Subtitles>,
 	mut vis: Query<&mut Visibility>,
 	mut prompts: Query<&mut Interactable>

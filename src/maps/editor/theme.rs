@@ -104,7 +104,7 @@ pub fn panel(node: Node) -> impl Bundle {
 	(
 		node,
 		BackgroundColor(PANEL),
-		BorderColor(PANEL_EDGE),
+		BorderColor::all(PANEL_EDGE),
 		Interaction::None,
 		FocusPolicy::Block
 	)
@@ -137,7 +137,7 @@ pub fn button(
 			..default()
 		},
 		BackgroundColor(look.base),
-		BorderColor(PANEL_EDGE),
+		BorderColor::all(PANEL_EDGE),
 		BorderRadius::all(Val::Px(5.0))
 	))
 	.with_children(|b| {
@@ -205,8 +205,8 @@ pub fn button_look(
 		} else {
 			PANEL_EDGE
 		};
-		if border.0 != e {
-			border.0 = e;
+		if border.top != e {
+			border.set_all(e);
 		}
 		let tc = if enabled { TEXT } else { OFF_TEXT };
 		for k in kids.iter() {

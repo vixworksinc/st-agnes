@@ -1,19 +1,7 @@
 //! The customisation screen: a panel of tabs and controls on the left, a live 3D
 //! preview on the right that flies in on whatever is being edited.
 
-use bevy::{
-	asset::RenderAssetUsages,
-	core_pipeline::tonemapping::Tonemapping,
-	input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll},
-	prelude::*,
-	render::{
-		camera::{ClearColorConfig, Exposure},
-		render_resource::{Extent3d, TextureDimension, TextureFormat, TextureUsages},
-		view::RenderLayers
-	},
-	ui::FocusPolicy,
-	window::PrimaryWindow
-};
+use bevy::{asset::RenderAssetUsages, core_pipeline::tonemapping::Tonemapping, input::mouse::AccumulatedMouseMotion, input::mouse::AccumulatedMouseScroll, prelude::*, camera::ClearColorConfig, camera::Exposure, render::render_resource::Extent3d, render::render_resource::TextureDimension, render::render_resource::TextureFormat, render::render_resource::TextureUsages, camera::visibility::RenderLayers, ui::FocusPolicy, window::PrimaryWindow};
 
 use super::{
 	camera::{self, Focus, Rig},
@@ -91,7 +79,7 @@ pub fn plugin(app: &mut App) {
 				.after(slider::drag)
 				.before(slider::visuals)
 		)
-		.add_systems(PostUpdate, preview.before(TransformSystem::TransformPropagate))
+		.add_systems(PostUpdate, preview.before(TransformSystems::Propagate))
 		.add_systems(Update, beam_colour)
 		.add_systems(
 			Update,
@@ -717,11 +705,11 @@ fn texts(
 	}
 	for (h, mut bg, mut border) in &mut hues {
 		bg.0 = color(look.0.hue(h.0));
-		border.0 = if h.0 == cz.hue {
+		border.set_all(if h.0 == cz.hue {
 			ACCENT
 		} else {
 			Color::srgba(1.0, 1.0, 1.0, 0.3)
-		};
+		});
 	}
 	for (t, mut bg) in &mut tabs {
 		bg.0 = if t.0 == cz.tab { BTN_ON } else { BTN };
@@ -821,7 +809,7 @@ fn shot(
 	mut story: ResMut<crate::story::Story>,
 	mut step: Local<usize>,
 	mut next: Local<f32>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let t = time.elapsed_secs();
 	story.intro_done = true;

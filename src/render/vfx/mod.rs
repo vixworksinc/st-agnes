@@ -37,7 +37,7 @@ impl Plugin for VfxPlugin {
 					.chain()
 			)
 			// After the item system sets the beam's strength for the frame.
-			.add_systems(PostUpdate, systems::torch.before(TransformSystem::TransformPropagate));
+			.add_systems(PostUpdate, systems::torch.before(TransformSystems::Propagate));
 	}
 }
 

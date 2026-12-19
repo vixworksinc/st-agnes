@@ -11,12 +11,7 @@ mod images;
 mod plants;
 mod quads;
 
-use bevy::{
-	asset::RenderAssetUsages,
-	pbr::NotShadowCaster,
-	prelude::*,
-	render::mesh::{Indices, PrimitiveTopology}
-};
+use bevy::{asset::RenderAssetUsages, light::NotShadowCaster, prelude::*, mesh::Indices, mesh::PrimitiveTopology};
 use growth::*;
 use images::*;
 use plants::*;

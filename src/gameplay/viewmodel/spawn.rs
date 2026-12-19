@@ -2,12 +2,7 @@
 
 use std::f32::consts::{FRAC_PI_2, PI};
 
-use bevy::{
-	math::Affine2,
-	pbr::NotShadowCaster,
-	prelude::*,
-	render::{camera::PerspectiveProjection, view::RenderLayers}
-};
+use bevy::{math::Affine2, light::NotShadowCaster, prelude::*, camera::PerspectiveProjection, camera::visibility::RenderLayers};
 
 use super::{
 	logic::knurl_normal_map, Flashlight, FlashlightState, ViewmodelRoot, VmCamera, BEAM_LUMENS, LENS_ON, REST_POS,
@@ -124,10 +119,10 @@ fn spawn_hand_camera(
 			Camera3d::default(),
 			Camera {
 				order: 1,
-				hdr: true,
 				clear_color: ClearColorConfig::None,
 				..default()
 			},
+			bevy::render::view::Hdr,
 			Projection::from(PerspectiveProjection {
 				fov: FOV_DEGREES.to_radians(),
 				near: 0.01,

@@ -70,7 +70,7 @@ fn build(commands: &mut Commands) {
 				..default()
 			},
 			BackgroundColor(Color::srgba(0.03, 0.04, 0.04, 0.92)),
-			BorderColor(STEEL),
+			BorderColor::all(STEEL),
 			GlobalZIndex(40)
 		))
 		.with_children(|p| {
@@ -85,7 +85,7 @@ fn build(commands: &mut Commands) {
 					..default()
 				},
 				BackgroundColor(Color::srgb(0.06, 0.07, 0.07)),
-				BorderColor(STEEL)
+				BorderColor::all(STEEL)
 			))
 			.with_children(|b| {
 				b.spawn((
@@ -294,7 +294,7 @@ pub(super) fn panel(
 	let (body, hint) = body_of(m);
 	let slipped = m.flash > 0.0;
 	for mut b in &mut border {
-		*b = BorderColor(if slipped { RED } else { STEEL });
+		*b = BorderColor::all(if slipped { RED } else { STEEL });
 	}
 	for (l, mut t, mut c) in &mut labels {
 		match l {

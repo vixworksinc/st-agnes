@@ -46,7 +46,7 @@ impl Plugin for FootagePlugin {
 				PostUpdate,
 				tackle_cam
 					.in_set(TackleCam)
-					.before(TransformSystem::TransformPropagate)
+					.before(TransformSystems::Propagate)
 					.run_if(crate::world::haunted)
 			);
 	}
@@ -143,7 +143,7 @@ fn spawn_viewfinder(commands: &mut Commands) {
 					top:    Val::Px(if t { 2.0 } else { 0.0 }),
 					bottom: Val::Px(if t { 0.0 } else { 2.0 })
 				};
-				p.spawn((n, BorderColor(Color::srgba(0.94, 0.94, 0.9, 0.55))));
+				p.spawn((n, BorderColor::all(Color::srgba(0.94, 0.94, 0.9, 0.55))));
 			}
 			// REC and the tape counter, top right.
 			p.spawn(Node {
@@ -683,7 +683,7 @@ fn tackle_test(
 	mut lamp: Query<&mut PointLight>,
 	mut frames: Local<u32>,
 	mut since: Local<f32>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	*frames += 1;
 	controls.locked = true;
@@ -772,7 +772,7 @@ fn ambush_test(
 	mut frames: Local<u32>,
 	mut since: Local<f32>,
 	mut taken: Local<usize>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	*frames += 1;
 	let y = crate::maps::extension::LEVEL;

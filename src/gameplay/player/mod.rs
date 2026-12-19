@@ -1,16 +1,7 @@
 //! First-person player: feet position + yaw/pitch, axis-aligned box collision
 //! against the world's colliders, with step-up for stairs and ramps.
 
-use bevy::{
-	core_pipeline::{
-		dof::{DepthOfField, DepthOfFieldMode},
-		experimental::taa::TemporalAntiAliasing
-	},
-	input::mouse::AccumulatedMouseMotion,
-	pbr::{ScreenSpaceAmbientOcclusion, ScreenSpaceAmbientOcclusionQualityLevel, ShadowFilteringMethod},
-	prelude::*,
-	render::camera::PerspectiveProjection
-};
+use bevy::{post_process::dof::DepthOfField, post_process::dof::DepthOfFieldMode, anti_alias::taa::TemporalAntiAliasing, input::mouse::AccumulatedMouseMotion, pbr::ScreenSpaceAmbientOcclusion, pbr::ScreenSpaceAmbientOcclusionQualityLevel, light::ShadowFilteringMethod, prelude::*, camera::PerspectiveProjection};
 
 use crate::{
 	world::{Aabb, Colliders, Ladders},
@@ -92,7 +83,7 @@ impl Plugin for PlayerPlugin {
 			.add_systems(Update, tp_shot.run_if(|| std::env::args().any(|a| a == "--tp-shot")))
 			.add_systems(
 				PostUpdate,
-				autofocus.after(bevy::transform::TransformSystem::TransformPropagate)
+				autofocus.after(bevy::transform::TransformSystems::Propagate)
 			);
 	}
 }

@@ -108,7 +108,7 @@ fn flicker(
 	time: Res<Time>,
 	player: Res<Player>,
 	mut lights: Query<(&mut SpotLight, &mut Flicker, &Transform)>,
-	mut noise: EventWriter<Noise>
+	mut noise: MessageWriter<Noise>
 ) {
 	let dt = time.delta_secs();
 	for (mut light, mut f, t) in &mut lights {

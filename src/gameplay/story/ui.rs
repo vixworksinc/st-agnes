@@ -65,7 +65,7 @@ fn spawn_objective_panel(
 				border: UiRect::left(Val::Px(2.0)),
 				..default()
 			},
-			BorderColor(ACCENT),
+			BorderColor::all(ACCENT),
 			Visibility::Hidden
 		))
 		.with_children(|p| {
@@ -165,7 +165,7 @@ fn spawn_subtitle_line(
 				offset: Vec2::new(0.0, 1.5),
 				color:  Color::srgba(0.0, 0.0, 0.0, 0.8)
 			},
-			TextLayout::new_with_justify(JustifyText::Center)
+			TextLayout::new_with_justify(Justify::Center)
 		));
 }
 

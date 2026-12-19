@@ -1,9 +1,6 @@
 //! The holes the tall man comes and goes by: a tall black oval in a wall, its edge turning.
 
-use bevy::render::{
-	render_asset::RenderAssetUsages,
-	render_resource::{Extent3d, TextureDimension, TextureFormat}
-};
+use bevy::{asset::RenderAssetUsages, render::render_resource::Extent3d, render::render_resource::TextureDimension, render::render_resource::TextureFormat};
 
 use super::*;
 use crate::slender::{logic, spawn as paper};
@@ -104,7 +101,7 @@ pub fn open(
 					alpha_mode: AlphaMode::Blend,
 					..default()
 				})),
-				bevy::pbr::NotShadowCaster,
+				bevy::light::NotShadowCaster,
 				Transform::default()
 			));
 			p.spawn((

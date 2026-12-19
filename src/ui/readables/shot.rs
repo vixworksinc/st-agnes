@@ -55,7 +55,7 @@ pub fn run(
 	mut torch: ResMut<FlashlightState>,
 	mut beam: Query<&mut Visibility, With<Flashlight>>,
 	mut state: Local<(usize, u32)>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	controls.locked = true;
 	story.intro_done = true;

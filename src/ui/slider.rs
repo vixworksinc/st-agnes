@@ -187,7 +187,7 @@ pub fn spawn_slider<'a>(
 						font_size: 11.0,
 						..default()
 					},
-					TextLayout::new_with_justify(JustifyText::Center),
+					TextLayout::new_with_justify(Justify::Center),
 					Face::Semibold,
 					TextColor(DIM)
 				));

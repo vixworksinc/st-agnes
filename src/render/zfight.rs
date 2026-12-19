@@ -7,7 +7,7 @@
 
 use std::fmt::Write as _;
 
-use bevy::{app::AppExit, prelude::*, render::primitives::Aabb as MeshAabb};
+use bevy::{app::AppExit, prelude::*, camera::primitives::Aabb as MeshAabb};
 
 /// Faces closer than this along their normal count as the same plane (meters).
 const EPS: f32 = 0.012;
@@ -102,7 +102,7 @@ fn scan(
 		Option<&MeshAabb>,
 		Option<&MeshMaterial3d<StandardMaterial>>
 	)>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	*frames += 1;
 	if *frames < SETTLE {

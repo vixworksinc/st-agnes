@@ -4,10 +4,10 @@ use super::*;
 use crate::player::WorldCamera;
 
 pub(super) fn valves(
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	mut b: ResMut<Burst>,
 	mut q: Query<&mut Transform>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	mut subs: ResMut<crate::story::Subtitles>,
 	mut commands: Commands
 ) {
@@ -48,7 +48,7 @@ pub(super) fn steam(
 	kit: Option<Res<SteamKit>>,
 	mut puffs: Query<(Entity, &mut Transform, &mut Puff, &mut MeshMaterial3d<StandardMaterial>)>,
 	cam: Query<&GlobalTransform, With<WorldCamera>>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	mut rng: Local<Option<Rng>>
 ) {
 	let dt = time.delta_secs();
@@ -77,7 +77,7 @@ pub(super) fn steam(
 					age:  0.0,
 					life: rng.range(1.2, 2.4)
 				},
-				bevy::pbr::NotShadowCaster
+				bevy::light::NotShadowCaster
 			));
 		}
 		// The roar carries: every few seconds, it's still drawing him.

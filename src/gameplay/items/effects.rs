@@ -10,7 +10,7 @@ pub(super) fn fuses(
 	mut q: Query<(Entity, &GlobalTransform, &mut Lifetime), With<Placed>>,
 	echo: Query<(), With<Echo>>,
 	thrown: Query<(), With<Thrown>>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	mut inv: ResMut<Inventory>,
 	mut meshes: ResMut<Assets<Mesh>>,
 	mut mats: ResMut<Assets<StandardMaterial>>,

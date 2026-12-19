@@ -2,7 +2,7 @@
 //! material its clothing says, plus anchors that hair, clothes and accessories hang
 //! from. `body::solve` poses the parts and anchors every frame.
 
-use bevy::{prelude::*, render::view::RenderLayers};
+use bevy::{prelude::*, camera::visibility::RenderLayers};
 
 use super::{face, gear, schema::*, skeleton::Dims};
 use crate::body::Part;

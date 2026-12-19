@@ -18,12 +18,12 @@ fn face(
 /// Climbing through the hatch and on and off the ladder: a moment's fade, and you're there.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn elevator(
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	lift: Option<ResMut<Elevator>>,
 	mut story: ResMut<Story>,
 	mut player: ResMut<Player>,
 	mut cols: ResMut<Colliders>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	mut subs: ResMut<Subtitles>,
 	mut transforms: Query<&mut Transform>,
 	mut prompts: Query<&mut crate::interact::Interactable>,
@@ -75,7 +75,7 @@ fn open_hatch(
 	lift: &mut Elevator,
 	transforms: &mut Query<&mut Transform>,
 	cols: &mut Colliders,
-	noise: &mut EventWriter<Noise>,
+	noise: &mut MessageWriter<Noise>,
 	subs: &mut Subtitles,
 	mate: bool
 ) {
@@ -112,7 +112,7 @@ fn climb_onto_roof(
 fn ladder_to(
 	story: &mut Story,
 	player: &mut Player,
-	noise: &mut EventWriter<Noise>,
+	noise: &mut MessageWriter<Noise>,
 	dest: Vec3
 ) {
 	story.fade = crate::audio::CLIMB_SECS;
@@ -125,7 +125,7 @@ fn open_lift_doors(
 	lift: &mut Elevator,
 	transforms: &mut Query<&mut Transform>,
 	cols: &mut Colliders,
-	noise: &mut EventWriter<Noise>,
+	noise: &mut MessageWriter<Noise>,
 	subs: &mut Subtitles,
 	player: &Player,
 	mate: bool

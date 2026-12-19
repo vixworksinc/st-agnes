@@ -348,7 +348,7 @@ fn test(
 	mut guards: Query<&mut Guard>,
 	smiles: Query<(&Smile, &Transform)>,
 	mut st: Local<(usize, usize, f32, bool, usize)>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let Some(nav) = nav else { return };
 	controls.locked = true;

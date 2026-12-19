@@ -149,18 +149,9 @@ fn spawn_torch(commands: &mut Commands) -> Entity {
 	commands
 		.spawn((
 			GuardTorch,
-			SpotLight {
-				color: Color::srgb(1.0, 0.93, 0.8),
-				intensity: 650_000.0,
-				range: 32.0,
-				radius: 0.02,
-				shadows_enabled: true,
-				soft_shadows_enabled: true,
-				inner_angle: 0.2,
-				outer_angle: 0.48,
-				..default()
-			},
-			VolumetricLight,
+			// He carries no light any more: this is only where it would be. His sight
+			// never depended on it (see `vision`), so he sees just as he did.
+			Visibility::default(),
 			// At his torch hand, aimed by `vision` as his eyes sweep.
 			Transform::from_xyz(0.24, 1.2, -0.42).with_rotation(Quat::from_rotation_x(-0.2))
 		))

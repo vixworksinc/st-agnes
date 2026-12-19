@@ -80,7 +80,7 @@ fn faced(
 	mat: &Mat,
 	solid: bool
 ) {
-	use bevy::render::mesh::VertexAttributeValues;
+	use bevy::mesh::VertexAttributeValues;
 	let (min, max) = (min.min(max), min.max(max));
 	let mid = (min + max) * 0.5;
 	let mut mesh = crate::world::box_mesh(max - min, mid, 1.0 / mat.tile);

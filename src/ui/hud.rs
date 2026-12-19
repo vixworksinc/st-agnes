@@ -170,7 +170,7 @@ fn setup(mut commands: Commands) {
 			Text::new(""),
 			font(16.0),
 			TextColor(TEXT),
-			TextLayout::new_with_justify(JustifyText::Center)
+			TextLayout::new_with_justify(Justify::Center)
 		));
 
 	// F3 readout.
@@ -228,7 +228,7 @@ fn spawn_prompt(commands: &mut Commands) {
 						align_items: AlignItems::Center,
 						..default()
 					},
-					BorderColor(Color::srgba(1.0, 1.0, 1.0, 0.7)),
+					BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.7)),
 					BorderRadius::all(Val::Px(4.0)),
 					BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.25))
 				))

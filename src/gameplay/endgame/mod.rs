@@ -80,8 +80,8 @@ impl Plugin for EndgamePlugin {
 		app.add_systems(
 			PostUpdate,
 			(
-				standoff::scene.before(bevy::transform::TransformSystem::TransformPropagate),
-				standoff::clear_screen.before(bevy::render::view::VisibilitySystems::VisibilityPropagate)
+				standoff::scene.before(bevy::transform::TransformSystems::Propagate),
+				standoff::clear_screen.before(bevy::camera::visibility::VisibilitySystems::VisibilityPropagate)
 			)
 				.run_if(|m: Res<MapChoice>| matches!(*m, MapChoice::Abandoned | MapChoice::School | MapChoice::Mall))
 		);

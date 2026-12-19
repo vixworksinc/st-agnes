@@ -29,7 +29,7 @@ pub fn run(
 	mut commands: Commands,
 	mut ed: ResMut<Editor>,
 	mut frame: Local<u32>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	*frame += 1;
 	let _ = std::fs::create_dir_all("shots");

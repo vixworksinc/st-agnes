@@ -3,13 +3,7 @@
 
 use std::collections::HashMap;
 
-use bevy::{
-	image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor},
-	math::Affine2,
-	pbr::{CascadeShadowConfigBuilder, DistanceFog, FogFalloff},
-	prelude::*,
-	render::render_resource::TextureFormat
-};
+use bevy::{image::ImageAddressMode, image::ImageSampler, image::ImageSamplerDescriptor, math::Affine2, light::CascadeShadowConfigBuilder, pbr::DistanceFog, pbr::FogFalloff, prelude::*, render::render_resource::TextureFormat};
 
 use super::{
 	parse::{join, MapSet},
@@ -820,7 +814,7 @@ impl Interp<'_, '_, '_, '_, '_> {
 					.with_scale(Vec3::splat(*scale));
 				let mut e = self.b.commands.spawn((Mesh3d(mesh_h), MeshMaterial3d(mat_h), t));
 				if !*shadow {
-					e.insert(bevy::pbr::NotShadowCaster);
+					e.insert(bevy::light::NotShadowCaster);
 				}
 				let e = e.id();
 				self.adopt(parent, e);

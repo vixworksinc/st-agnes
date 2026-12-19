@@ -199,7 +199,7 @@ fn menu(
 				} else {
 					Color::srgb(0.06, 0.04, 0.09)
 				}),
-				BorderColor(if on { GOLD } else { Color::srgb(0.16, 0.14, 0.22) })
+				BorderColor::all(if on { GOLD } else { Color::srgb(0.16, 0.14, 0.22) })
 			))
 			.with_children(|r| {
 				r.spawn(Node {
@@ -313,7 +313,7 @@ fn play(
 			..default()
 		},
 		BackgroundColor(Color::srgb(0.05, 0.04, 0.09)),
-		BorderColor(Color::srgb(0.35, 0.3, 0.45)),
+		BorderColor::all(Color::srgb(0.35, 0.3, 0.45)),
 		Shimmer::Bg
 	))
 	.with_children(|h| {
@@ -361,7 +361,7 @@ fn play(
 							..default()
 						},
 						BackgroundColor(LANE_COLOURS[lane]),
-						BorderColor(Color::srgb(1.0, 1.0, 1.0)),
+						BorderColor::all(Color::srgb(1.0, 1.0, 1.0)),
 						BorderRadius::all(px(7.0, s)),
 						Gem { note: i, lane }
 					));
@@ -384,7 +384,7 @@ fn play(
 					..default()
 				},
 				BackgroundColor(tint(LANE_COLOURS[lane], 0.3)),
-				BorderColor(tint(LANE_COLOURS[lane], 0.8)),
+				BorderColor::all(tint(LANE_COLOURS[lane], 0.8)),
 				BorderRadius::MAX,
 				Fret(lane)
 			))
@@ -420,7 +420,7 @@ fn play(
 				..default()
 			},
 			BackgroundColor(Color::srgb(0.08, 0.06, 0.12)),
-			BorderColor(Color::srgb(0.4, 0.36, 0.5))
+			BorderColor::all(Color::srgb(0.4, 0.36, 0.5))
 		))
 		.with_children(|m| {
 			m.spawn((
@@ -449,7 +449,7 @@ fn play(
 				..default()
 			},
 			BackgroundColor(Color::srgb(0.08, 0.06, 0.12)),
-			BorderColor(Color::srgb(0.4, 0.36, 0.5))
+			BorderColor::all(Color::srgb(0.4, 0.36, 0.5))
 		))
 		.with_children(|m| {
 			m.spawn((
@@ -572,7 +572,7 @@ fn result(
 			..default()
 		},
 		BackgroundColor(Color::srgb(0.07, 0.045, 0.11)),
-		BorderColor(if run.passed { GOLD } else { Color::srgb(0.8, 0.15, 0.18) })
+		BorderColor::all(if run.passed { GOLD } else { Color::srgb(0.8, 0.15, 0.18) })
 	))
 	.with_children(|c| {
 		let (head, hue) = if run.passed {
@@ -617,7 +617,7 @@ fn result(
 		})
 		.with_children(|t| {
 			label(t, caption(stars, run.passed), 25.0, WHITE, Face::Italic, s)
-				.insert(TextLayout::new_with_justify(JustifyText::Center));
+				.insert(TextLayout::new_with_justify(Justify::Center));
 		});
 		c.spawn(Node {
 			height: px(6.0, s),
@@ -707,14 +707,14 @@ pub fn gems(
 		n.top = px(top, s);
 		if state == NoteState::Missed {
 			bg.0 = Color::srgba(0.3, 0.3, 0.34, 0.6);
-			bd.0 = Color::srgba(0.5, 0.5, 0.55, 0.6);
+			bd.set_all(Color::srgba(0.5, 0.5, 0.55, 0.6));
 		} else {
 			bg.0 = LANE_COLOURS[gem.lane];
-			bd.0 = if run.score.star_on {
+			bd.set_all(if run.score.star_on {
 				Color::srgb(0.6, 1.0, 1.0)
 			} else {
 				Color::srgb(1.0, 1.0, 1.0)
-			};
+			});
 		}
 	}
 }
@@ -759,7 +759,7 @@ pub fn frets(
 		} else {
 			tint(c, 0.3)
 		};
-		bd.0 = if held || flare { Color::WHITE } else { tint(c, 0.85) };
+		bd.set_all(if held || flare { Color::WHITE } else { tint(c, 0.85) });
 	}
 }
 
@@ -793,12 +793,12 @@ pub fn shimmer(
 					let k = 0.5 + 0.5 * (t * 12.0).sin();
 					bg.0 = Color::srgb(0.06 + 0.06 * k, 0.12 + 0.12 * k, 0.2 + 0.14 * k);
 					if let Some(mut b) = bd {
-						b.0 = Color::srgb(0.3 + 0.6 * k, 0.9, 1.0);
+						b.set_all(Color::srgb(0.3 + 0.6 * k, 0.9, 1.0));
 					}
 				} else {
 					bg.0 = Color::srgb(0.05, 0.04, 0.09);
 					if let Some(mut b) = bd {
-						b.0 = Color::srgb(0.35, 0.3, 0.45);
+						b.set_all(Color::srgb(0.35, 0.3, 0.45));
 					}
 				}
 			}

@@ -14,7 +14,7 @@ pub(super) fn cameras(
 	sec: Option<ResMut<Security>>,
 	mut heads: Query<&mut Transform, Without<WorldCamera>>,
 	mut mats: ResMut<Assets<StandardMaterial>>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	mut subs: ResMut<Subtitles>
 ) {
 	// Gone for a frame while the map is rebuilt (restart).

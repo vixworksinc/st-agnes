@@ -7,7 +7,7 @@ use super::{
 
 pub(super) fn switch(
 	keys: Res<ButtonInput<KeyCode>>,
-	mut wheel: EventReader<MouseWheel>,
+	mut wheel: MessageReader<MouseWheel>,
 	controls: Res<Controls>,
 	story: Res<Story>,
 	mut inv: ResMut<Inventory>
@@ -61,7 +61,7 @@ pub(super) fn use_item(
 	mut archives: ResMut<Archives>,
 	mut story: ResMut<Story>,
 	mut subs: ResMut<Subtitles>,
-	mut noise: EventWriter<Noise>,
+	mut noise: MessageWriter<Noise>,
 	mut state: ResMut<crate::interact::InteractState>,
 	mut meshes: ResMut<Assets<Mesh>>,
 	mut mats: ResMut<Assets<StandardMaterial>>,
@@ -132,7 +132,7 @@ fn set_off_placed(
 #[allow(clippy::too_many_arguments)]
 fn take_photo(
 	inv: &mut Inventory,
-	noise: &mut EventWriter<Noise>,
+	noise: &mut MessageWriter<Noise>,
 	player: &Player,
 	cam: &GlobalTransform,
 	archives: &mut Archives,
@@ -187,7 +187,7 @@ fn take_photo(
 fn throw_cracker(
 	commands: &mut Commands,
 	inv: &mut Inventory,
-	noise: &mut EventWriter<Noise>,
+	noise: &mut MessageWriter<Noise>,
 	player: &Player,
 	cam: &GlobalTransform,
 	state: &mut crate::interact::InteractState,

@@ -182,7 +182,7 @@ pub fn build(
 	if std::env::var("NOFOG").is_err() {
 		let density = images.add(crate::textures::fog_density(48, 1999));
 		commands.spawn((
-			bevy::pbr::FogVolume {
+			bevy::light::FogVolume {
 				density_factor: 0.09,
 				density_texture: Some(density),
 				scattering: 0.65,
@@ -240,7 +240,7 @@ fn clear_ground(
 		let meshes = world.resource::<Assets<Mesh>>();
 		let gone: Vec<Entity> = all
 			.into_iter()
-			.filter(|(_, t, m)| match m.as_ref().and_then(|m| meshes.get(m)).and_then(bevy::render::mesh::MeshAabb::compute_aabb) {
+			.filter(|(_, t, m)| match m.as_ref().and_then(|m| meshes.get(m)).and_then(bevy::camera::primitives::MeshAabb::compute_aabb) {
 				Some(a) => {
 					let c = t.transform_point(a.center.into());
 					let h = Vec3::from(a.half_extents) * t.scale;
@@ -436,7 +436,7 @@ fn tapes(
 
 /// A tape someone else took is gone from here too, and counts.
 fn shared_tapes(
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	mut slender: ResMut<Slender>,
 	mut subs: ResMut<Subtitles>,
 	mut pages: Query<(&mut Page, &mut Visibility)>
@@ -484,7 +484,7 @@ fn front_doors(p: &mut fronts::Build) {
 		let shut = Transform::from_xyz(x, h + 0.02, z);
 		let mut e = p.commands.spawn((Mesh3d(frame.clone()), MeshMaterial3d(black.clone()), shut));
 		e.with_children(|c| {
-			c.spawn((Mesh3d(glass.clone()), MeshMaterial3d(clear.clone()), bevy::pbr::NotShadowCaster, Transform::default()));
+			c.spawn((Mesh3d(glass.clone()), MeshMaterial3d(clear.clone()), bevy::light::NotShadowCaster, Transform::default()));
 		});
 		if i >= 2 {
 			// (Swung out on its outer edge.)

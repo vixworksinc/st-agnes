@@ -119,7 +119,7 @@ const STAND: f32 = 2.4;
 /// The light switch.
 fn switch(
 	mut commands: Commands,
-	mut events: EventReader<StoryAction>,
+	mut events: MessageReader<StoryAction>,
 	mut floor: ResMut<Floor>
 ) {
 	for ev in events.read() {
@@ -190,7 +190,7 @@ fn net_test(
 	time: Res<Time>,
 	net: Res<crate::net::Net>,
 	mut since: Local<f32>,
-	mut events: EventWriter<StoryAction>
+	mut events: MessageWriter<StoryAction>
 ) {
 	let before = *since;
 	if net.active() && !net.remotes.is_empty() {
@@ -211,11 +211,11 @@ fn test(
 	mut player: ResMut<Player>,
 	mut controls: ResMut<crate::Controls>,
 	mut story: ResMut<Story>,
-	mut events: EventWriter<StoryAction>,
+	mut events: MessageWriter<StoryAction>,
 	people: Query<&crowd::Person>,
 	cols: Res<Colliders>,
 	mut s: Local<(f32, usize, f32, f32)>,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	controls.locked = true;
 	story.intro_done = true;

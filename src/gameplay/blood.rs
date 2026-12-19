@@ -29,7 +29,7 @@ impl Plugin for BloodPlugin {
 			.add_systems(Startup, setup)
 			.add_systems(
 				PostUpdate,
-				(burst, bleed, fly, mist).chain().before(TransformSystem::TransformPropagate)
+				(burst, bleed, fly, mist).chain().before(TransformSystems::Propagate)
 			);
 	}
 }
@@ -114,10 +114,7 @@ fn puddle(
 	h: f32,
 	r: impl Fn(f32) -> f32
 ) -> Mesh {
-	use bevy::render::{
-		mesh::{Indices, PrimitiveTopology},
-		render_asset::RenderAssetUsages
-	};
+	use bevy::{mesh::Indices, mesh::PrimitiveTopology, asset::RenderAssetUsages};
 	const N: u32 = 72;
 	// Rings: how far out, how high, how far the surface tips over.
 	const RINGS: [(f32, f32, f32); 4] = [(0.8, 1.0, 0.0), (0.93, 0.85, 0.35), (0.985, 0.45, 0.9), (1.0, 0.0, 1.3)];
@@ -268,7 +265,7 @@ fn burst(
 				Mist(0.0, k),
 				Mesh3d(kit.card.clone()),
 				MeshMaterial3d(kit.fog.clone()),
-				bevy::pbr::NotShadowCaster,
+				bevy::light::NotShadowCaster,
 				Transform::from_translation(*head).with_scale(Vec3::ZERO)
 			));
 		}
@@ -292,7 +289,7 @@ fn burst(
 			Drop { v, size, who: 0, life: 0.0 },
 			Mesh3d(kit.drop.clone()),
 			MeshMaterial3d(kit.fresh.clone()),
-			bevy::pbr::NotShadowCaster,
+			bevy::light::NotShadowCaster,
 			Transform::from_translation(at).with_scale(Vec3::splat(size))
 		));
 	}
@@ -360,7 +357,7 @@ pub fn scene(
 	}));
 	let drop = meshes.add(puddle(0.1, |a| 0.85 + 0.12 * (a * 3.0 + 0.5).sin() + 0.06 * (a * 7.0).sin()));
 	let mut put = |mesh: &Handle<Mesh>, mat: &Handle<StandardMaterial>, t: Transform| {
-		commands.spawn((Mesh3d(mesh.clone()), MeshMaterial3d(mat.clone()), t, bevy::pbr::NotShadowCaster));
+		commands.spawn((Mesh3d(mesh.clone()), MeshMaterial3d(mat.clone()), t, bevy::light::NotShadowCaster));
 	};
 	put(
 		&pool,
@@ -451,7 +448,7 @@ fn bleed(
 						MeshMaterial3d(kit.deep.clone()),
 						Transform::default(),
 						Visibility::Hidden,
-						bevy::pbr::NotShadowCaster
+						bevy::light::NotShadowCaster
 					))
 					.id()
 			};
@@ -506,7 +503,7 @@ fn bleed(
 				Drop { v, size, who, life: 0.0 },
 				Mesh3d(kit.drop.clone()),
 				MeshMaterial3d(kit.wet.clone()),
-				bevy::pbr::NotShadowCaster,
+				bevy::light::NotShadowCaster,
 				Transform::from_translation(at).with_scale(Vec3::splat(size))
 			));
 		}
@@ -590,7 +587,7 @@ fn fly(
 			commands.spawn((
 				Mesh3d(kit.marks[(rnd(seed) * 4.99) as usize].clone()),
 				MeshMaterial3d(kit.wet.clone()),
-				bevy::pbr::NotShadowCaster,
+				bevy::light::NotShadowCaster,
 				Transform::from_translation(at + n * (0.0015 + rnd(seed) * 0.001))
 					.with_rotation(turn)
 					.with_scale(Vec3::new(size * (1.0 + 1.6 * slant), size * 0.5, size))

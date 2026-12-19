@@ -187,7 +187,7 @@ pub fn control_row(
 				},
 				Face::Semibold,
 				TextColor(TEXT),
-				TextLayout::new_with_justify(JustifyText::Center),
+				TextLayout::new_with_justify(Justify::Center),
 				Node {
 					width: Val::Px(118.0),
 					justify_content: JustifyContent::Center,
@@ -208,7 +208,7 @@ pub fn control_row(
 					border: UiRect::all(Val::Px(2.0)),
 					..default()
 				},
-				BorderColor(Color::srgba(1.0, 1.0, 1.0, 0.3)),
+				BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.3)),
 				BackgroundColor(color(look.hue(h))),
 				BorderRadius::all(Val::Px(3.0))
 			));

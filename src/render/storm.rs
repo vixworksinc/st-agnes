@@ -3,19 +3,7 @@
 //! is now; the sky, the moonlight, the haze, the rain, the title and the thunder
 //! (`audio::weather`) all go by it.
 
-use bevy::{
-	asset::{weak_handle, RenderAssetUsages},
-	pbr::{DistanceFog, FogFalloff, MaterialPipeline, MaterialPipelineKey, NotShadowCaster, NotShadowReceiver},
-	prelude::*,
-	render::{
-		mesh::{Indices, MeshVertexBufferLayoutRef, PrimitiveTopology},
-		render_resource::{
-			AsBindGroup, Extent3d, RenderPipelineDescriptor, ShaderRef, ShaderType, SpecializedMeshPipelineError,
-			TextureDimension, TextureFormat
-		},
-		view::NoFrustumCulling
-	}
-};
+use bevy::{asset::uuid_handle, asset::RenderAssetUsages, pbr::DistanceFog, pbr::FogFalloff, pbr::MaterialPipeline, pbr::MaterialPipelineKey, light::NotShadowCaster, light::NotShadowReceiver, prelude::*, mesh::Indices, mesh::MeshVertexBufferLayoutRef, mesh::PrimitiveTopology, render::render_resource::AsBindGroup, render::render_resource::Extent3d, render::render_resource::RenderPipelineDescriptor, shader::ShaderRef, render::render_resource::ShaderType, render::render_resource::SpecializedMeshPipelineError, render::render_resource::TextureDimension, render::render_resource::TextureFormat, camera::visibility::NoFrustumCulling};
 
 use super::{darkness::MOON_LUX, sky::SkyMaterial};
 use crate::{
@@ -25,7 +13,7 @@ use crate::{
 	world::{Colliders, MapChoice}
 };
 
-const RAIN_SHADER: Handle<Shader> = weak_handle!("2e8d4f60-51c7-4b7e-9a35-c1f07d62be14");
+const RAIN_SHADER: Handle<Shader> = uuid_handle!("2e8d4f60-51c7-4b7e-9a35-c1f07d62be14");
 /// Streaks and splashes.
 const STREAKS: usize = 14_000;
 const SPLASHES: usize = 4_500;
@@ -124,7 +112,7 @@ impl Material for RainMaterial {
 		AlphaMode::Premultiplied
 	}
 	fn specialize(
-		_pipeline: &MaterialPipeline<Self>,
+		_pipeline: &MaterialPipeline,
 		descriptor: &mut RenderPipelineDescriptor,
 		layout: &MeshVertexBufferLayoutRef,
 		_key: MaterialPipelineKey<Self>
@@ -377,7 +365,7 @@ fn shot(
 	mut controls: ResMut<crate::Controls>,
 	mut story: ResMut<crate::story::Story>,
 	roofs: Option<Res<Roofs>>,
-	mut exit: EventWriter<AppExit>,
+	mut exit: MessageWriter<AppExit>,
 	mut st: Local<(usize, f32, u32)>
 ) {
 	controls.locked = true;

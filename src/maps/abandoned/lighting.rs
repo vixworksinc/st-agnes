@@ -1,9 +1,6 @@
 //! Light and air: moonlight, bounce lights, the fog volume and the dust motes.
 
-use bevy::{
-	pbr::{CascadeShadowConfigBuilder, FogVolume, NotShadowCaster, VolumetricLight},
-	prelude::*
-};
+use bevy::{light::CascadeShadowConfigBuilder, light::FogVolume, light::NotShadowCaster, light::VolumetricLight, prelude::*};
 
 use super::{
 	effects::{Dust, DustBounds},

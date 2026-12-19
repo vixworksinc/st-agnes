@@ -3,15 +3,7 @@
 
 use std::{collections::HashMap, f32::consts::TAU};
 
-use bevy::{
-	asset::RenderAssetUsages,
-	pbr::NotShadowCaster,
-	prelude::*,
-	render::{
-		mesh::{Indices, PrimitiveTopology},
-		render_resource::{Extent3d, TextureDimension, TextureFormat}
-	}
-};
+use bevy::{asset::RenderAssetUsages, light::NotShadowCaster, prelude::*, mesh::Indices, mesh::PrimitiveTopology, render::render_resource::Extent3d, render::render_resource::TextureDimension, render::render_resource::TextureFormat};
 
 use crate::{
 	textures::{with_mips, Rng},

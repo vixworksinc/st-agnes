@@ -140,7 +140,7 @@ fn struggle(
 	mut player: ResMut<Player>,
 	mut guards: Query<&mut Guard>,
 	mut subs: ResMut<Subtitles>,
-	mut noise: EventWriter<Noise>
+	mut noise: MessageWriter<Noise>
 ) {
 	let Some(mut s) = story.struggle.clone() else { return };
 	// Paused: the struggle waits.
@@ -191,7 +191,7 @@ fn mash(
 	keys: &ButtonInput<KeyCode>,
 	escapes: u32,
 	player: &Player,
-	noise: &mut EventWriter<Noise>,
+	noise: &mut MessageWriter<Noise>,
 	dt: f32
 ) -> f32 {
 	let mut kick = 0.0;
@@ -270,7 +270,7 @@ fn throw_off(
 	player: &mut Player,
 	guards: &mut Query<&mut Guard>,
 	subs: &mut Subtitles,
-	noise: &mut EventWriter<Noise>
+	noise: &mut MessageWriter<Noise>
 ) {
 	story.struggle = None;
 	story.escapes += 1;
@@ -353,7 +353,7 @@ fn spawn_ui(mut commands: Commands) {
 					padding: UiRect::all(Val::Px(2.0)),
 					..default()
 				},
-				BorderColor(Color::srgba(0.95, 0.92, 0.85, 0.9)),
+				BorderColor::all(Color::srgba(0.95, 0.92, 0.85, 0.9)),
 				BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.55))
 			))
 			.with_child((
@@ -416,7 +416,7 @@ fn test(
 	mut controls: ResMut<Controls>,
 	mut st: Local<(f32, f32, bool, bool)>,
 	mut shot: Commands,
-	mut exit: EventWriter<AppExit>
+	mut exit: MessageWriter<AppExit>
 ) {
 	let t = time.elapsed_secs();
 	story.intro_done = true;

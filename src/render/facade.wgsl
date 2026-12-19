@@ -25,13 +25,13 @@ struct Facade {
     // x: seed, y: how much render has come away (0..1), z: brick row height, w: camera exposure
     params: vec4<f32>,
 }
-@group(2) @binding(100) var<uniform> facade: Facade;
+@group(#{MATERIAL_BIND_GROUP}) @binding(100) var<uniform> facade: Facade;
 // xyz: toward the sun, w: sky fill brightness (nits)
-@group(2) @binding(101) var<uniform> sky: vec4<f32>;
+@group(#{MATERIAL_BIND_GROUP}) @binding(101) var<uniform> sky: vec4<f32>;
 // parallax: x depth scale, y layers (0 = off), z relief steps, w fade distance (m)
-@group(2) @binding(102) var<uniform> par: vec4<f32>;
-@group(2) @binding(103) var depth_tex: texture_2d<f32>;
-@group(2) @binding(104) var depth_smp: sampler;
+@group(#{MATERIAL_BIND_GROUP}) @binding(102) var<uniform> par: vec4<f32>;
+@group(#{MATERIAL_BIND_GROUP}) @binding(103) var depth_tex: texture_2d<f32>;
+@group(#{MATERIAL_BIND_GROUP}) @binding(104) var depth_smp: sampler;
 
 fn hash2(p: vec2<f32>) -> f32 {
     let q = fract(p * vec2<f32>(0.1031, 0.1030));
