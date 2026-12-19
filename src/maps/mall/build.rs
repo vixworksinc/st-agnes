@@ -117,10 +117,6 @@ fn boards(p: &mut Build) {
 			}
 			h += w + gap;
 		}
-		// The moon through it: a beam from out in the night, along the way the moonlight
-		// runs, cut into blades by the boards (it casts their shadows) and lit in the dust.
-		let mid = Vec3::new(x, (y0 + y1) * 0.5, (z0 + z1) * 0.5);
-		moonbeam(p, mid, 5.0, 0.42, 260_000.0, 16.0);
 	}
 	// Soft across each blade, strongest at the boards and gone by the floor.
 	let (w, hgt) = (16usize, 64usize);
@@ -153,9 +149,9 @@ fn boards(p: &mut Build) {
 	p.commands.spawn((Mesh3d(p.meshes.add(mesh)), MeshMaterial3d(m), bevy::pbr::NotShadowCaster, bevy::pbr::NotShadowReceiver, Transform::default()));
 	// And down through the dome over the atrium.
 	let v = void(FLOORS);
-	for x in [v.c.x - v.a * 0.5, v.c.x, v.c.x + v.a * 0.5] {
-		moonbeam(p, Vec3::new(x, TOP + 2.0, MID), 8.0, 0.5, 900_000.0, 34.0);
-	}
+	// (One soft light, no shadows, not in the fog: a dozen shadowed, volumetric beams cost
+	// far too much, and were far too bright.)
+	moonbeam(p, Vec3::new(v.c.x, TOP + 2.0, MID), 8.0, 0.6, 70_000.0, 30.0);
 }
 
 /// Moonlight coming in at `at` from `back` metres out, the way the moon's light travels.
@@ -176,10 +172,9 @@ fn moonbeam(
 			radius: 0.0,
 			inner_angle: angle * 0.6,
 			outer_angle: angle,
-			shadows_enabled: true,
+			shadows_enabled: false,
 			..default()
 		},
-		bevy::pbr::VolumetricLight,
 		Transform::from_translation(at - dir * back).looking_to(dir, Vec3::Y)
 	));
 }

@@ -7,6 +7,8 @@
 //! - `film.wgsl`: the pass itself.
 //! - here: the systems that keep the camera, eye and uniform up to date.
 
+pub mod frame;
+
 use bevy::{
 	core_pipeline::{dof::DepthOfField, motion_blur::MotionBlur},
 	prelude::*,
@@ -44,6 +46,8 @@ impl Plugin for FilmPlugin {
 		app: &mut App
 	) {
 		app.add_plugins(pass::FilmPassPlugin)
+			.add_systems(Startup, frame::bars)
+			.add_systems(PostUpdate, frame::frame.before(bevy::render::camera::CameraUpdateSystem))
 			.init_resource::<Vhs>()
 			.init_resource::<TripLook>()
 			.init_resource::<UserLook>()
