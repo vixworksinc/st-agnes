@@ -56,7 +56,7 @@ fn engine() -> Vec<[f32; 2]> {
 			let bang = bangs[fire as usize % bangs.len()];
 			let thump = (-k * 5.0).exp() * (k * TAU * 1.5).sin() * bang;
 			let hum = (t * TAU * 2.0).sin() * 0.35 + (t * TAU * 4.0).sin() * 0.16 + (t * TAU * 1.0).sin() * 0.14 + (t * TAU * 6.0).sin() * 0.06;
-			let hiss = rng.range(-1.0, 1.0) * (0.05 + 0.10 * (-k * 7.0).exp());
+			let hiss = rng.range(-1.0, 1.0) * (0.008 + 0.03 * (-k * 7.0).exp());
 			let x = thump * 0.8 + hum + hiss;
 			let x = low(&mut a, x, 900.0);
 			let y = low(&mut b, x, 420.0);
@@ -163,9 +163,9 @@ pub fn setup(
 	commands.insert_resource(Noises {
 		loops: [
 			(Hum::Engine, add(engine())),
-			(Hum::Road, add(rush(52, (90.0, 1100.0), 0.0))),
-			(Hum::Earth, add(rush(53, (60.0, 1500.0), 1.0))),
-			(Hum::Others, add(rush(54, (140.0, 1900.0), 0.0)))
+			(Hum::Road, add(rush(52, (45.0, 260.0), 0.0))),
+			(Hum::Earth, add(rush(53, (40.0, 420.0), 1.0))),
+			(Hum::Others, add(rush(54, (80.0, 600.0), 0.0)))
 		],
 		horn:  add(horn()),
 		crash: add(smash()),
@@ -199,12 +199,12 @@ pub fn play(
 		commands.spawn((AudioPlayer::new(s.clone()), PlaybackSettings::DESPAWN.with_volume(Volume::Linear(v * loud))));
 	};
 	if std::mem::take(&mut phone.ping) && !title.on {
-		once(&mut commands, &n.ping, 0.22);
+		once(&mut commands, &n.ping, 0.14);
 	}
 	let mut others = 0.0f32;
 	if let Some(mut tr) = tr {
 		if std::mem::take(&mut tr.horn) && !title.on {
-			once(&mut commands, &n.horn, 0.26);
+			once(&mut commands, &n.horn, 0.12);
 		}
 		for b in &j.blocks {
 			let d = b.at.distance(j.van.at);
@@ -214,7 +214,7 @@ pub fn play(
 	}
 	let crashed = j.crash.is_some_and(|c| c.1 == "YOU CRASHED");
 	if crashed && !*hit && !title.on {
-		once(&mut commands, &n.crash, 0.75);
+		once(&mut commands, &n.crash, 0.4);
 	}
 	*hit = crashed;
 	let going = !title.on && j.aboard && j.leg().is_some();
@@ -222,10 +222,11 @@ pub fn play(
 	let want = if going {
 		let dead = if crashed { 0.0 } else { 1.0 };
 		[
-			(0.10 + 0.13 * j.feet.go + 0.05 * v) * dead,
-			if j.van.dirt { 0.02 } else { 0.22 * v.powf(1.3) },
-			if j.van.dirt || !j.van.tarmac { 0.34 * (v * 3.0).min(1.0) } else { 0.0 },
-			0.42 * others
+			(0.035 + 0.04 * j.feet.go + 0.015 * v) * dead,
+			// (Hardly there: it's the radio you're listening to.)
+			if j.van.dirt { 0.002 } else { 0.02 * v.powf(1.3) },
+			if j.van.dirt || !j.van.tarmac { 0.03 * (v * 3.0).min(1.0) } else { 0.0 },
+			0.05 * others
 		]
 	} else {
 		[0.0; 4]

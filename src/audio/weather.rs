@@ -89,7 +89,14 @@ pub(super) fn rain_sound(
 		}
 		return;
 	}
-	let want = wanted(player.pos, title.on);
+	let want = if crate::journey::dry() && !title.on {
+		[0.0, 0.0]
+	} else if crate::journey::away() && player.seat.is_some() && !title.on {
+		// In the van: only the weight of it, on the roof.
+		[0.0, 0.7]
+	} else {
+		wanted(player.pos, title.on)
+	};
 	if title.on {
 		*level = want;
 	}

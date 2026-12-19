@@ -35,6 +35,8 @@ use roads::{net, Site};
 
 static STORY: AtomicBool = AtomicBool::new(false);
 static AWAY: AtomicBool = AtomicBool::new(false);
+/// On the road before the weather's turned.
+static DRY: AtomicBool = AtomicBool::new(false);
 
 /// Is it the story that's being played (not one of the levels by itself)?
 pub fn on() -> bool {
@@ -107,6 +109,10 @@ fn set_goal(
 		None
 	};
 	*GOAL.lock().unwrap_or_else(|e| e.into_inner()) = g;
+}
+
+pub fn dry() -> bool {
+	on() && DRY.load(Ordering::Relaxed)
 }
 
 pub fn not_away() -> bool {
@@ -506,6 +512,7 @@ fn wheel(
 	let dt = time.delta_secs().min(0.05);
 	let j = &mut *j;
 	AWAY.store(!title.on && (j.aboard || j.stage == Stage::Store || j.stage.leg().is_some()), Ordering::Relaxed);
+	DRY.store(AWAY.load(Ordering::Relaxed) && j.day() > 0.05, Ordering::Relaxed);
 	j.jolt = (j.jolt - dt * 1.6).max(0.0);
 	if title.on || !j.aboard {
 		return;
