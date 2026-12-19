@@ -511,7 +511,7 @@ fn tune_camera(
 						radius: 0.05,
 						outer_angle: 0.7,
 						inner_angle: 0.25,
-						shadows_enabled: false,
+						shadow_maps_enabled: false,
 						..default()
 					},
 					Transform::default()

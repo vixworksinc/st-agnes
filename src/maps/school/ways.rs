@@ -127,7 +127,7 @@ fn gap_edges(
 			color: Color::srgb(1.0, 0.76, 0.48),
 			intensity: 26_000.0,
 			range: 7.0,
-			shadows_enabled: true,
+			shadow_maps_enabled: true,
 			..default()
 		},
 		Transform::from_xyz(GAP + 0.3, 1.7, Z - 1.3)

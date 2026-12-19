@@ -79,11 +79,11 @@ fn tipped(
 	yaw: f32,
 	lift: f32
 ) {
-	let scene: Handle<Scene> = p
+	let scene: Handle<WorldAsset> = p
 		.assets
 		.load(GltfAssetLabel::Scene(0).from_asset(format!("models/{name}/{name}.gltf")));
 	p.commands.spawn((
-		SceneRoot(scene),
+		WorldAssetRoot(scene),
 		Transform::from_translation(at + Vec3::Y * lift)
 			.with_rotation(Quat::from_rotation_y(yaw) * Quat::from_rotation_z(FRAC_PI_2)),
 		Loose

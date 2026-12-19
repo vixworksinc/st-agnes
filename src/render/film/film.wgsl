@@ -5,7 +5,12 @@
 //   white balance, vignette -> film grain (display space) -> tape dropouts, static,
 //   banding, scanlines -> display gamma.
 
-#import bevy_core_pipeline::fullscreen_vertex_shader::FullscreenVertexOutput
+// What Bevy's fullscreen vertex shader hands on (since 0.20 that shader is WESL, so it's
+// written out here rather than imported).
+struct FullscreenVertexOutput {
+    @builtin(position) position: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+};
 
 struct Film {
     // time, aspect, vhs strength, glitch

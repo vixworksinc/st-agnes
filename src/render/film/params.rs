@@ -293,6 +293,7 @@ mod uniform {
 
 	/// Everything the pass reads, packed in vec4s.
 	#[derive(Component, Clone, Copy, Default, Debug, PartialEq, ExtractComponent, ShaderType)]
+	#[extract_app(bevy::render::RenderApp)]
 	pub struct FilmUniform {
 		/// time, aspect, vhs strength, glitch 0..1
 		pub a:    Vec4,

@@ -1,6 +1,7 @@
 //! The customisation screen: a panel of tabs and controls on the left, a live 3D
 //! preview on the right that flies in on whatever is being edited.
 
+use crate::ui::button::Button;
 use bevy::{asset::RenderAssetUsages, core_pipeline::tonemapping::Tonemapping, input::mouse::AccumulatedMouseMotion, input::mouse::AccumulatedMouseScroll, prelude::*, camera::ClearColorConfig, camera::Exposure, render::render_resource::Extent3d, render::render_resource::TextureDimension, render::render_resource::TextureFormat, render::render_resource::TextureUsages, camera::visibility::RenderLayers, ui::FocusPolicy, window::PrimaryWindow};
 
 use super::{
@@ -118,10 +119,10 @@ fn setup_preview(
 		Camera {
 			order: -10,
 			is_active: false,
-			target: cz.image.clone().into(),
 			clear_color: ClearColorConfig::Custom(Color::srgb(0.045, 0.05, 0.06)),
 			..default()
 		},
+		bevy::camera::RenderTarget::from(cz.image.clone()),
 		Exposure { ev100: 9.8 },
 		Tonemapping::TonyMcMapface,
 		Msaa::Off,
@@ -143,7 +144,7 @@ fn setup_preview(
 				intensity: lm,
 				color: col,
 				range: 20.0,
-				shadows_enabled: false,
+				shadow_maps_enabled: false,
 				..default()
 			},
 			Transform::from_translation(pos),
@@ -337,7 +338,7 @@ fn spawn_ui(
 			.with_children(|p| left_panel(p));
 			root.spawn((
 				PreviewPane,
-				Button,
+				Button::default(),
 				Node {
 					height: Val::Percent(100.0),
 					aspect_ratio: Some(IMG.0 as f32 / IMG.1 as f32),
@@ -352,7 +353,7 @@ fn left_panel(p: &mut ChildSpawnerCommands) {
 	p.spawn((
 		Text::new("CHARACTER"),
 		TextFont {
-			font_size: 34.0,
+			font_size: FontSize::Px(34.0),
 			..default()
 		},
 		Face::Display,
@@ -393,7 +394,7 @@ fn left_panel(p: &mut ChildSpawnerCommands) {
 			PresetName,
 			Text::new(""),
 			TextFont {
-				font_size: 14.0,
+				font_size: FontSize::Px(14.0),
 				..default()
 			},
 			Face::Semibold,
@@ -422,7 +423,7 @@ fn left_panel(p: &mut ChildSpawnerCommands) {
 		StatusLine,
 		Text::new(""),
 		TextFont {
-			font_size: 13.0,
+			font_size: FontSize::Px(13.0),
 			..default()
 		},
 		Face::Italic,

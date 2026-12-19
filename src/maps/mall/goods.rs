@@ -728,7 +728,7 @@ pub fn furnish(
 						color: c,
 						intensity: 60_000.0,
 						range: 5.0,
-						shadows_enabled: false,
+						shadow_maps_enabled: false,
 						..default()
 					},
 					Transform::from_translation(at(x, 4.0, 2.7))

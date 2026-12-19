@@ -72,7 +72,6 @@ pub struct AcousticSource {
 }
 
 impl Decodable for AcousticSource {
-	type DecoderItem = f32;
 	type Decoder = FxSource<<AudioSource as Decodable>::Decoder>;
 
 	fn decoder(&self) -> Self::Decoder {
@@ -98,13 +97,13 @@ pub struct FxSource<S> {
 	quiet:  usize
 }
 
-impl<S: bevy::audio::Source<Item = i16>> FxSource<S> {
+impl<S: bevy::audio::Source<Item = f32>> FxSource<S> {
 	pub fn new(
 		inner: S,
 		shared: Arc<SharedParams>
 	) -> Self {
-		let ch = inner.channels().max(1) as usize;
-		let fs = inner.sample_rate().max(8000) as f32;
+		let ch = inner.channels().get().max(1) as usize;
+		let fs = inner.sample_rate().get().max(8000) as f32;
 		let start = shared.load();
 		FxSource {
 			inner,
@@ -123,7 +122,7 @@ impl<S: bevy::audio::Source<Item = i16>> FxSource<S> {
 	}
 }
 
-impl<S: bevy::audio::Source<Item = i16>> Iterator for FxSource<S> {
+impl<S: bevy::audio::Source<Item = f32>> Iterator for FxSource<S> {
 	type Item = f32;
 
 	fn next(&mut self) -> Option<f32> {
@@ -151,7 +150,7 @@ impl<S: bevy::audio::Source<Item = i16>> Iterator for FxSource<S> {
 		}
 		let x = if !self.ended {
 			match self.inner.next() {
-				Some(s) => s as f32 / 32768.0,
+				Some(s) => s,
 				None => {
 					self.ended = true;
 					self.tail = (self.shared.tail() * self.fs) as usize * self.ch;
@@ -183,15 +182,15 @@ impl<S: bevy::audio::Source<Item = i16>> Iterator for FxSource<S> {
 	}
 }
 
-impl<S: bevy::audio::Source<Item = i16>> bevy::audio::Source for FxSource<S> {
-	fn current_frame_len(&self) -> Option<usize> {
+impl<S: bevy::audio::Source<Item = f32>> bevy::audio::Source for FxSource<S> {
+	fn current_span_len(&self) -> Option<usize> {
 		None
 	}
-	fn channels(&self) -> u16 {
-		self.ch as u16
+	fn channels(&self) -> std::num::NonZeroU16 {
+		std::num::NonZeroU16::new(self.ch as u16).unwrap_or(std::num::NonZeroU16::MIN)
 	}
-	fn sample_rate(&self) -> u32 {
-		self.fs as u32
+	fn sample_rate(&self) -> std::num::NonZeroU32 {
+		std::num::NonZeroU32::new(self.fs as u32).unwrap_or(std::num::NonZeroU32::MIN)
 	}
 	fn total_duration(&self) -> Option<std::time::Duration> {
 		None

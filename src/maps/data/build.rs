@@ -229,7 +229,7 @@ pub fn environment(
 		commands.insert_resource(ClearColor(col(c)));
 	}
 	if let Some(a) = &env.ambient {
-		commands.insert_resource(AmbientLight {
+		commands.insert_resource(GlobalAmbientLight {
 			color: col(a.color),
 			brightness: a.brightness,
 			..default()
@@ -257,7 +257,7 @@ pub fn sun(
 			DirectionalLight {
 				color: col(s.color),
 				illuminance: s.illuminance,
-				shadows_enabled: s.shadows,
+				shadow_maps_enabled: s.shadows,
 				..default()
 			},
 			Transform::from_translation(v(s.at)).looking_at(v(s.look_at), Vec3::Y),
@@ -744,7 +744,7 @@ impl Interp<'_, '_, '_, '_, '_> {
 					self.register(scope, name, None, Some(idx));
 				}
 				let scene = self.host.assets.load(GltfAssetLabel::Scene(0).from_asset(path));
-				let mut e = self.b.commands.spawn((SceneRoot(scene), t));
+				let mut e = self.b.commands.spawn((WorldAssetRoot(scene), t));
 				if let Some(p) = push {
 					e.insert(Pushable {
 						half:   p.half.0,
@@ -845,7 +845,7 @@ impl Interp<'_, '_, '_, '_, '_> {
 						color: col(*color),
 						intensity: *intensity,
 						range: *range,
-						shadows_enabled: *shadows,
+						shadow_maps_enabled: *shadows,
 						..default()
 					},
 					Transform::from_translation(xf.point(v(*at)))
@@ -876,7 +876,7 @@ impl Interp<'_, '_, '_, '_, '_> {
 						range: *range,
 						inner_angle: inner.to_radians(),
 						outer_angle: outer.to_radians(),
-						shadows_enabled: *shadows,
+						shadow_maps_enabled: *shadows,
 						..default()
 					},
 					Transform::from_translation(xf.point(v(*at))).looking_at(xf.point(v(*look_at)), Vec3::Y)

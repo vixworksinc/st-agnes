@@ -1,5 +1,6 @@
 //! The editor's look: one dark theme, the game's fonts, and the pieces every panel is built from.
 
+use crate::ui::button::Button;
 use bevy::{prelude::*, window::PrimaryWindow};
 
 use super::{state::Cmd, Editor};
@@ -84,7 +85,7 @@ pub fn text(
 	(
 		Text::new(s),
 		TextFont {
-			font_size: size,
+			font_size: FontSize::Px(size),
 			..default()
 		},
 		TextColor(color)
@@ -123,11 +124,12 @@ pub fn button(
 	min_w: f32
 ) -> Entity {
 	p.spawn((
-		Button,
+		Button::default(),
 		Btn(cmd.clone()),
 		Tip(tip.into()),
 		look,
 		Node {
+			border_radius: BorderRadius::all(Val::Px(5.0)),
 			min_width: Val::Px(min_w),
 			padding: UiRect::axes(Val::Px(10.0), Val::Px(5.0)),
 			flex_direction: FlexDirection::Column,
@@ -137,8 +139,7 @@ pub fn button(
 			..default()
 		},
 		BackgroundColor(look.base),
-		BorderColor::all(PANEL_EDGE),
-		BorderRadius::all(Val::Px(5.0))
+		BorderColor::all(PANEL_EDGE)
 	))
 	.with_children(|b| {
 		b.spawn((text(label, BODY, TEXT), BtnLabel(cmd.clone())));

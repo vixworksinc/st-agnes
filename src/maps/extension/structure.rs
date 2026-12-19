@@ -58,7 +58,7 @@ pub(super) fn build_now(
 		ResMut<Colliders>
 	)> = SystemState::new(world);
 	{
-		let (mut commands, mut meshes, mut mats, mut images, assets, mut colliders) = state.get_mut(world);
+		let (mut commands, mut meshes, mut mats, mut images, assets, mut colliders) = state.get_mut(world).expect("the extension's build params");
 		let mut b = Builder {
 			commands:  &mut commands,
 			meshes:    &mut meshes,

@@ -243,7 +243,7 @@ pub(super) fn effects(
 				commands.entity(e).despawn();
 			}
 		}
-		if let Some(m) = power.lamps.get(i).and_then(|h| mats.get_mut(h)) {
+		if let Some(mut m) = power.lamps.get(i).and_then(|h| mats.get_mut(h)) {
 			m.base_color = Color::srgb(0.1, 0.9, 0.2);
 			m.emissive = LinearRgba::rgb(0.5, 9.0, 1.0);
 		}
@@ -255,7 +255,7 @@ pub(super) fn effects(
 				color: Color::srgb(0.4, 1.0, 0.5),
 				intensity: 6_000.0,
 				range: 3.5,
-				shadows_enabled: false,
+				shadow_maps_enabled: false,
 				..default()
 			},
 			Transform::from_translation(spec.at + spec.facing * 0.5)

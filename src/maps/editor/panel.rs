@@ -1,6 +1,7 @@
 //! The property panel: what the selection is, in plain words, with number fields and a material
 //! picker. The raw file text only shows under "Advanced".
 
+use crate::ui::button::Button;
 use bevy::prelude::*;
 
 use super::{
@@ -59,7 +60,7 @@ fn field_box(
 	.with_children(|c| {
 		c.spawn(text(f.label().replace(" above floor", ""), SMALL, DIM));
 		c.spawn((
-			Button,
+			Button::default(),
 			Btn(Cmd::Field(f)),
 			Tip(format!("{}\n{}", f.label(), f.tip())),
 			Look {
@@ -68,6 +69,7 @@ fn field_box(
 				press: Color::srgb(0.1, 0.2, 0.32)
 			},
 			Node {
+				border_radius: BorderRadius::all(Val::Px(4.0)),
 				height: Val::Px(30.0),
 				justify_content: JustifyContent::Center,
 				align_items: AlignItems::Center,
@@ -75,8 +77,7 @@ fn field_box(
 				..default()
 			},
 			BackgroundColor(Color::srgb(0.07, 0.075, 0.09)),
-			BorderColor::all(PANEL_EDGE),
-			BorderRadius::all(Val::Px(4.0))
+			BorderColor::all(PANEL_EDGE)
 		))
 		.with_child((FieldValue(f), text("", BODY + 1.0, TEXT)));
 	});
@@ -259,7 +260,7 @@ fn build(
 	if ed.sel_material().is_some() {
 		section(p, "Material (what it looks like)");
 		p.spawn((
-			Button,
+			Button::default(),
 			Btn(Cmd::OpenMaterials),
 			Tip(
 				"Material\nClick to see every material in this map as a coloured swatch with its name, and pick one."
@@ -267,6 +268,7 @@ fn build(
 			),
 			Look::NORMAL,
 			Node {
+				border_radius: BorderRadius::all(Val::Px(5.0)),
 				width: Val::Percent(100.0),
 				padding: UiRect::all(Val::Px(6.0)),
 				column_gap: Val::Px(10.0),
@@ -275,8 +277,7 @@ fn build(
 				..default()
 			},
 			BackgroundColor(BTN),
-			BorderColor::all(PANEL_EDGE),
-			BorderRadius::all(Val::Px(5.0))
+			BorderColor::all(PANEL_EDGE)
 		))
 		.with_children(|b| {
 			b.spawn((
@@ -301,16 +302,16 @@ fn build(
 		super::chrome::act_button(r, Action::Focus);
 	});
 	p.spawn((
-		Button,
+		Button::default(),
 		Btn(Cmd::ToggleAdvanced),
 		Tip("Advanced\nShow the object's settings exactly as they are written in the map file (read-only).".into()),
 		Look::NORMAL,
 		Node {
+			border_radius: BorderRadius::all(Val::Px(4.0)),
 			padding: UiRect::axes(Val::Px(8.0), Val::Px(4.0)),
 			..default()
 		},
-		BackgroundColor(BTN),
-		BorderRadius::all(Val::Px(4.0))
+		BackgroundColor(BTN)
 	))
 	.with_child(text(
 		if ed.advanced { "Advanced (hide)" } else { "Advanced..." },

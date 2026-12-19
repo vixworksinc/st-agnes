@@ -325,7 +325,7 @@ fn mist(
 		t.translation = head + back * (0.05 + (0.12 + 0.62 * k) * grow) + Vec3::Y * (0.07 * grow - 0.3 * s * s);
 		t.rotation = cam.rotation * Quat::from_rotation_z(k * 5.1);
 		t.scale = Vec3::splat((0.16 + 0.42 * k) * (0.25 + 0.75 * grow) * (1.0 + s * 0.5));
-		if let Some(mat) = mats.get_mut(&kit.fog) {
+		if let Some(mut mat) = mats.get_mut(&kit.fog) {
 			mat.base_color.set_alpha(0.8 * (1.0 - s / 0.75).powf(1.4));
 		}
 	}

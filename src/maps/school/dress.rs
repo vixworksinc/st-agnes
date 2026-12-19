@@ -55,11 +55,11 @@ impl Put<'_, '_, '_, '_> {
 		half: Vec2,
 		h: f32
 	) {
-		let scene: Handle<Scene> = self
+		let scene: Handle<WorldAsset> = self
 			.assets
 			.load(GltfAssetLabel::Scene(0).from_asset(format!("models/{name}/{name}.gltf")));
 		self.b.commands.spawn((
-			SceneRoot(scene),
+			WorldAssetRoot(scene),
 			Transform::from_translation(at).with_rotation(Quat::from_rotation_y(yaw)),
 			Loose
 		));
@@ -195,7 +195,7 @@ impl Put<'_, '_, '_, '_> {
 				radius: 0.2,
 				inner_angle: 0.5,
 				outer_angle: 1.25,
-				shadows_enabled: false,
+				shadow_maps_enabled: false,
 				..default()
 			},
 			Transform::from_translation(at - Vec3::Y * 0.05).looking_to(Vec3::NEG_Y, Vec3::X),

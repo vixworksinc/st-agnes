@@ -319,7 +319,7 @@ fn lamp(
 				radius: 0.4,
 				inner_angle: angle * 0.6,
 				outer_angle: angle,
-				shadows_enabled: false,
+				shadow_maps_enabled: false,
 				..default()
 			},
 			Transform::from_translation(at).looking_to(Vec3::NEG_Y, Vec3::X),

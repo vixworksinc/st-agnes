@@ -21,7 +21,7 @@ pub(super) fn toggle_light(
 							intensity: 400_000.0,
 							range: 30.0,
 							color: Color::srgb(1.0, 0.97, 0.9),
-							shadows_enabled: false,
+							shadow_maps_enabled: false,
 							..default()
 						},
 						Transform::from_xyz(0.0, 0.3, 0.0)

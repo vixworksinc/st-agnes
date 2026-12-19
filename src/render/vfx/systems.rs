@@ -382,7 +382,7 @@ pub(super) fn torch(
 		if q.0.beam_shaft() {
 			let twin = SpotLight {
 				intensity: params::shaft_intensity(spot.intensity),
-				shadows_enabled: true,
+				shadow_maps_enabled: true,
 				soft_shadows_enabled: false,
 				..spot.clone()
 			};

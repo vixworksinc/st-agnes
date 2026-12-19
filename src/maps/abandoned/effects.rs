@@ -127,7 +127,7 @@ fn ripples(
 		r.age += dt;
 		let f = (r.age / 1.4).min(1.0);
 		tr.scale = Vec3::splat(0.01 + 0.3 * f.sqrt());
-		if let Some(m) = mats.get_mut(&r.mat) {
+		if let Some(mut m) = mats.get_mut(&r.mat) {
 			m.base_color = Color::srgba(0.85, 0.9, 0.95, 0.12 * (1.0 - f).powi(2));
 		}
 	}
@@ -207,7 +207,7 @@ fn scroll_water(
 	let Some(water) = water else { return };
 	let t = time.elapsed_secs();
 	for (h, scale) in &water.0 {
-		if let Some(m) = mats.get_mut(h) {
+		if let Some(mut m) = mats.get_mut(h) {
 			m.uv_transform =
 				Affine2::from_scale_angle_translation(Vec2::splat(*scale), 0.0, Vec2::new(t * 0.012, t * 0.007));
 		}

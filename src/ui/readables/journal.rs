@@ -1,6 +1,7 @@
 //! The journal: everything you have found, reachable from the pause menu, to read
 //! again. Local to you (co-op teammates have their own).
 
+use crate::ui::button::Button;
 use bevy::{prelude::*, ui::FocusPolicy};
 
 use super::{reader::Reader, Journal, Library};
@@ -48,7 +49,7 @@ pub fn spawn_root(mut commands: Commands) {
 			p.spawn((
 				Text::new("JOURNAL"),
 				TextFont {
-					font_size: 40.0,
+					font_size: FontSize::Px(40.0),
 					..default()
 				},
 				Face::Display,
@@ -105,22 +106,22 @@ fn button(
 	width: f32
 ) {
 	p.spawn((
-		Button,
+		Button::default(),
 		click,
 		Node {
+			border_radius: BorderRadius::all(Val::Px(3.0)),
 			width: Val::Px(width),
 			height: Val::Px(34.0),
 			justify_content: JustifyContent::Center,
 			align_items: AlignItems::Center,
 			..default()
 		},
-		BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.06)),
-		BorderRadius::all(Val::Px(3.0))
+		BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.06))
 	))
 	.with_child((
 		Text::new(label),
 		TextFont {
-			font_size: 16.0,
+			font_size: FontSize::Px(16.0),
 			..default()
 		},
 		Face::Semibold,
@@ -203,7 +204,7 @@ pub fn show(
 		p.spawn((
 			Text::new(format!("{} found", journal.found.len())),
 			TextFont {
-				font_size: 14.0,
+				font_size: FontSize::Px(14.0),
 				..default()
 			},
 			Face::Italic,
@@ -213,7 +214,7 @@ pub fn show(
 			p.spawn((
 				Text::new("Nothing yet. Papers, books and photographs you read are kept here."),
 				TextFont {
-					font_size: 16.0,
+					font_size: FontSize::Px(16.0),
 					..default()
 				},
 				TextColor(DIM)
@@ -222,7 +223,7 @@ pub fn show(
 		for idx in journal.found.iter().skip(journal.page * PER_PAGE).take(PER_PAGE) {
 			let Some(r) = lib.0.items.get(*idx) else { continue };
 			p.spawn((
-				Button,
+				Button::default(),
 				JournalRow(*idx),
 				Node {
 					width: Val::Percent(100.0),
@@ -238,7 +239,7 @@ pub fn show(
 				row.spawn((
 					Text::new(r.kind.noun().to_uppercase()),
 					TextFont {
-						font_size: 12.0,
+						font_size: FontSize::Px(12.0),
 						..default()
 					},
 					Face::Osd,
@@ -251,7 +252,7 @@ pub fn show(
 				row.spawn((
 					Text::new(r.title.replace("{name}", "you")),
 					TextFont {
-						font_size: 16.0,
+						font_size: FontSize::Px(16.0),
 						..default()
 					},
 					TextColor(TEXT)

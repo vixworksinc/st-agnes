@@ -334,8 +334,8 @@ pub(super) fn register_wall_swap(
 			}
 		};
 		wall_swap.brick = (
-			assets.load_with_settings("textures/brick_wall_13/brick_wall_13_diff_2k.jpg", repeat(true)),
-			assets.load_with_settings("textures/brick_wall_13/brick_wall_13_nor_gl_2k.jpg", repeat(false))
+			assets.load_builder().with_settings(repeat(true)).load("textures/brick_wall_13/brick_wall_13_diff_2k.jpg"),
+			assets.load_builder().with_settings(repeat(false)).load("textures/brick_wall_13/brick_wall_13_nor_gl_2k.jpg")
 		);
 	}
 	crate::antitile::remember(&wall_swap);

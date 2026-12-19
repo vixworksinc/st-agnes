@@ -55,7 +55,7 @@ pub fn spawn(mut commands: Commands) {
 			p.spawn((
 				Text::new("ST. AGNES"),
 				TextFont {
-					font_size: 120.0,
+					font_size: FontSize::Px(120.0),
 					..default()
 				},
 				crate::hud::Face::Display,
@@ -65,7 +65,7 @@ pub fn spawn(mut commands: Commands) {
 				Blink,
 				Text::new("LOADING..."),
 				TextFont {
-					font_size: 22.0,
+					font_size: FontSize::Px(22.0),
 					..default()
 				},
 				crate::hud::Face::Osd,
@@ -78,7 +78,7 @@ fn wait(
 	mut commands: Commands,
 	time: Res<Time>,
 	server: Res<AssetServer>,
-	scenes: Query<&SceneRoot>,
+	scenes: Query<&WorldAssetRoot>,
 	mut root: Query<(Entity, &mut BackgroundColor, &Children, &mut Loading)>,
 	mut texts: Query<&mut TextColor>,
 	mut blink: Query<&mut Visibility, With<Blink>>

@@ -58,7 +58,7 @@ fn load_fonts(
 		};
 		std::fs::read(&path)
 			.ok()
-			.and_then(|b| Font::try_from_bytes(b).ok())
+			.map(Font::from_bytes)
 			.map(|f| fonts.add(f))
 			.unwrap_or_default()
 	};
@@ -83,14 +83,14 @@ fn apply_fonts(
 	mut q: Query<(&mut TextFont, Option<&Face>), Or<(Added<TextFont>, Changed<Face>)>>
 ) {
 	for (mut tf, face) in &mut q {
-		tf.font = match face.copied().unwrap_or(Face::Regular) {
+		tf.font = FontSource::from(match face.copied().unwrap_or(Face::Regular) {
 			Face::Regular => fonts.regular.clone(),
 			Face::Semibold => fonts.semibold.clone(),
 			Face::Italic => fonts.italic.clone(),
 			Face::Display => fonts.display.clone(),
 			Face::Caption => fonts.caption.clone(),
 			Face::Osd => fonts.osd.clone()
-		};
+		});
 	}
 }
 
@@ -131,13 +131,14 @@ pub const DIM: Color = Color::srgba(0.93, 0.92, 0.89, 0.55);
 
 fn setup(mut commands: Commands) {
 	let font = |size: f32| TextFont {
-		font_size: size,
+		font_size: FontSize::Px(size),
 		..default()
 	};
 
 	// Crosshair: a small soft dot.
 	commands.spawn((
 		Node {
+			border_radius: BorderRadius::MAX,
 			position_type: PositionType::Absolute,
 			left: Val::Percent(50.0),
 			top: Val::Percent(50.0),
@@ -150,8 +151,7 @@ fn setup(mut commands: Commands) {
 			},
 			..default()
 		},
-		BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.6)),
-		BorderRadius::MAX
+		BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.6))
 	));
 
 	spawn_prompt(&mut commands);
@@ -170,7 +170,7 @@ fn setup(mut commands: Commands) {
 			Text::new(""),
 			font(16.0),
 			TextColor(TEXT),
-			TextLayout::new_with_justify(Justify::Center)
+			TextLayout::justify(Justify::Center)
 		));
 
 	// F3 readout.
@@ -194,7 +194,7 @@ fn setup(mut commands: Commands) {
 /// The interaction prompt under the crosshair: a key cap and a label.
 fn spawn_prompt(commands: &mut Commands) {
 	let font = |size: f32| TextFont {
-		font_size: size,
+		font_size: FontSize::Px(size),
 		..default()
 	};
 
@@ -221,6 +221,7 @@ fn spawn_prompt(commands: &mut Commands) {
 			.with_children(|row| {
 				row.spawn((
 					Node {
+						border_radius: BorderRadius::all(Val::Px(4.0)),
 						width: Val::Px(22.0),
 						height: Val::Px(22.0),
 						border: UiRect::all(Val::Px(1.0)),
@@ -229,7 +230,7 @@ fn spawn_prompt(commands: &mut Commands) {
 						..default()
 					},
 					BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.7)),
-					BorderRadius::all(Val::Px(4.0)),
+					
 					BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.25))
 				))
 				.with_child((Text::new("E"), font(13.0), Face::Semibold, TextColor(TEXT)));
@@ -241,7 +242,7 @@ fn spawn_prompt(commands: &mut Commands) {
 /// The pause / start screen.
 fn spawn_pause_screen(commands: &mut Commands) {
 	let font = |size: f32| TextFont {
-		font_size: size,
+		font_size: FontSize::Px(size),
 		..default()
 	};
 

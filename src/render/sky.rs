@@ -118,7 +118,7 @@ fn tick(
 	mut mats: ResMut<Assets<SkyMaterial>>
 ) {
 	for h in &dome {
-		if let Some(m) = mats.get_mut(&h.0) {
+		if let Some(mut m) = mats.get_mut(&h.0) {
 			m.params.sun.w = time.elapsed_secs();
 		}
 	}

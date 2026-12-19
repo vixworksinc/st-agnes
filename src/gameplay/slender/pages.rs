@@ -638,7 +638,7 @@ impl PageReader for MiniReader {
 				p.spawn((
 					Text::new(format!("{count}/{PAGES}")),
 					TextFont {
-						font_size: 20.0,
+						font_size: FontSize::Px(20.0),
 						..default()
 					},
 					Face::Osd,

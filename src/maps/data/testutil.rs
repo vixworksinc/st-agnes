@@ -18,7 +18,7 @@ pub fn test_app() -> App {
 		.init_asset::<Mesh>()
 		.init_asset::<StandardMaterial>()
 		.init_asset::<Image>()
-		.init_asset::<Scene>()
+		.init_asset::<WorldAsset>()
 		.init_resource::<Colliders>()
 		.init_resource::<Player>();
 	// What the game's camera plugin gives every mesh (since Bevy 0.17 it isn't on Mesh3d itself).
@@ -153,7 +153,7 @@ pub fn dump(app: &mut App) -> String {
 				color(p.color),
 				f(p.intensity),
 				f(p.range),
-				p.shadows_enabled
+				p.shadow_maps_enabled
 			);
 		}
 		if let Some(s) = spot {
@@ -164,7 +164,7 @@ pub fn dump(app: &mut App) -> String {
 				f(s.range),
 				f(s.inner_angle),
 				f(s.outer_angle),
-				s.shadows_enabled
+				s.shadow_maps_enabled
 			);
 		}
 		if let Some(d) = sun {
@@ -172,7 +172,7 @@ pub fn dump(app: &mut App) -> String {
 				" sun(color={} illuminance={} shadows={})",
 				color(d.color),
 				f(d.illuminance),
-				d.shadows_enabled
+				d.shadow_maps_enabled
 			);
 		}
 		if let Some(i) = inter {
@@ -197,7 +197,7 @@ pub fn dump(app: &mut App) -> String {
 	if let Some(c) = world.get_resource::<ClearColor>() {
 		out += &format!("clear {}\n", color(c.0));
 	}
-	if let Some(a) = world.get_resource::<AmbientLight>() {
+	if let Some(a) = world.get_resource::<GlobalAmbientLight>() {
 		out += &format!("ambient {} {}\n", color(a.color), f(a.brightness));
 	}
 	out

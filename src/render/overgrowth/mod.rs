@@ -46,7 +46,7 @@ fn mask_blended(mut mats: ResMut<Assets<StandardMaterial>>) {
 	list.retain(
 		|h| match mats.get(h).map(|m| matches!(m.alpha_mode, AlphaMode::Blend)) {
 			Some(true) => {
-				if let Some(m) = mats.get_mut(h) {
+				if let Some(mut m) = mats.get_mut(h) {
 					m.alpha_mode = AlphaMode::Mask(0.35);
 				}
 				false

@@ -172,7 +172,7 @@ fn moonbeam(
 			radius: 0.0,
 			inner_angle: angle * 0.6,
 			outer_angle: angle,
-			shadows_enabled: false,
+			shadow_maps_enabled: false,
 			..default()
 		},
 		Transform::from_translation(at - dir * back).looking_to(dir, Vec3::Y)
@@ -752,7 +752,7 @@ fn staff(p: &mut Build) {
 			color: Color::srgb(1.0, 0.82, 0.58),
 			intensity: if super::POWER { 60_000.0 } else { 0.0 },
 			range: 9.0,
-			shadows_enabled: super::POWER,
+			shadow_maps_enabled: super::POWER,
 			..default()
 		},
 		Transform::from_xyz(-1.1, 2.9, 29.3)
@@ -1030,7 +1030,7 @@ fn lights(p: &mut Build) {
 				intensity: power,
 				range: 22.0,
 				radius: 0.15,
-				shadows_enabled: false,
+				shadow_maps_enabled: false,
 				..default()
 			},
 			Transform::from_xyz(x, y, MID)

@@ -1,6 +1,7 @@
 //! The customiser's building blocks: buttons, labelled rows and the colour picker,
 //! each tagged with a component the screen's systems read.
 
+use crate::ui::button::Button;
 use bevy::prelude::*;
 
 use super::{
@@ -95,7 +96,7 @@ pub fn text(
 	p.spawn((
 		Text::new(s),
 		TextFont {
-			font_size: size,
+			font_size: FontSize::Px(size),
 			..default()
 		},
 		Face::Semibold,
@@ -115,23 +116,23 @@ pub fn button<'a>(
 	tag: impl Bundle
 ) -> EntityCommands<'a> {
 	let mut e = p.spawn((
-		Button,
+		Button::default(),
 		tag,
 		Node {
+			border_radius: BorderRadius::all(Val::Px(3.0)),
 			width: Val::Px(w),
 			height: Val::Px(h),
 			justify_content: JustifyContent::Center,
 			align_items: AlignItems::Center,
 			..default()
 		},
-		BackgroundColor(BTN),
-		BorderRadius::all(Val::Px(3.0))
+		BackgroundColor(BTN)
 	));
 	e.with_children(|b| {
 		b.spawn((
 			Text::new(label),
 			TextFont {
-				font_size: 14.0,
+				font_size: FontSize::Px(14.0),
 				..default()
 			},
 			Face::Semibold,
@@ -168,7 +169,7 @@ pub fn control_row(
 				ParamValue(param),
 				Text::new(""),
 				TextFont {
-					font_size: 14.0,
+					font_size: FontSize::Px(14.0),
 					..default()
 				},
 				Face::Semibold,
@@ -182,12 +183,12 @@ pub fn control_row(
 				PickValue(c),
 				Text::new(""),
 				TextFont {
-					font_size: 14.0,
+					font_size: FontSize::Px(14.0),
 					..default()
 				},
 				Face::Semibold,
 				TextColor(TEXT),
-				TextLayout::new_with_justify(Justify::Center),
+				TextLayout::justify(Justify::Center),
 				Node {
 					width: Val::Px(118.0),
 					justify_content: JustifyContent::Center,
@@ -199,18 +200,18 @@ pub fn control_row(
 		Control::Color(h, label) => {
 			text(r, label, 14.0, DIM, 150.0);
 			r.spawn((
-				Button,
+				Button::default(),
 				HueBtn(h),
 				FocusOn(focus),
 				Node {
+					border_radius: BorderRadius::all(Val::Px(3.0)),
 					width: Val::Px(170.0),
 					height: Val::Px(20.0),
 					border: UiRect::all(Val::Px(2.0)),
 					..default()
 				},
 				BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.3)),
-				BackgroundColor(color(look.hue(h))),
-				BorderRadius::all(Val::Px(3.0))
+				BackgroundColor(color(look.hue(h)))
 			));
 		}
 	});
@@ -222,7 +223,7 @@ pub fn picker(p: &mut ChildSpawnerCommands) {
 		HueTitle,
 		Text::new("COLOUR"),
 		TextFont {
-			font_size: 13.0,
+			font_size: FontSize::Px(13.0),
 			..default()
 		},
 		Face::Semibold,
@@ -260,15 +261,15 @@ pub fn fill_swatches(
 	let colours: &[Rgb] = if hue == Hue::Skin { &SKIN_TONES } else { &GENERAL };
 	for c in colours {
 		p.spawn((
-			Button,
+			Button::default(),
 			Swatch(*c),
 			Node {
+				border_radius: BorderRadius::all(Val::Px(3.0)),
 				width: Val::Px(24.0),
 				height: Val::Px(20.0),
 				..default()
 			},
-			BackgroundColor(color(*c)),
-			BorderRadius::all(Val::Px(3.0))
+			BackgroundColor(color(*c))
 		));
 	}
 }

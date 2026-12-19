@@ -259,7 +259,7 @@ fn order_decals(
 		}
 		done.insert(id);
 		let n = done.len();
-		if let Some(sm) = mats.get_mut(id) {
+		if let Some(mut sm) = mats.get_mut(id) {
 			// Distinct per material kind, small enough not to reorder against other geometry.
 			sm.depth_bias = 0.002 * ((n % 13) as f32 + 1.0);
 		}

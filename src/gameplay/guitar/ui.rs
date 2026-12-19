@@ -97,7 +97,7 @@ fn label<'a>(
 	p.spawn((
 		Text::new(s),
 		TextFont {
-			font_size: size * scale,
+			font_size: FontSize::Px(size * scale),
 			..default()
 		},
 		TextColor(colour),
@@ -351,6 +351,7 @@ fn play(
 				if n.mask & (1 << lane) != 0 {
 					h.spawn((
 						Node {
+							border_radius: BorderRadius::all(px(7.0, s)),
 							position_type: PositionType::Absolute,
 							left: px(lane as f32 * LANE_W + (LANE_W - GEM_W) / 2.0, s),
 							top: px(-100.0, s),
@@ -362,7 +363,7 @@ fn play(
 						},
 						BackgroundColor(LANE_COLOURS[lane]),
 						BorderColor::all(Color::srgb(1.0, 1.0, 1.0)),
-						BorderRadius::all(px(7.0, s)),
+						
 						Gem { note: i, lane }
 					));
 				}
@@ -373,6 +374,7 @@ fn play(
 			let cx = lane as f32 * LANE_W + LANE_W / 2.0;
 			h.spawn((
 				Node {
+					border_radius: BorderRadius::MAX,
 					position_type: PositionType::Absolute,
 					left: px(cx - FRET_D / 2.0, s),
 					top: px(STRUM_Y - FRET_D / 2.0, s),
@@ -385,7 +387,7 @@ fn play(
 				},
 				BackgroundColor(tint(LANE_COLOURS[lane], 0.3)),
 				BorderColor::all(tint(LANE_COLOURS[lane], 0.8)),
-				BorderRadius::MAX,
+				
 				Fret(lane)
 			))
 			.with_children(|f| {
@@ -495,10 +497,10 @@ fn silhouette(
 	.with_children(|f| {
 		// Torch beam, pointing at the stage.
 		abs_rect(f, [50.0, 20.0, 8.0, 40.0], Color::srgba(0.9, 0.85, 0.5, 0.18), s);
-		abs_rect(f, [15.0, 18.0, 28.0, 28.0], ink, s).insert(BorderRadius::MAX);
+		abs_rect(f, [15.0, 18.0, 28.0, 28.0], ink, s).entry::<Node>().and_modify({ let r = BorderRadius::MAX; move |mut n| n.border_radius = r });
 		// The cap.
-		abs_rect(f, [11.0, 10.0, 36.0, 12.0], ink, s).insert(BorderRadius::top(px(8.0, s)));
-		abs_rect(f, [9.0, 44.0, 40.0, 70.0], ink, s).insert(BorderRadius::top(px(14.0, s)));
+		abs_rect(f, [11.0, 10.0, 36.0, 12.0], ink, s).entry::<Node>().and_modify({ let r = BorderRadius::top(px(8.0, s)); move |mut n| n.border_radius = r });
+		abs_rect(f, [9.0, 44.0, 40.0, 70.0], ink, s).entry::<Node>().and_modify({ let r = BorderRadius::top(px(14.0, s)); move |mut n| n.border_radius = r });
 		abs_rect(f, [49.0, 56.0, 7.0, 34.0], ink, s);
 		// Eyes, because they should not be too comfortable to look at.
 		abs_rect(f, [22.0, 27.0, 4.0, 4.0], Color::srgba(0.9, 0.9, 0.6, 0.55), s);
@@ -617,7 +619,7 @@ fn result(
 		})
 		.with_children(|t| {
 			label(t, caption(stars, run.passed), 25.0, WHITE, Face::Italic, s)
-				.insert(TextLayout::new_with_justify(Justify::Center));
+				.insert(TextLayout::justify(Justify::Center));
 		});
 		c.spawn(Node {
 			height: px(6.0, s),

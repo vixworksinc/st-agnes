@@ -6,9 +6,9 @@
 use bevy::prelude::*;
 
 /// Bevy's own (bevy_pbr/src/ssr/ssr.wgsl), loaded as an embedded asset.
-const SSR: &str = "embedded://bevy_pbr/ssr/ssr.wgsl";
-const WAS: &str = "var indirect_light = ssr_specular.rgb;";
-const NOW: &str = "var indirect_light = ssr_specular.rgb;
+const SSR: &str = "embedded://bevy_pbr/ssr.wesl";
+const WAS: &str = "var indirect_light = (ssr_specular.rgb * brdf_sample_value_over_pdf) * fade;";
+const NOW: &str = "var indirect_light = (ssr_specular.rgb * brdf_sample_value_over_pdf) * fade;
     let paint_metal = pbr_input.material.metallic;
     if (paint_metal > 0.03 && paint_metal < 0.12) {
         indirect_light *= 0.09 + 0.75 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0);
@@ -20,7 +20,7 @@ const DONE: &str = "paint_metal";
 /// Bevy 0.17 scales what a lamp or the torch lights up in the fog by the camera's exposure,
 /// where 0.16 used a fixed tenth. At night that's a hundredth of what it was: the torch's cone
 /// through the dust was gone. This puts 0.16's back (only for lamps: the moon's was never fixed).
-const FOG: &str = "embedded://bevy_pbr/volumetric_fog/volumetric_fog.wgsl";
+const FOG: &str = "embedded://bevy_pbr/volumetric_fog/volumetric_fog.wesl";
 const FOG_WAS: &str = "
             let light_factors_per_step = fog_color * light_tint * light_attenuation *
                 scattering * density * step_size_world * light_intensity * exposure;";
@@ -62,6 +62,8 @@ fn patch(ssr: Option<Res<Ssr>>, mut events: MessageReader<AssetEvent<Shader>>, m
 			continue;
 		}
 		let path = s.path.clone();
-		let _ = shaders.insert(*id, Shader::from_wgsl(t.replace(was, now), path));
+		let wesl = matches!(s.source, bevy::shader::Source::Wesl(_));
+		let text = t.replace(was, now);
+		let _ = shaders.insert(*id, if wesl { Shader::from_wesl(text, path) } else { Shader::from_wgsl(text, path) });
 	}
 }

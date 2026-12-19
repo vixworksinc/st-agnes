@@ -76,7 +76,7 @@ fn spawn_beam(
 				intensity: BEAM_LUMENS,
 				range: 28.0,
 				radius: 0.025,
-				shadows_enabled: true,
+				shadow_maps_enabled: true,
 				soft_shadows_enabled: true,
 				// Tight biases: the defaults are sized for 1024 maps and eat the stair edges.
 				shadow_depth_bias: 0.04,
@@ -98,7 +98,7 @@ fn spawn_beam(
 				intensity: 7_000.0,
 				range: 7.0,
 				color: Color::srgb(1.0, 0.92, 0.82),
-				shadows_enabled: true,
+				shadow_maps_enabled: true,
 				..default()
 			},
 			Transform::from_xyz(0.0, 0.0, -1.6)
@@ -122,7 +122,7 @@ fn spawn_hand_camera(
 				clear_color: ClearColorConfig::None,
 				..default()
 			},
-			bevy::render::view::Hdr,
+			bevy::camera::Hdr,
 			Projection::from(PerspectiveProjection {
 				fov: FOV_DEGREES.to_radians(),
 				near: 0.01,

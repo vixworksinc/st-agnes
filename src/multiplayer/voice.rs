@@ -783,12 +783,12 @@ fn code_ui(
 			CodeText,
 			Text::new(format!("GAME CODE\n{code}")),
 			TextFont {
-				font_size: 26.0,
+				font_size: FontSize::Px(26.0),
 				..default()
 			},
 			crate::hud::Face::Osd,
 			TextColor(Color::srgb(0.95, 0.9, 0.7)),
-			TextLayout::new_with_justify(Justify::Right),
+			TextLayout::justify(Justify::Right),
 			Node {
 				position_type: PositionType::Absolute,
 				right: Val::Percent(4.8),
@@ -815,7 +815,7 @@ fn radio_ui(
 			RadioText,
 			Text::new(""),
 			TextFont {
-				font_size: 16.0,
+				font_size: FontSize::Px(16.0),
 				..default()
 			},
 			crate::hud::Face::Osd,
@@ -958,7 +958,7 @@ fn talkers_ui(
 					row.spawn((
 						Text::new(n.clone()),
 						TextFont {
-							font_size: 16.0,
+							font_size: FontSize::Px(16.0),
 							..default()
 						},
 						crate::hud::Face::Osd,

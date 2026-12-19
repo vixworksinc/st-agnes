@@ -33,7 +33,7 @@ pub(super) fn control(
 		if let Some(p) = sec.panel.take() {
 			commands.entity(p).remove::<Interactable>();
 		}
-		if let Some(m) = mats.get_mut(&sec.buttons) {
+		if let Some(mut m) = mats.get_mut(&sec.buttons) {
 			m.emissive = LinearRgba::rgb(20.0, 0.5, 0.2);
 		}
 		if let Some(Ok(mut l)) = sec.glow.map(|g| lights.get_mut(g)) {

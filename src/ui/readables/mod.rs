@@ -136,7 +136,7 @@ fn load(
 	let path = crate::photo::assets_dir().join("fonts").join("Nosifer-Regular.ttf");
 	let nosifer = std::fs::read(path)
 		.ok()
-		.and_then(|b| Font::try_from_bytes(b).ok())
+		.map(Font::from_bytes)
 		.map(|f| fonts.add(f))
 		.unwrap_or_default();
 	commands.insert_resource(ReadFonts { nosifer });

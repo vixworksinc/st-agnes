@@ -44,7 +44,7 @@ impl Song {
 	) -> Option<Song> {
 		let shape = |s: &AudioSource| {
 			let d = s.decoder();
-			(d.sample_rate(), d.channels())
+			(d.sample_rate().get(), d.channels().get())
 		};
 		let first = shape(&parts.first()?.0);
 		let parts = parts
@@ -96,7 +96,7 @@ impl Iterator for Player {
 			let mut sum = None;
 			for (p, lead) in &mut self.parts {
 				if let Some(x) = p.next() {
-					*sum.get_or_insert(0.0) += x as f32 / 32768.0 * if *lead { self.lead } else { 1.0 };
+					*sum.get_or_insert(0.0) += x * if *lead { self.lead } else { 1.0 };
 				}
 			}
 			let Some(x) = sum else {
@@ -111,16 +111,14 @@ impl Iterator for Player {
 }
 
 impl Source for Player {
-	fn current_frame_len(&self) -> Option<usize> {
+	fn current_span_len(&self) -> Option<usize> {
 		None
 	}
-
-	fn channels(&self) -> u16 {
-		self.ears
+	fn channels(&self) -> std::num::NonZeroU16 {
+		std::num::NonZeroU16::new(self.ears).unwrap_or(std::num::NonZeroU16::MIN)
 	}
-
-	fn sample_rate(&self) -> u32 {
-		self.rate
+	fn sample_rate(&self) -> std::num::NonZeroU32 {
+		std::num::NonZeroU32::new(self.rate).unwrap_or(std::num::NonZeroU32::MIN)
 	}
 
 	fn total_duration(&self) -> Option<Duration> {
@@ -130,7 +128,6 @@ impl Source for Player {
 
 impl Decodable for Song {
 	type Decoder = Player;
-	type DecoderItem = f32;
 
 	fn decoder(&self) -> Player {
 		Player {

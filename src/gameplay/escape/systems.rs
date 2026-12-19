@@ -275,7 +275,7 @@ pub(super) fn lamps(
 			(Color::srgb(0.9, 0.55, 0.05), LinearRgba::rgb(5.0, 2.4, 0.1))
 		};
 		if mats.get(&m.0).is_some_and(|x| x.emissive != emissive) {
-			if let Some(x) = mats.get_mut(&m.0) {
+			if let Some(mut x) = mats.get_mut(&m.0) {
 				x.base_color = base;
 				x.emissive = emissive;
 			}

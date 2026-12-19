@@ -99,7 +99,7 @@ fn toggle_flashlight(
 			crate::render::darkness::HAND_ENV_OFF
 		};
 	}
-	if let Some(m) = mats.get_mut(&state.lens) {
+	if let Some(mut m) = mats.get_mut(&state.lens) {
 		m.emissive = if state.on { LENS_ON } else { LinearRgba::BLACK };
 	}
 }

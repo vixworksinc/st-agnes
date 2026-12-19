@@ -97,7 +97,7 @@ pub fn spawn_root(mut commands: Commands) {
 				ReaderHint,
 				Text::new(""),
 				TextFont {
-					font_size: 15.0,
+					font_size: FontSize::Px(15.0),
 					..default()
 				},
 				Face::Regular,
@@ -353,11 +353,11 @@ fn page(
 			let mut e = p.spawn((
 				Text::new(title),
 				TextFont {
-					font_size: tsize,
+					font_size: FontSize::Px(tsize),
 					..default()
 				},
 				TextColor(ink),
-				TextLayout::new_with_justify(if r.kind.printed() {
+				TextLayout::justify(if r.kind.printed() {
 					Justify::Center
 				} else {
 					Justify::Left
@@ -418,17 +418,17 @@ fn page(
 				Text::new(text.clone()),
 				TextFont {
 					font_size: if poster {
-						size * 1.15
+						FontSize::Px(size * 1.15)
 					} else if r.glow {
-						size * 1.25
+						FontSize::Px(size * 1.25)
 					} else {
-						size
+						FontSize::Px(size)
 					},
 					..default()
 				},
 				face,
 				TextColor(ink),
-				TextLayout::new_with_justify(if poster { Justify::Center } else { Justify::Left }),
+				TextLayout::justify(if poster { Justify::Center } else { Justify::Left }),
 				Node {
 					width: Val::Percent(100.0),
 					..default()
@@ -449,7 +449,7 @@ fn page(
 			p.spawn((
 				Text::new(format!("- {} -", index + 1)),
 				TextFont {
-					font_size: 13.0 * scale.max(0.8),
+					font_size: FontSize::Px(13.0 * scale.max(0.8)),
 					..default()
 				},
 				Face::Regular,
@@ -471,8 +471,8 @@ pub fn nosifer_font(
 	mut q: Query<&mut TextFont, With<Nosifer>>
 ) {
 	for mut tf in &mut q {
-		if tf.font != fonts.nosifer {
-			tf.font = fonts.nosifer.clone();
+		if tf.font != FontSource::from(fonts.nosifer.clone()) {
+			tf.font = FontSource::from(fonts.nosifer.clone());
 		}
 	}
 }

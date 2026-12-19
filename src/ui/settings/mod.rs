@@ -3,6 +3,7 @@
 //! %APPDATA%\StAgnes\settings.txt. Also the pause menu's buttons, and restarting a
 //! run in place (the world is rebuilt; the window and the music carry on).
 
+use crate::ui::button::Button;
 use bevy::{audio::AudioSink, audio::GlobalVolume, audio::Volume, post_process::dof::DepthOfField, post_process::dof::DepthOfFieldMode, post_process::motion_blur::MotionBlur, prelude::*, camera::Projection, window::CursorGrabMode, window::MonitorSelection, window::PresentMode, window::PrimaryWindow, window::WindowMode};
 
 use crate::{
@@ -140,23 +141,23 @@ fn button(
 	width: f32
 ) {
 	p.spawn((
-		Button,
+		Button::default(),
 		click,
 		Node {
+			border_radius: BorderRadius::all(Val::Px(3.0)),
 			width: Val::Px(width),
 			height: Val::Px(size * 2.1),
 			justify_content: JustifyContent::Center,
 			align_items: AlignItems::Center,
 			..default()
 		},
-		BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.06)),
-		BorderRadius::all(Val::Px(3.0))
+		BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.06))
 	))
 	.with_children(|b| {
 		b.spawn((
 			Text::new(label),
 			TextFont {
-				font_size: size,
+				font_size: FontSize::Px(size),
 				..default()
 			},
 			Face::Semibold,
@@ -221,7 +222,7 @@ fn build_ui(
 			p.spawn((
 				Text::new("SETTINGS"),
 				TextFont {
-					font_size: 40.0,
+					font_size: FontSize::Px(40.0),
 					..default()
 				},
 				Face::Display,
@@ -245,9 +246,10 @@ fn build_ui(
 			.with_children(|t| {
 				for (i, name) in TABS.iter().enumerate() {
 					t.spawn((
-						Button,
+						Button::default(),
 						Click::Tab(i),
 						Node {
+							border_radius: BorderRadius::all(Val::Px(3.0)),
 							width: Val::Px(116.0),
 							height: Val::Px(36.0),
 							flex_direction: FlexDirection::Column,
@@ -256,15 +258,14 @@ fn build_ui(
 							row_gap: Val::Px(5.0),
 							..default()
 						},
-						BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.06)),
-						BorderRadius::all(Val::Px(3.0))
+						BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.06))
 					))
 					.with_children(|b| {
 						b.spawn((
 							TabLabel(i),
 							Text::new(*name),
 							TextFont {
-								font_size: 15.0,
+								font_size: FontSize::Px(15.0),
 								..default()
 							},
 							Face::Semibold,
@@ -306,7 +307,7 @@ fn build_ui(
 					r.spawn((
 						Text::new(label),
 						TextFont {
-							font_size: 16.0,
+							font_size: FontSize::Px(16.0),
 							..default()
 						},
 						TextColor(DIM),
@@ -327,12 +328,12 @@ fn build_ui(
 						ValueText(row),
 						Text::new(""),
 						TextFont {
-							font_size: 16.0,
+							font_size: FontSize::Px(16.0),
 							..default()
 						},
 						Face::Semibold,
 						TextColor(TEXT),
-						TextLayout::new_with_justify(Justify::Center),
+						TextLayout::justify(Justify::Center),
 						Node {
 							width: Val::Px(if def.is_some() { 70.0 } else { 130.0 }),
 							justify_content: JustifyContent::Center,

@@ -14,7 +14,7 @@ pub(super) fn setup_sky(
 	// Night: only a little blue skylight. Indoors it's dark without a torch.
 	// Out in the woods you get 40 m from the walls and no further.
 	crate::player::WORLD_LIMIT.store(40f32.to_bits(), std::sync::atomic::Ordering::Relaxed);
-	commands.insert_resource(AmbientLight {
+	commands.insert_resource(GlobalAmbientLight {
 		color: darkness::AMBIENT_COLOR,
 		brightness: darkness::AMBIENT_INDOORS,
 		..default()

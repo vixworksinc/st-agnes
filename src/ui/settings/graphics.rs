@@ -74,7 +74,8 @@ pub(super) fn graphics(
 			Some(quality_level) => {
 				commands.entity(e).insert(ScreenSpaceAmbientOcclusion {
 					quality_level,
-					constant_object_thickness: 0.4
+					constant_object_thickness: 0.4,
+					..default()
 				});
 			}
 			None => {
@@ -83,12 +84,15 @@ pub(super) fn graphics(
 		}
 		if ssr {
 			commands.entity(e).insert(ScreenSpaceReflections {
-				perceptual_roughness_threshold: 0.25,
+				// (0.16-0.19 had one cut-off, 0.25; 0.20 fades in and out: no fade-in, out just under it.)
+			min_perceptual_roughness:  0.0..0.0001,
+			max_perceptual_roughness:  0.24..0.25,
 				thickness:                      0.25,
 				linear_steps:                   24,
 				linear_march_exponent:          1.0,
 				bisection_steps:                4,
-				use_secant:                     true
+				use_secant:                     true,
+				..default()
 			});
 		} else {
 			commands.entity(e).remove::<ScreenSpaceReflections>();

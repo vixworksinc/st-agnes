@@ -219,7 +219,7 @@ pub(crate) fn lights(
 		let want = if on { Visibility::Inherited } else { Visibility::Hidden };
 		if *v != want {
 			*v = want;
-			if let Some(m) = mats.get_mut(&tube.panel) {
+			if let Some(mut m) = mats.get_mut(&tube.panel) {
 				m.emissive = if on { tube.glow } else { LinearRgba::BLACK };
 			}
 		}

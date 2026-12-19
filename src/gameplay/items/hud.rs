@@ -31,7 +31,7 @@ pub(super) fn setup_hud(
 		return;
 	}
 	let font = |s: f32| TextFont {
-		font_size: s,
+		font_size: FontSize::Px(s),
 		..default()
 	};
 	let shadow = TextShadow {
@@ -117,11 +117,12 @@ fn spawn_viewfinder(
 					width: Val::Px(120.0),
 					..default()
 				},
-				TextLayout::new_with_justify(Justify::Center)
+				TextLayout::justify(Justify::Center)
 			));
 			// Shutter button.
 			p.spawn((
 				Node {
+					border_radius: BorderRadius::MAX,
 					position_type: PositionType::Absolute,
 					right: Val::Percent(4.0),
 					top: Val::Percent(50.0),
@@ -131,8 +132,7 @@ fn spawn_viewfinder(
 					border: UiRect::all(Val::Px(3.0)),
 					..default()
 				},
-				BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.85)),
-				BorderRadius::MAX
+				BorderColor::all(Color::srgba(1.0, 1.0, 1.0, 0.85))
 			));
 		});
 	commands.spawn((
@@ -181,6 +181,7 @@ fn spawn_items_panel(
 			.with_children(|row| {
 				row.spawn((
 					Node {
+						border_radius: BorderRadius::all(Val::Px(4.0)),
 						width: Val::Px(22.0),
 						height: Val::Px(22.0),
 						border: UiRect::all(Val::Px(1.0)),
@@ -189,7 +190,7 @@ fn spawn_items_panel(
 						..default()
 					},
 					BorderColor::all(Color::srgba(1.0, 0.55, 0.3, 0.9)),
-					BorderRadius::all(Val::Px(4.0)),
+					
 					BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.3))
 				))
 				.with_child((Text::new("G"), font(13.0), Face::Semibold, TextColor(TEXT)));

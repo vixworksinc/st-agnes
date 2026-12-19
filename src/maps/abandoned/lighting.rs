@@ -28,7 +28,7 @@ pub(super) fn moon(b: &mut Builder) {
 			// Moonlight: cool and dim, still with crisp shadows.
 			color: crate::render::darkness::MOON_COLOR,
 			illuminance: crate::render::darkness::MOON_LUX,
-			shadows_enabled: true,
+			shadow_maps_enabled: true,
 			shadow_depth_bias: 0.02,
 			shadow_normal_bias: 1.0,
 			// Contact-hardening shadows: sharp where things touch, softer further away.
@@ -66,7 +66,7 @@ pub(super) fn light(mut b: &mut Builder) {
 				color: Color::srgb(0.62, 0.72, 1.0),
 				intensity: intensity * crate::render::darkness::WINDOW_BOUNCE,
 				range,
-				shadows_enabled: false,
+				shadow_maps_enabled: false,
 				..default()
 			},
 			Transform::from_translation(p)

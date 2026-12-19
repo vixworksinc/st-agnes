@@ -410,7 +410,7 @@ pub fn drive_panels(
 	let Some(looks) = &lv.looks else { return };
 	let panel = mood(lv.maze.style).panel;
 	for (i, h) in looks.flicker.iter().enumerate() {
-		if let Some(m) = mats.get_mut(h) {
+		if let Some(mut m) = mats.get_mut(h) {
 			let f = flicker(time.elapsed_secs(), i);
 			m.emissive = LinearRgba::rgb(panel.red * f, panel.green * f, panel.blue * f);
 		}
@@ -420,7 +420,7 @@ pub fn drive_panels(
 /// What the world looked like before you went in.
 pub struct Outside {
 	clear:   ClearColor,
-	ambient: AmbientLight,
+	ambient: GlobalAmbientLight,
 	fog:     Option<DistanceFog>,
 	suns:    Vec<(Entity, f32)>
 }
@@ -517,7 +517,7 @@ pub fn atmosphere(
 	fx: Res<super::fx::Fx>,
 	player: Res<Player>,
 	mut clear: ResMut<ClearColor>,
-	mut ambient: ResMut<AmbientLight>,
+	mut ambient: ResMut<GlobalAmbientLight>,
 	mut cam: Query<Option<&mut DistanceFog>, With<WorldCamera>>,
 	mut suns: Query<(Entity, &mut DirectionalLight)>,
 	mut saved: Local<Option<Outside>>,
@@ -567,7 +567,7 @@ pub fn atmosphere(
 		return;
 	}
 	clear.0 = Color::LinearRgba(g.clear);
-	*ambient = AmbientLight {
+	*ambient = GlobalAmbientLight {
 		color: Color::LinearRgba(g.ambient),
 		brightness: g.lux,
 		..out.ambient.clone()

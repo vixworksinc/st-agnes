@@ -109,7 +109,7 @@ pub fn open(
 					color: Color::srgb(1.0, 0.12, 0.1),
 					intensity: 9_000.0,
 					range: 6.0,
-					shadows_enabled: false,
+					shadow_maps_enabled: false,
 					..default()
 				},
 				Transform::from_xyz(0.0, 0.0, 0.5)

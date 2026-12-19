@@ -72,7 +72,7 @@ pub fn dazzle_from(
 /// Keeps the ambient at the level of wherever the player stands (not in the yellow rooms).
 pub fn follow_ambient(
 	player: Res<Player>,
-	mut ambient: ResMut<AmbientLight>
+	mut ambient: ResMut<GlobalAmbientLight>
 ) {
 	if backrooms::inside(player.pos) {
 		return;

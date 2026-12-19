@@ -305,7 +305,7 @@ fn setup(
 		},
 		Text::new("[Space]  look away"),
 		TextFont {
-			font_size: 18.0,
+			font_size: FontSize::Px(18.0),
 			..default()
 		},
 		TextColor(Color::srgba(0.8, 0.8, 0.8, 0.0)),
@@ -355,7 +355,7 @@ fn attach(
 					intensity: 0.0,
 					range: 7.0,
 					radius: 0.15,
-					shadows_enabled: true,
+					shadow_maps_enabled: true,
 					shadow_depth_bias: 0.35,
 					shadow_normal_bias: 1.8,
 					..default()
@@ -462,7 +462,7 @@ fn update_picture(
 	let got: Vec<Decoded> = feed.got.lock().map(|r| r.try_iter().collect()).unwrap_or_default();
 	for (i, px, glow) in got {
 		feed.pending = false;
-		if let Some(img) = images.get_mut(&feed.image) {
+		if let Some(mut img) = images.get_mut(&feed.image) {
 			img.data = Some(px);
 		}
 		feed.shown = Some(i);

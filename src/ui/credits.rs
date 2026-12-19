@@ -6,6 +6,7 @@
 //! Hold Space to fast-forward. When the roll is done it fades off to the end
 //! card underneath (files, time, press R).
 
+use crate::ui::button::Button;
 use std::sync::Arc;
 
 use bevy::{
@@ -326,13 +327,13 @@ fn spawn(commands: &mut Commands) {
 		(
 			Text::new(s),
 			TextFont {
-				font_size: size,
+				font_size: FontSize::Px(size),
 				..default()
 			},
 			TextColor(c),
 			BaseAlpha(c.alpha()),
 			face,
-			TextLayout::new_with_justify(Justify::Center)
+			TextLayout::justify(Justify::Center)
 		)
 	};
 	commands

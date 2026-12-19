@@ -47,7 +47,7 @@ pub fn build(
 			range: 9.0,
 			inner_angle: 0.5,
 			outer_angle: 1.2,
-			shadows_enabled: false,
+			shadow_maps_enabled: false,
 			..default()
 		},
 		Transform::from_xyz(1.5, 3.3, -10.9).looking_at(Vec3::new(1.5, 4.3, -8.3), Vec3::Y)
@@ -145,7 +145,7 @@ fn lamp(
 			inner_angle: 0.55,
 			outer_angle: 1.15,
 			// (Only the one by the doors casts shadows: they're dear.)
-			shadows_enabled: x == LAMPS[0].0,
+			shadow_maps_enabled: x == LAMPS[0].0,
 			..default()
 		},
 		Transform::from_translation(under - Vec3::Y * 0.05).looking_to(Vec3::NEG_Y, Vec3::X),

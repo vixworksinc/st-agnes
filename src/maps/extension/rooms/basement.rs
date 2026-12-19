@@ -92,7 +92,7 @@ pub(super) fn morgue(
 			intensity: 9_000.0,
 			range: 9.0,
 			radius: 0.2,
-			shadows_enabled: false,
+			shadow_maps_enabled: false,
 			..default()
 		},
 		Transform::from_translation(s.at((bx0 + bx1) * 0.5, 2.4) + Vec3::Y * (s.ceil - s.y - 0.3))
@@ -448,7 +448,7 @@ pub(super) fn boiler(
 					intensity: 2_500.0,
 					range: 6.0,
 					radius: 0.05,
-					shadows_enabled: false,
+					shadow_maps_enabled: false,
 					..default()
 				},
 				Transform::from_translation(front + Vec3::new(-0.25, -0.25, 0.0))

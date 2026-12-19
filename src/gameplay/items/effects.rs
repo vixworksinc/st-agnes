@@ -62,7 +62,7 @@ pub(super) fn fuses(
 					color: Color::srgb(1.0, 0.7, 0.35),
 					intensity: 2_500_000.0,
 					range: 12.0,
-					shadows_enabled: k == 0,
+					shadow_maps_enabled: k == 0,
 					..default()
 				},
 				Transform::from_translation(at + Vec3::new(0.0, 0.25, 0.0)),

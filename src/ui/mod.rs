@@ -1,3 +1,4 @@
+pub mod button;
 pub mod credits;
 pub mod hud;
 pub mod loading;

@@ -527,7 +527,7 @@ mod stem_tests {
 		let mut lens = Vec::new();
 		for (h, _) in &stems {
 			let d = sources.get(h).expect("added").decoder();
-			let (rate, ch) = (d.sample_rate(), d.channels());
+			let (rate, ch) = (d.sample_rate().get(), d.channels().get());
 			let n = d.count();
 			lens.push(n as f32 / (rate as f32 * ch as f32));
 		}

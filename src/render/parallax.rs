@@ -305,7 +305,7 @@ fn apply(
 			if let Some(m) = walls.get(id) {
 				let u = q.uniform(m.extension.base_scale);
 				if m.extension.par != u {
-					if let Some(m) = walls.get_mut(id) {
+					if let Some(mut m) = walls.get_mut(id) {
 						m.extension.par = u;
 					}
 				}
@@ -316,7 +316,7 @@ fn apply(
 			if let Some(m) = facades.get(id) {
 				let u = q.uniform(m.extension.base_scale);
 				if m.extension.par != u {
-					if let Some(m) = facades.get_mut(id) {
+					if let Some(mut m) = facades.get_mut(id) {
 						m.extension.par = u;
 					}
 				}
@@ -344,7 +344,7 @@ fn apply(
 			|| t.max_parallax_layer_count != m.max_parallax_layer_count
 			|| t.parallax_mapping_method != m.parallax_mapping_method
 		{
-			if let Some(m) = std_mats.get_mut(id) {
+			if let Some(mut m) = std_mats.get_mut(id) {
 				m.parallax_depth_scale = t.parallax_depth_scale;
 				m.max_parallax_layer_count = t.max_parallax_layer_count;
 				m.parallax_mapping_method = t.parallax_mapping_method;

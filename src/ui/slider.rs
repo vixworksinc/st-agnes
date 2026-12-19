@@ -3,6 +3,7 @@
 //! ECS side reads the mouse through `Interaction` plus the node's rect, so it works
 //! while the cursor is free (the pause menu).
 
+use crate::ui::button::Button;
 use bevy::{prelude::*, window::PrimaryWindow};
 
 use crate::hud::{Face, DIM, TEXT};
@@ -133,7 +134,7 @@ pub fn spawn_slider<'a>(
 ) -> EntityCommands<'a> {
 	let (min, max, step, log) = (slider.min, slider.max, slider.step, slider.log);
 	let mut track = p.spawn((
-		Button,
+		Button::default(),
 		slider,
 		Node {
 			width: Val::Px(width),
@@ -149,24 +150,24 @@ pub fn spawn_slider<'a>(
 		// The rail.
 		c.spawn((
 			Node {
+				border_radius: BorderRadius::all(Val::Px(2.0)),
 				position_type: PositionType::Absolute,
 				width: Val::Percent(100.0),
 				height: Val::Px(TRACK_HEIGHT),
 				..default()
 			},
-			BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.14)),
-			BorderRadius::all(Val::Px(2.0))
+			BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.14))
 		));
 		c.spawn((
 			SliderFill(id),
 			Node {
+				border_radius: BorderRadius::all(Val::Px(2.0)),
 				position_type: PositionType::Absolute,
 				width: Val::Percent(0.0),
 				height: Val::Px(TRACK_HEIGHT),
 				..default()
 			},
-			BackgroundColor(ACCENT),
-			BorderRadius::all(Val::Px(2.0))
+			BackgroundColor(ACCENT)
 		));
 		// Tick marks and labels, one per step.
 		if !ticks.is_empty() && step > 0.0 {
@@ -184,10 +185,10 @@ pub fn spawn_slider<'a>(
 					},
 					Text::new(*label),
 					TextFont {
-						font_size: 11.0,
+						font_size: FontSize::Px(11.0),
 						..default()
 					},
-					TextLayout::new_with_justify(Justify::Center),
+					TextLayout::justify(Justify::Center),
 					Face::Semibold,
 					TextColor(DIM)
 				));
@@ -207,6 +208,7 @@ pub fn spawn_slider<'a>(
 		c.spawn((
 			SliderHandle(id),
 			Node {
+				border_radius: BorderRadius::all(Val::Px(3.0)),
 				position_type: PositionType::Absolute,
 				left: Val::Percent(0.0),
 				width: Val::Px(HANDLE),
@@ -214,8 +216,7 @@ pub fn spawn_slider<'a>(
 				margin: UiRect::left(Val::Px(-HANDLE / 2.0)),
 				..default()
 			},
-			BackgroundColor(TEXT),
-			BorderRadius::all(Val::Px(3.0))
+			BackgroundColor(TEXT)
 		));
 	});
 	track

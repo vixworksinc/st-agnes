@@ -235,12 +235,15 @@ fn clear_ground(
 		*c = Aabb::new(Vec3::splat(-9999.0), Vec3::splat(-9999.0));
 	}
 	commands.queue(move |world: &mut World| {
-		let mut q = world.query_filtered::<(Entity, &Transform, Option<&Mesh3d>), (Without<ChildOf>, Without<Camera>, Without<crate::body::BodyPart>, Or<(With<Mesh3d>, With<SceneRoot>, With<Interactable>)>)>();
+		let mut q = world.query_filtered::<(Entity, &Transform, Option<&Mesh3d>), (Without<ChildOf>, Without<Camera>, Without<crate::body::BodyPart>, Or<(With<Mesh3d>, With<WorldAssetRoot>, With<Interactable>)>)>();
 		let all: Vec<(Entity, Transform, Option<Handle<Mesh>>)> = q.iter(world).map(|(e, t, m)| (e, *t, m.map(|m| m.0.clone()))).collect();
 		let meshes = world.resource::<Assets<Mesh>>();
 		let gone: Vec<Entity> = all
 			.into_iter()
-			.filter(|(_, t, m)| match m.as_ref().and_then(|m| meshes.get(m)).and_then(bevy::camera::primitives::MeshAabb::compute_aabb) {
+			.filter(|(_, t, m)| match m.as_ref().and_then(|m| meshes.get(m)).and_then(|m| {
+				use bevy::camera::primitives::MeshAabb;
+				m.get_aabb()
+			}) {
 				Some(a) => {
 					let c = t.transform_point(a.center.into());
 					let h = Vec3::from(a.half_extents) * t.scale;

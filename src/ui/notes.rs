@@ -1,6 +1,7 @@
 //! What's new: a card over the title the first time the game's started after an update. A
 //! click anywhere or any key and it's gone, and it doesn't come back until the next one.
 
+use crate::ui::button::Button;
 use bevy::prelude::*;
 
 use crate::{hud::Face, title::Title};
@@ -81,7 +82,7 @@ fn spawn(commands: &mut Commands) {
 		(
 			Text::new(text),
 			TextFont {
-				font_size: size,
+				font_size: FontSize::Px(size),
 				..default()
 			},
 			face,
@@ -93,7 +94,7 @@ fn spawn(commands: &mut Commands) {
 	commands
 		.spawn((
 			Card,
-			Button,
+			Button::default(),
 			Node {
 				position_type: PositionType::Absolute,
 				width: Val::Percent(100.0),

@@ -11,7 +11,7 @@ pub fn spawn_camera(mut commands: Commands) {
 				order: 0,
 				..default()
 			},
-			bevy::render::view::Hdr,
+			bevy::camera::Hdr,
 			Projection::from(PerspectiveProjection {
 				fov: FOV_DEGREES.to_radians(),
 				near: 0.05,
@@ -37,7 +37,8 @@ pub fn spawn_camera(mut commands: Commands) {
 			ShadowFilteringMethod::Temporal,
 			ScreenSpaceAmbientOcclusion {
 				quality_level:             ScreenSpaceAmbientOcclusionQualityLevel::High,
-				constant_object_thickness: 0.4
+				constant_object_thickness: 0.4,
+				..default()
 			},
 			// Reflections in wet floors, glass and polished metal: screen-space
 			// reflections, which need the deferred renderer (see main.rs).
@@ -47,12 +48,15 @@ pub fn spawn_camera(mut commands: Commands) {
 		.id();
 	if !std::env::args().any(|a| a == "--no-ssr") {
 		commands.entity(cam).insert(bevy::pbr::ScreenSpaceReflections {
-			perceptual_roughness_threshold: 0.25,
+			// (0.16-0.19 had one cut-off, 0.25; 0.20 fades in and out: no fade-in, out just under it.)
+			min_perceptual_roughness:  0.0..0.0001,
+			max_perceptual_roughness:  0.24..0.25,
 			thickness:                      0.25,
 			linear_steps:                   24,
 			linear_march_exponent:          1.0,
 			bisection_steps:                4,
-			use_secant:                     true
+			use_secant:                     true,
+			..default()
 		});
 	}
 }

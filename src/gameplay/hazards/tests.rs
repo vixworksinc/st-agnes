@@ -67,7 +67,7 @@ pub(super) fn test(
 				PointLight {
 					intensity: 3_000_000.0,
 					range: 30.0,
-					shadows_enabled: false,
+					shadow_maps_enabled: false,
 					..default()
 				},
 				Transform::from_xyz(-30.5, 6.3, 0.0)

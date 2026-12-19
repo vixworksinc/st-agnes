@@ -28,7 +28,7 @@ pub fn spawn_labels(commands: &mut Commands) {
 			children![(
 				Text::new(""),
 				TextFont {
-					font_size: 12.0,
+					font_size: FontSize::Px(12.0),
 					..default()
 				},
 				TextColor(Color::srgb(1.0, 0.95, 0.7))
@@ -55,7 +55,7 @@ pub fn draw(
 	let d = &ed.doc;
 	let cuboid = |g: &mut Gizmos, lo: Vec3, hi: Vec3, c: Color| {
 		let size = (hi - lo).max(Vec3::splat(0.04));
-		g.cuboid(Transform::from_translation((lo + hi) * 0.5).with_scale(size), c);
+		g.cube(Transform::from_translation((lo + hi) * 0.5).with_scale(size), c);
 	};
 	if ed.map_view {
 		let (cx, cz) = (ed.focus.x.round(), ed.focus.y.round());

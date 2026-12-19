@@ -97,7 +97,7 @@ pub(super) fn broken_roof(
 			color: Color::srgb(0.55, 0.6, 0.8),
 			intensity: 9000.0,
 			range: 9.0,
-			shadows_enabled: false,
+			shadow_maps_enabled: false,
 			..default()
 		},
 		Transform::from_translation(HOLE + Vec3::Y * 1.2)
@@ -122,7 +122,7 @@ pub fn police(
 				range: 40.0,
 				outer_angle: 0.55,
 				inner_angle: 0.15,
-				shadows_enabled: true,
+				shadow_maps_enabled: true,
 				..default()
 			},
 			VolumetricLight,
@@ -168,7 +168,7 @@ pub(super) fn flash(
 			l.color = c;
 			l.intensity = 6_000_000.0 * pulse;
 		}
-		if let Some(m) = mat.and_then(|m| mats.get_mut(&m.0)) {
+		if let Some(mut m) = mat.and_then(|m| mats.get_mut(&m.0)) {
 			m.emissive = if red {
 				LinearRgba::rgb(40.0, 2.0, 1.5)
 			} else {

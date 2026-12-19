@@ -132,7 +132,7 @@ fn emergency_lamp(
 			intensity: 1_800.0,
 			range: 7.0,
 			radius: 0.05,
-			shadows_enabled: false,
+			shadow_maps_enabled: false,
 			..default()
 		},
 		Transform::from_xyz(WX0 + 0.3, BC - 0.3, 0.0)

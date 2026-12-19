@@ -97,7 +97,7 @@ fn spawn_viewfinder(commands: &mut Commands) {
 		(
 			Text::new(s),
 			TextFont {
-				font_size: size * 1.35,
+				font_size: FontSize::Px(size * 1.35),
 				..default()
 			},
 			Face::Osd,
@@ -165,12 +165,12 @@ fn spawn_viewfinder(commands: &mut Commands) {
 					r.spawn((
 						RecDot,
 						Node {
+							border_radius: BorderRadius::MAX,
 							width: Val::Px(12.0),
 							height: Val::Px(12.0),
 							..default()
 						},
-						BackgroundColor(RED),
-						BorderRadius::MAX
+						BackgroundColor(RED)
 					));
 					r.spawn(text("REC", 22.0));
 				});
@@ -216,7 +216,7 @@ fn spawn_end_card(commands: &mut Commands) {
 				EndLine(0),
 				Text::new(""),
 				TextFont {
-					font_size: 18.0,
+					font_size: FontSize::Px(18.0),
 					..default()
 				},
 				Face::Regular,
@@ -237,7 +237,7 @@ fn spawn_end_card(commands: &mut Commands) {
 						EndTitle(layer),
 						Text::new(""),
 						TextFont {
-							font_size: 120.0,
+							font_size: FontSize::Px(120.0),
 							..default()
 						},
 						Face::Display,
@@ -250,7 +250,7 @@ fn spawn_end_card(commands: &mut Commands) {
 				EndLine(1),
 				Text::new(""),
 				TextFont {
-					font_size: 22.0,
+					font_size: FontSize::Px(22.0),
 					..default()
 				},
 				Face::Regular,
@@ -264,7 +264,7 @@ fn spawn_end_card(commands: &mut Commands) {
 				EndLine(2),
 				Text::new(""),
 				TextFont {
-					font_size: 18.0,
+					font_size: FontSize::Px(18.0),
 					..default()
 				},
 				Face::Regular,
@@ -278,7 +278,7 @@ fn spawn_end_card(commands: &mut Commands) {
 				EndLine(3),
 				Text::new(""),
 				TextFont {
-					font_size: 18.0,
+					font_size: FontSize::Px(18.0),
 					..default()
 				},
 				Face::Regular,
@@ -464,7 +464,7 @@ fn tackle_cam(
 				intensity: 230_000.0,
 				range: 9.0,
 				radius: 0.05,
-				shadows_enabled: true,
+				shadow_maps_enabled: true,
 				..default()
 			},
 			Transform::from_translation(end.translation + Vec3::Y * 0.45)

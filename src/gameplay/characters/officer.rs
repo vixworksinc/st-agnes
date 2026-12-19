@@ -120,7 +120,7 @@ pub fn spawn(
 		.id();
 	// (The model looks along +Z.)
 	commands.spawn((
-		SceneRoot(assets.load(GltfAssetLabel::Scene(0).from_asset(file))),
+		WorldAssetRoot(assets.load(GltfAssetLabel::Scene(0).from_asset(file))),
 		Transform::from_rotation(Quat::from_rotation_y(PI)),
 		ChildOf(root)
 	));
@@ -235,7 +235,7 @@ fn ready(
 				radius: 0.02,
 				outer_angle: 0.3,
 				inner_angle: 0.08,
-				shadows_enabled: false,
+				shadow_maps_enabled: false,
 				..default()
 			},
 			Transform::from_xyz(0.0, 0.0, -16.0),
@@ -273,7 +273,7 @@ fn ready(
 					color: Color::srgb(1.0, 0.72, 0.4),
 					intensity: 0.0,
 					range: 32.0,
-					shadows_enabled: false,
+					shadow_maps_enabled: false,
 					..default()
 				},
 				Transform::from_xyz(0.0, 0.028, -0.2),

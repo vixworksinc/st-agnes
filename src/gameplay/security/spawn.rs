@@ -243,7 +243,7 @@ fn spawn_office(
 				color: Color::srgb(0.75, 0.9, 0.85),
 				intensity: 9_000.0,
 				range: 6.0,
-				shadows_enabled: false,
+				shadow_maps_enabled: false,
 				..default()
 			},
 			Transform::from_xyz(-25.0, y0 + 1.2, -6.6)

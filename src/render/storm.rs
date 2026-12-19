@@ -298,7 +298,7 @@ fn roofs(
 	r.top = tops(&cols.0);
 	r.image = images.add(heights_image(&r.top));
 	for h in &rain {
-		if let Some(m) = mats.get_mut(&h.0) {
+		if let Some(mut m) = mats.get_mut(&h.0) {
 			m.heights = r.image.clone();
 		}
 	}
@@ -321,7 +321,7 @@ fn fall(
 	};
 	let here = if backrooms::inside(player.pos) { Visibility::Hidden } else { Visibility::Inherited };
 	vis.set_if_neq(here);
-	let Some(m) = mats.get_mut(&h.0) else { return };
+	let Some(mut m) = mats.get_mut(&h.0) else { return };
 	let eye = cam.translation();
 	// (The brightest from here that are out in it: not the ones under a roof.)
 	let mut found: Vec<(f32, Vec4, Vec4, Vec4)> = vec![];

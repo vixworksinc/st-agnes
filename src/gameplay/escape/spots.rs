@@ -159,7 +159,7 @@ fn build_prop(
 				color: Color::srgb(1.0, 0.6, 0.15),
 				intensity: 1_800.0,
 				range: 2.5,
-				shadows_enabled: false,
+				shadow_maps_enabled: false,
 				..default()
 			},
 			Transform::from_xyz(sz.x * 0.38, sz.y * 0.42, 0.4)

@@ -170,14 +170,14 @@ fn lights(
 				*v = if *on { Visibility::Inherited } else { Visibility::Hidden };
 			}
 		}
-		if let Some(m) = mats.get_mut(panel) {
+		if let Some(mut m) = mats.get_mut(panel) {
 			m.emissive = if *on { build::PANEL } else { LinearRgba::BLACK };
 		}
 	}
 	let banks = floor.room.len();
 	let lit = want[..banks].iter().filter(|on| **on).count() as f32 / banks as f32;
 	for (m, k) in [(&floor.white.0, lit), (&floor.white.1, if want[banks] { 0.5 } else { 0.0 })] {
-		if let Some(m) = mats.get_mut(m) {
+		if let Some(mut m) = mats.get_mut(m) {
 			m.emissive = build::GLOW * k;
 		}
 	}

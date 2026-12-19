@@ -301,7 +301,7 @@ pub(super) fn build_world(
 	mut world: ResMut<Backrooms>,
 	mut staged: Local<Option<Staged>>,
 	assets: Res<AssetServer>,
-	mut scene: Local<Option<Handle<Scene>>>,
+	mut scene: Local<Option<Handle<WorldAsset>>>,
 	mut waited: Local<f32>,
 	time: Res<Time>
 ) {

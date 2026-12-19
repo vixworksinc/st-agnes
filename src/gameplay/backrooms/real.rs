@@ -86,11 +86,11 @@ impl Plan {
 		&self,
 		commands: &mut Commands,
 		colliders: &mut Vec<Aabb>,
-		scene: Handle<Scene>,
+		scene: Handle<WorldAsset>,
 		origin: Vec3
 	) -> Vec<Panel> {
 		commands.spawn((
-			SceneRoot(scene),
+			WorldAssetRoot(scene),
 			Transform::from_translation(origin - Vec3::new(self.corner.x, FLOOR, self.corner.y)),
 			InBackrooms
 		));

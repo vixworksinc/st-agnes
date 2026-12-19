@@ -82,7 +82,7 @@ pub(super) fn cameras(
 			subs.say("Its light's gone red. He'll know where I am.", 2.8);
 		}
 		// The light: off, red when tripped, amber while it's looking at you, else a slow green blink.
-		if let Some(m) = mats.get_mut(&c.led) {
+		if let Some(mut m) = mats.get_mut(&c.led) {
 			m.emissive = if !powered {
 				LinearRgba::BLACK
 			} else if c.tripped > 0.0 {

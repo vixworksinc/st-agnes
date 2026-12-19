@@ -234,7 +234,7 @@ pub(super) fn spawn_thrown(
 				color: Color::srgb(1.0, 0.6, 0.25),
 				intensity: 6_000.0,
 				range: 2.5,
-				shadows_enabled: false,
+				shadow_maps_enabled: false,
 				..default()
 			},
 			Transform::from_xyz(0.0, 0.08, 0.0)

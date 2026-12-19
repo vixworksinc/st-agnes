@@ -110,7 +110,7 @@ pub(super) fn police_up(
 				intensity: 420_000.0,
 				range: 15.0,
 				radius: 0.6,
-				shadows_enabled: false,
+				shadow_maps_enabled: false,
 				..default()
 			},
 			Transform::from_xyz(x, 3.6, -15.5)
@@ -156,7 +156,7 @@ fn spawn_car(
 					intensity: 4_000_000.0,
 					// (The school's are nearer, and shouldn't be seen through its walls.)
 					range: if crate::world::pages() { 24.0 } else { 60.0 },
-					shadows_enabled: false,
+					shadow_maps_enabled: false,
 					..default()
 				},
 				Transform::from_xyz(x, 2.1, 0.1)

@@ -4,6 +4,7 @@
 /// Models on one page of the object library.
 const MODELS_PER_PAGE: usize = 24;
 
+use crate::ui::button::Button;
 use bevy::{prelude::*, ui::FocusPolicy};
 
 use super::{
@@ -120,6 +121,7 @@ fn card(
 ) {
 	p.spawn((
 		Node {
+			border_radius: BorderRadius::all(Val::Px(8.0)),
 			width: Val::Px(width),
 			max_width: Val::Percent(96.0),
 			max_height: Val::Percent(94.0),
@@ -132,7 +134,7 @@ fn card(
 		},
 		BackgroundColor(Color::srgb(0.085, 0.09, 0.11)),
 		BorderColor::all(Color::srgb(0.3, 0.33, 0.4)),
-		BorderRadius::all(Val::Px(8.0)),
+		
 		Interaction::None,
 		FocusPolicy::Block
 	))
@@ -427,7 +429,7 @@ models/{m}"),
 						.unwrap_or(Color::srgb(0.5, 0.5, 0.5));
 					let mine = cur.as_deref() == Some(name);
 					g.spawn((
-						Button,
+						Button::default(),
 						Btn(Cmd::Material(name.clone())),
 						Tip(format!(
 							"{name}\nClick to use this material{}.",
@@ -435,6 +437,7 @@ models/{m}"),
 						)),
 						Look::NORMAL,
 						Node {
+							border_radius: BorderRadius::all(Val::Px(4.0)),
 							width: Val::Px(92.0),
 							height: Val::Px(86.0),
 							overflow: Overflow::clip(),
@@ -446,8 +449,7 @@ models/{m}"),
 							..default()
 						},
 						BackgroundColor(BTN),
-						BorderColor::all(if mine { ACCENT } else { PANEL_EDGE }),
-						BorderRadius::all(Val::Px(4.0))
+						BorderColor::all(if mine { ACCENT } else { PANEL_EDGE })
 					))
 					.with_children(|s| {
 						s.spawn((
@@ -466,7 +468,7 @@ models/{m}"),
 								max_width: Val::Px(84.0),
 								..default()
 							},
-							TextLayout::new_with_linebreak(LineBreak::AnyCharacter)
+							TextLayout::linebreak(LineBreak::AnyCharacter)
 						));
 					});
 				}
@@ -500,16 +502,16 @@ models/{m}"),
 					Look::NORMAL
 				};
 				c.spawn((
-					Button,
+					Button::default(),
 					Btn(Cmd::OpenFile(i)),
 					Tip(format!("{name}\nOpen this map in the editor.")),
 					look,
 					Node {
+						border_radius: BorderRadius::all(Val::Px(4.0)),
 						padding: UiRect::axes(Val::Px(10.0), Val::Px(4.0)),
 						..default()
 					},
-					BackgroundColor(look.base),
-					BorderRadius::all(Val::Px(4.0))
+					BackgroundColor(look.base)
 				))
 				.with_child(text(format!("{name}{tag}"), BODY, TEXT));
 			}
@@ -542,18 +544,18 @@ models/{m}"),
 			}
 			for (i, (what, applied)) in all.iter().enumerate().skip(skip) {
 				c.spawn((
-					Button,
+					Button::default(),
 					Btn(Cmd::HistoryTo(i + 1)),
 					Tip(format!(
 						"Go to this point\nUndoes or redoes changes until \"{what}\" is the last one done."
 					)),
 					Look::NORMAL,
 					Node {
+						border_radius: BorderRadius::all(Val::Px(4.0)),
 						padding: UiRect::axes(Val::Px(10.0), Val::Px(3.0)),
 						..default()
 					},
-					BackgroundColor(BTN),
-					BorderRadius::all(Val::Px(4.0))
+					BackgroundColor(BTN)
 				))
 				.with_child(text(
 					format!("{}.  {what}", i + 1),
@@ -577,13 +579,13 @@ models/{m}"),
 			let name = ed.name_input.clone().unwrap_or_default();
 			c.spawn((
 				Node {
+					border_radius: BorderRadius::all(Val::Px(4.0)),
 					padding: UiRect::axes(Val::Px(10.0), Val::Px(7.0)),
 					border: UiRect::all(Val::Px(1.0)),
 					..default()
 				},
 				BackgroundColor(Color::srgb(0.05, 0.055, 0.07)),
-				BorderColor::all(ACCENT),
-				BorderRadius::all(Val::Px(4.0))
+				BorderColor::all(ACCENT)
 			))
 			.with_child(text(format!("{name}|"), BODY + 3.0, TEXT));
 			let file = super::templates::map_file_name(&name);
@@ -713,6 +715,7 @@ fn build_tour(
 	let Some(step) = ed.tour.current() else { return };
 	p.spawn((
 		Node {
+			border_radius: BorderRadius::all(Val::Px(8.0)),
 			width: Val::Percent(100.0),
 			flex_direction: FlexDirection::Column,
 			row_gap: Val::Px(6.0),
@@ -722,7 +725,7 @@ fn build_tour(
 		},
 		BackgroundColor(Color::srgba(0.07, 0.075, 0.095, 0.97)),
 		BorderColor::all(ACCENT),
-		BorderRadius::all(Val::Px(8.0)),
+		
 		Interaction::None,
 		FocusPolicy::Block
 	))

@@ -491,11 +491,11 @@ fn overlay(
 					CreditText,
 					Text::new(""),
 					TextFont {
-						font_size: 38.0,
+						font_size: FontSize::Px(38.0),
 						..default()
 					},
 					TextColor(Color::srgba(1.0, 1.0, 1.0, 0.0)),
-					TextLayout::new_with_justify(Justify::Center)
+					TextLayout::justify(Justify::Center)
 				));
 			});
 		return;
@@ -748,7 +748,7 @@ fn trip_world(
 fn ambient(
 	party: Res<Party>,
 	player: Res<Player>,
-	mut ambient: ResMut<AmbientLight>,
+	mut ambient: ResMut<GlobalAmbientLight>,
 	mut dirty: Local<bool>
 ) {
 	let level = party.trip.level();

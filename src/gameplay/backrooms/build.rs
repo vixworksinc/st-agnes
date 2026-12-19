@@ -770,7 +770,7 @@ fn safe_room(
 			color: Color::srgb(1.0, 0.82, 0.5),
 			intensity: 320_000.0,
 			range: 11.0,
-			shadows_enabled: true,
+			shadow_maps_enabled: true,
 			..default()
 		},
 		Transform::from_translation(mid + Vec3::Y * (ceil - 0.3)),
@@ -827,7 +827,7 @@ pub fn drive_pool(
 	for (slot, mut light, mut t) in &mut lights {
 		let (Some((d, p)), Some(m)) = (near.get(slot.0), mood) else {
 			light.intensity = 0.0;
-			light.shadows_enabled = false;
+			light.shadow_maps_enabled = false;
 			continue;
 		};
 		t.translation = p.pos;
@@ -840,7 +840,7 @@ pub fn drive_pool(
 		light.color = m.light;
 		light.range = m.light_range;
 		light.intensity = m.light_power * crate::render::darkness::BACKROOMS_PANEL_DIM * level * fade;
-		light.shadows_enabled = slot.0 < SHADOWED;
+		light.shadow_maps_enabled = slot.0 < SHADOWED;
 	}
 }
 

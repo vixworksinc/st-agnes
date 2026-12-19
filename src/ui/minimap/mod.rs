@@ -70,7 +70,7 @@ fn setup(
 	let handle = images.add(img);
 	commands.insert_resource(MapImage(handle.clone()));
 	let font = TextFont {
-		font_size: 14.0,
+		font_size: FontSize::Px(14.0),
 		..default()
 	};
 	let ink = TextColor(Color::srgba(0.94, 0.94, 0.9, 0.85));
@@ -131,7 +131,7 @@ fn setup(
 				OfficeLabel,
 				Text::new("SECURITY"),
 				TextFont {
-					font_size: 13.0,
+					font_size: FontSize::Px(13.0),
 					..default()
 				},
 				crate::hud::Face::Osd,
@@ -233,7 +233,7 @@ fn draw(
 		paint_player(&mut pix, &player);
 	}
 
-	if let Some(img) = images.get_mut(&image.0) {
+	if let Some(mut img) = images.get_mut(&image.0) {
 		if let Some(data) = img.data.as_mut() {
 			for (i, p) in pix.iter().enumerate() {
 				data[i * 4..i * 4 + 4].copy_from_slice(p);

@@ -2,6 +2,7 @@
 //! building you've picked, lightning now and then, all of it through the camcorder. Click to
 //! play and it's night, and you're arriving.
 
+use crate::ui::button::Button;
 use bevy::{pbr::DistanceFog, prelude::*, camera::Exposure, transform::TransformSystems};
 
 use crate::{player::WorldCamera, sky::SkyMaterial, viewmodel::VmCamera};
@@ -71,7 +72,7 @@ fn title(
 	mut cam: Query<(&mut Transform, Option<&mut DistanceFog>, Option<&mut Exposure>), With<WorldCamera>>,
 	mut vm: Query<&mut bevy::camera::visibility::RenderLayers, (With<VmCamera>, Without<WorldCamera>)>,
 	mut sun: Query<&mut DirectionalLight>,
-	(mut ambient, storm): (ResMut<AmbientLight>, Res<crate::render::storm::Storm>),
+	(mut ambient, storm): (ResMut<GlobalAmbientLight>, Res<crate::render::storm::Storm>),
 	mut skies: ResMut<Assets<SkyMaterial>>,
 	mut ui: Query<
 		(Entity, &mut Visibility),
@@ -160,7 +161,7 @@ fn title(
 fn set_storm(
 	l: f32,
 	light: &mut DirectionalLight,
-	ambient: &mut AmbientLight,
+	ambient: &mut GlobalAmbientLight,
 	fog: Option<Mut<DistanceFog>>,
 	exposure: Option<Mut<Exposure>>
 ) {
@@ -600,7 +601,7 @@ fn spawn_menu(
 		(
 			Text::new(text),
 			TextFont {
-				font_size: size,
+				font_size: FontSize::Px(size),
 				..default()
 			},
 			face,
@@ -617,7 +618,7 @@ fn spawn_menu(
 	};
 	let line = |p: &mut ChildSpawnerCommands, label: &str, which: MenuButton, w: f32, size: f32| {
 		p.spawn((
-			Button,
+			Button::default(),
 			MenuLine,
 			which,
 			Node {
@@ -637,7 +638,7 @@ fn spawn_menu(
 	};
 	let field = |p: &mut ChildSpawnerCommands, which: MenuButton, text: &str, w: f32| {
 		p.spawn((
-			Button,
+			Button::default(),
 			which,
 			Node {
 				width: Val::Px(w),
@@ -658,7 +659,7 @@ fn spawn_menu(
 	// One of the two places to go: the one that's up is lit.
 	let place = |p: &mut ChildSpawnerCommands, name: &str, what: &str, which: MenuButton, on: bool| {
 		p.spawn((
-			Button,
+			Button::default(),
 			which,
 			Node {
 				width: Val::Px(222.0),
@@ -745,7 +746,7 @@ fn spawn_menu(
 						t.spawn((
 							Glitch { x, ghost },
 							words("ST. AGNES", 104.0, Face::Display, if ghost { RED.with_alpha(0.55) } else { INK }),
-							TextLayout::new_with_no_wrap(),
+							TextLayout::no_wrap(),
 							fixed(px(x), auto, px(y), auto)
 						));
 					}

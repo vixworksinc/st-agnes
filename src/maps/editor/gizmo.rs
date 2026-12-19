@@ -160,7 +160,7 @@ pub fn draw(
 		if let Some(pl) = ed.placeable(p) {
 			let c = Color::srgba(0.4, 0.9, 1.0, 0.9);
 			let size = pl.size;
-			gizmos.cuboid(
+			gizmos.cube(
 				Transform::from_translation(g + Vec3::new(size.x * 0.5, size.y * 0.5, size.z * 0.5)).with_scale(size),
 				c
 			);
@@ -187,7 +187,7 @@ pub fn draw(
 				gizmos.arrow(a, b, c).with_tip_length(g.len * 0.22);
 			}
 			_ => {
-				gizmos.cuboid(Transform::from_translation(a).with_scale(Vec3::splat(g.dot * 2.0)), c);
+				gizmos.cube(Transform::from_translation(a).with_scale(Vec3::splat(g.dot * 2.0)), c);
 			}
 		}
 	}

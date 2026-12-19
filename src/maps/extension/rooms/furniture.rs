@@ -7,7 +7,7 @@ use super::*;
 pub(super) fn put(
 	b: &mut Builder,
 	plan: &mut Plan,
-	scene: &Handle<Scene>,
+	scene: &Handle<WorldAsset>,
 	at: Vec3,
 	yaw: f32,
 	half: Vec2,
@@ -54,7 +54,7 @@ pub(super) fn wheelchair(
 ) {
 	if claim(plan, at, Vec2::splat(0.5)) {
 		b.commands.spawn((
-			SceneRoot(kit.props.wheelchair.clone()),
+			WorldAssetRoot(kit.props.wheelchair.clone()),
 			Transform::from_translation(at).with_rotation(Quat::from_rotation_y(rng.range(0.0, TAU))),
 			crate::pushable::Pushable {
 				half:   0.45,

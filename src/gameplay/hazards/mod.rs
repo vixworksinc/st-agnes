@@ -93,7 +93,7 @@ pub fn flicker_light(
 			radius: 0.3,
 			inner_angle: 0.55,
 			outer_angle: 1.2,
-			shadows_enabled: false,
+			shadow_maps_enabled: false,
 			..default()
 		},
 		Transform::from_translation(at).looking_to(Vec3::NEG_Y, Vec3::X),

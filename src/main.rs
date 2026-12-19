@@ -16,6 +16,7 @@ mod ui;
 mod world;
 
 // Re-export grouped modules at the crate root so `crate::guard::..` paths keep working.
+use crate::ui::button::Button;
 use bevy::{
 	diagnostic::FrameTimeDiagnosticsPlugin,
 	prelude::*,
@@ -467,15 +468,15 @@ fn fps_strip(
 	}
 	if has("sun") {
 		for mut d in &mut dir {
-			d.shadows_enabled = false;
+			d.shadow_maps_enabled = false;
 		}
 	}
 	if has("lights") {
 		for mut s in &mut spots {
-			s.shadows_enabled = false;
+			s.shadow_maps_enabled = false;
 		}
 		for mut p in &mut points {
-			p.shadows_enabled = false;
+			p.shadow_maps_enabled = false;
 		}
 	}
 	if has("far") {

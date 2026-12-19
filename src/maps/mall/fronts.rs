@@ -243,7 +243,7 @@ impl Build<'_, '_, '_, '_> {
 				radius: 0.1,
 				inner_angle: 0.5,
 				outer_angle: 1.3,
-				shadows_enabled: false,
+				shadow_maps_enabled: false,
 				..default()
 			},
 			Transform::from_translation(at).looking_to(to, if to.y.abs() > 0.9 { Vec3::X } else { Vec3::Y })
@@ -267,11 +267,11 @@ impl Build<'_, '_, '_, '_> {
 		half: Vec2,
 		h: f32
 	) {
-		let scene: Handle<Scene> = self
+		let scene: Handle<WorldAsset> = self
 			.assets
 			.load(GltfAssetLabel::Scene(0).from_asset(format!("models/{name}/{name}.gltf")));
 		self.commands.spawn((
-			SceneRoot(scene),
+			WorldAssetRoot(scene),
 			Transform::from_translation(at)
 				.with_rotation(Quat::from_rotation_y(yaw))
 				.with_scale(Vec3::splat(scale)),
@@ -371,7 +371,7 @@ impl Build<'_, '_, '_, '_> {
 				intensity: 22_000.0,
 				range: 4.5,
 				radius: 0.2,
-				shadows_enabled: false,
+				shadow_maps_enabled: false,
 				..default()
 			},
 			Transform::from_translation(at + n * 0.7)

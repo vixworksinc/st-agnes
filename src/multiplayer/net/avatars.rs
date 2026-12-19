@@ -58,7 +58,7 @@ pub(super) fn avatars(
 							range: 26.0,
 							outer_angle: 0.38,
 							inner_angle: 0.18,
-							shadows_enabled: false,
+							shadow_maps_enabled: false,
 							..default()
 						},
 						Transform::default()
@@ -188,7 +188,7 @@ pub(super) fn tags(
 						NameTag,
 						Text::new(x.name.clone()),
 						TextFont {
-							font_size: 18.0,
+							font_size: FontSize::Px(18.0),
 							..default()
 						},
 						crate::hud::Face::Osd,

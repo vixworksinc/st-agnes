@@ -125,11 +125,11 @@ pub fn ensure_ui(
 					r.spawn((
 						SaveChip,
 						Node {
+ border_radius: BorderRadius::all(Val::Px(10.0)),
 							padding: UiRect::axes(Val::Px(8.0), Val::Px(3.0)),
 							..default()
 						},
-						BackgroundColor(BTN),
-						BorderRadius::all(Val::Px(10.0))
+						BackgroundColor(BTN)
 					))
 					.with_child((SaveChipText, text("", SMALL + 1.0, TEXT)));
 					act_button(r, Action::Tour);
@@ -190,6 +190,7 @@ pub fn ensure_ui(
 			EditorUi,
 			TooltipNode,
 			Node {
+ border_radius: BorderRadius::all(Val::Px(4.0)),
 				position_type: PositionType::Absolute,
 				max_width: Val::Px(330.0),
 				padding: UiRect::all(Val::Px(8.0)),
@@ -198,7 +199,7 @@ pub fn ensure_ui(
 			},
 			BackgroundColor(Color::srgba(0.05, 0.055, 0.07, 0.97)),
 			BorderColor::all(ACCENT),
-			BorderRadius::all(Val::Px(4.0)),
+			
 			GlobalZIndex(500),
 			Visibility::Hidden
 		))
@@ -209,12 +210,13 @@ pub fn ensure_ui(
 			EditorUi,
 			DragTag,
 			Node {
+ border_radius: BorderRadius::all(Val::Px(4.0)),
 				position_type: PositionType::Absolute,
 				padding: UiRect::axes(Val::Px(8.0), Val::Px(3.0)),
 				..default()
 			},
 			BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.8)),
-			BorderRadius::all(Val::Px(4.0)),
+			
 			GlobalZIndex(450),
 			Visibility::Hidden
 		))
@@ -225,6 +227,7 @@ pub fn ensure_ui(
 			EditorUi,
 			WalkBanner,
 			Node {
+ border_radius: BorderRadius::all(Val::Px(5.0)),
 				position_type: PositionType::Absolute,
 				top: Val::Px(8.0),
 				left: Val::Percent(50.0),
@@ -235,7 +238,7 @@ pub fn ensure_ui(
 				..default()
 			},
 			BackgroundColor(Color::srgba(0.0, 0.0, 0.0, 0.7)),
-			BorderRadius::all(Val::Px(5.0)),
+			
 			GlobalZIndex(450),
 			Visibility::Hidden
 		))

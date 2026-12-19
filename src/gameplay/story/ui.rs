@@ -33,7 +33,7 @@ pub(super) fn setup_ui(
 		return;
 	}
 	let font = |size: f32| TextFont {
-		font_size: size,
+		font_size: FontSize::Px(size),
 		..default()
 	};
 
@@ -99,6 +99,7 @@ fn spawn_detect_meter(commands: &mut Commands) {
 		.spawn((
 			DetectBar,
 			Node {
+				border_radius: BorderRadius::MAX,
 				position_type: PositionType::Absolute,
 				left: Val::Percent(50.0),
 				top: Val::Px(26.0),
@@ -108,18 +109,18 @@ fn spawn_detect_meter(commands: &mut Commands) {
 				..default()
 			},
 			BackgroundColor(Color::srgba(1.0, 1.0, 1.0, 0.15)),
-			BorderRadius::MAX,
+			
 			Visibility::Hidden
 		))
 		.with_child((
 			DetectFill,
 			Node {
+				border_radius: BorderRadius::MAX,
 				width: Val::Percent(0.0),
 				height: Val::Percent(100.0),
 				..default()
 			},
-			BackgroundColor(Color::srgb(1.0, 0.75, 0.2)),
-			BorderRadius::MAX
+			BackgroundColor(Color::srgb(1.0, 0.75, 0.2))
 		));
 }
 
@@ -165,7 +166,7 @@ fn spawn_subtitle_line(
 				offset: Vec2::new(0.0, 1.5),
 				color:  Color::srgba(0.0, 0.0, 0.0, 0.8)
 			},
-			TextLayout::new_with_justify(Justify::Center)
+			TextLayout::justify(Justify::Center)
 		));
 }
 

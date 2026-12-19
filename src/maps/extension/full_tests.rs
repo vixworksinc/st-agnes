@@ -68,7 +68,7 @@ pub(super) fn full_dump(seed: u64) -> String {
 		}
 	}
 	let world = app.world_mut();
-	let mut q = world.query::<(&SceneRoot, &Transform)>();
+	let mut q = world.query::<(&WorldAssetRoot, &Transform)>();
 	for (scene, t) in q.iter(world) {
 		let path = scene.0.path().map(|p| p.to_string()).unwrap_or_default();
 		let r = canon(t.rotation);

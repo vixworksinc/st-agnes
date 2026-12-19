@@ -2,6 +2,7 @@
 //! too). Your own cheats run on your machine; anything done to the guard goes to the
 //! host, who runs him for everyone, so the menu works the same in co-op.
 
+use crate::ui::button::Button;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use bevy::{
@@ -102,6 +103,7 @@ fn build_ui(mut commands: Commands) {
 		.spawn((
 			Panel,
 			Node {
+				border_radius: BorderRadius::all(Val::Px(4.0)),
 				position_type: PositionType::Absolute,
 				right: Val::Px(28.0),
 				top: Val::Px(28.0),
@@ -113,14 +115,14 @@ fn build_ui(mut commands: Commands) {
 				..default()
 			},
 			BackgroundColor(Color::srgba(0.03, 0.03, 0.035, 0.9)),
-			BorderRadius::all(Val::Px(4.0)),
+			
 			GlobalZIndex(40)
 		))
 		.with_children(|p| {
 			p.spawn((
 				Text::new("MOD MENU"),
 				TextFont {
-					font_size: 32.0,
+					font_size: FontSize::Px(32.0),
 					..default()
 				},
 				Face::Display,
@@ -136,7 +138,7 @@ fn build_ui(mut commands: Commands) {
 						p.spawn((
 							Text::new(*label),
 							TextFont {
-								font_size: 12.0,
+								font_size: FontSize::Px(12.0),
 								..default()
 							},
 							Face::Semibold,
@@ -149,21 +151,21 @@ fn build_ui(mut commands: Commands) {
 					}
 					Some(_) => {
 						p.spawn((
-							Button,
+							Button::default(),
 							RowButton(i),
 							Node {
+								border_radius: BorderRadius::all(Val::Px(3.0)),
 								padding: UiRect::axes(Val::Px(8.0), Val::Px(3.0)),
 								..default()
 							},
-							BackgroundColor(Color::NONE),
-							BorderRadius::all(Val::Px(3.0))
+							BackgroundColor(Color::NONE)
 						))
 						.with_children(|b| {
 							b.spawn((
 								RowText(i),
 								Text::new(*label),
 								TextFont {
-									font_size: 14.0,
+									font_size: FontSize::Px(14.0),
 									..default()
 								},
 								TextColor(TEXT)
@@ -176,7 +178,7 @@ fn build_ui(mut commands: Commands) {
 				Said,
 				Text::new(""),
 				TextFont {
-					font_size: 12.0,
+					font_size: FontSize::Px(12.0),
 					..default()
 				},
 				TextColor(DIM),

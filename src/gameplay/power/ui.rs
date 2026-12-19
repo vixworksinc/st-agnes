@@ -65,7 +65,7 @@ fn text(
 		label,
 		Text::new(""),
 		TextFont {
-			font_size: size,
+			font_size: FontSize::Px(size),
 			..default()
 		},
 		TextColor(colour),

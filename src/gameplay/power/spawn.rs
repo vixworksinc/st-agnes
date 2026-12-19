@@ -102,7 +102,7 @@ pub(super) fn spawn(
 	}
 	power.reset(BOXES.len());
 	let bulb = meshes.add(Sphere::new(0.04));
-	let model: Handle<Scene> = assets.load(
+	let model: Handle<WorldAsset> = assets.load(
 		GltfAssetLabel::Scene(0).from_asset("models/portable_generator/portable_generator.gltf")
 	);
 	for (i, spec) in BOXES.iter().enumerate() {
@@ -131,7 +131,7 @@ pub(super) fn spawn(
 				}
 			))
 			.id();
-		let body = commands.spawn((SceneRoot(model.clone()), Transform::IDENTITY)).id();
+		let body = commands.spawn((WorldAssetRoot(model.clone()), Transform::IDENTITY)).id();
 		let light = commands
 			.spawn((Mesh3d(bulb.clone()), MeshMaterial3d(lamp), Transform::from_xyz(0.0, 0.75, 0.2)))
 			.id();
@@ -143,7 +143,7 @@ pub(super) fn spawn(
 					color: Color::srgb(1.0, 0.1, 0.05),
 					intensity: 2_500.0,
 					range: 3.0,
-					shadows_enabled: false,
+					shadow_maps_enabled: false,
 					..default()
 				},
 				Transform::from_xyz(0.0, 0.85, 0.5)

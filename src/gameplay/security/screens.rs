@@ -143,10 +143,10 @@ pub(super) fn film(
 	mut frame: Local<u32>,
 	sec: Option<Res<Security>>,
 	you: Query<&Transform, (With<WorldCamera>, Without<Filming>)>,
-	mut filming: Query<(&mut Camera, &mut Transform), With<Filming>>,
+	mut filming: Query<(&mut Camera, &mut bevy::camera::RenderTarget, &mut Transform), With<Filming>>,
 	mut mats: ResMut<Assets<StandardMaterial>>
 ) {
-	let Ok((mut cam, mut at)) = filming.single_mut() else { return };
+	let Ok((mut cam, mut target, mut at)) = filming.single_mut() else { return };
 	let near = you.single().is_ok_and(|y| {
 		let room = (CONTROL_ROOM.min + CONTROL_ROOM.max) * 0.5;
 		(y.translation.y - room.y).abs() < LEVEL * 0.6 && y.translation.distance(room) < NEAR
@@ -164,10 +164,10 @@ pub(super) fn film(
 	let turn = Quat::from_euler(EulerRot::YXZ, from.yaw, from.pitch, 0.0);
 	// (Clear of its own casing.)
 	*at = Transform::from_translation(from.pos + turn * Vec3::NEG_Z * 0.2).with_rotation(turn);
-	cam.target = screen.image.clone().into();
+	*target = screen.image.clone().into();
 	cam.is_active = true;
 	// A tube's never quite steady.
-	if let Some(m) = mats.get_mut(&screen.mat) {
+	if let Some(mut m) = mats.get_mut(&screen.mat) {
 		m.emissive = GLOW * (0.92 + 0.16 * (*frame as f32 * 12.9898).sin().abs());
 	}
 }

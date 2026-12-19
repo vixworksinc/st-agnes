@@ -316,7 +316,7 @@ fn spawn_ui(mut commands: Commands) {
 			intensity: 0.0,
 			range: 2.5,
 			radius: 0.05,
-			shadows_enabled: false,
+			shadow_maps_enabled: false,
 			..default()
 		},
 		Transform::default()
@@ -339,7 +339,7 @@ fn spawn_ui(mut commands: Commands) {
 			p.spawn((
 				Text::new("BREAK FREE"),
 				TextFont {
-					font_size: 34.0,
+					font_size: FontSize::Px(34.0),
 					..default()
 				},
 				Face::Display,
@@ -369,7 +369,7 @@ fn spawn_ui(mut commands: Commands) {
 				StruggleHint,
 				Text::new("MASH  [X]"),
 				TextFont {
-					font_size: 30.0,
+					font_size: FontSize::Px(30.0),
 					..default()
 				},
 				Face::Osd,
