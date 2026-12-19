@@ -61,7 +61,9 @@ impl Plugin for FilmPlugin {
 
 /// The bundle that makes the world camera a film camera.
 pub fn film_bundle() -> impl Bundle {
-	(FilmCamera::default(), EyeAdaptation::default(), FilmUniform::default())
+	// (The pass itself runs on the hand camera, last, over the world and the torch together,
+	// so the tape's warp and wobble move both alike: `FilmUniform` is put on that one.)
+	(FilmCamera::default(), EyeAdaptation::default())
 }
 
 fn sync_user_look(
@@ -172,14 +174,16 @@ fn drive(
 	trip: Res<TripLook>,
 	look: Res<UserLook>,
 	windows: Query<&Window>,
-	mut cams: Query<(&FilmCamera, &EyeAdaptation, &mut FilmUniform)>
+	cams: Query<(&FilmCamera, &EyeAdaptation)>,
+	mut out: Query<&mut FilmUniform, With<crate::gameplay::viewmodel::VmCamera>>
 ) {
 	let aspect = windows
 		.iter()
 		.next()
 		.map(|w| w.width() / w.height().max(1.0))
 		.unwrap_or(16.0 / 9.0);
-	for (film, eye, mut u) in &mut cams {
+	let Some((film, eye)) = cams.iter().next() else { return };
+	for mut u in &mut out {
 		*u = params::derive_uniform(
 			film,
 			eye,

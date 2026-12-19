@@ -137,6 +137,8 @@ fn spawn_hand_camera(
 			Transform::IDENTITY,
 			layer.clone(),
 			IsDefaultUiCamera,
+			// The tape look goes on here, over everything (see `film::film_bundle`).
+			crate::film::FilmUniform::default(),
 			VmCamera
 		))
 		.id();
