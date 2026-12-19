@@ -96,6 +96,9 @@ impl Settings {
 		let Some(text) = Self::path().and_then(|p| std::fs::read_to_string(p).ok()) else {
 			return s;
 		};
+		// Settings saved before the VHS look was made everyone's default get it once, at 10%
+		// (as the menu shows it); after that, whatever each player picks stays.
+		let mut vhs_reset = false;
 		for line in text.lines() {
 			let Some((k, v)) = line.split_once('=') else { continue };
 			let (k, v) = (k.trim(), v.trim());
@@ -130,8 +133,14 @@ impl Settings {
 				"speaker_device" => s.speaker_device = v.to_string(),
 				"mic_volume" => s.mic_volume = f.unwrap_or(s.mic_volume).clamp(0.0, 2.0),
 				"noise_suppression" => s.noise_suppression = v.parse().unwrap_or(s.noise_suppression).min(2),
+				"vhs_reset" => vhs_reset = true,
 				_ => {}
 			}
+		}
+		if !vhs_reset {
+			s.footage = true;
+			s.vhs_intensity = 0.2;
+			s.save();
 		}
 		s
 	}
@@ -142,7 +151,7 @@ impl Settings {
 			let _ = std::fs::create_dir_all(dir);
 		}
 		let text = format!(
-            "fullscreen={}\nvsync={}\nmotion_blur={}\ndepth_of_field={}\nfov={}\nsensitivity={}\nmaster={}\nmusic={}\neffects={}\nfootage={}\nvoice={}\ngraphics={}\ncs_camera={}\ngrain={}\nchromatic={}\ngamma={}\nbrightness={}\nfoveal={}\nparallax={}\nauto_hop={}\nvhs_intensity={}\nreduce_flashing={}\nacoustics={}\nvoice_reverb={}\nmic_device={}\nspeaker_device={}\nnoise_suppression={}\nmic_volume={}\n",
+            "fullscreen={}\nvsync={}\nmotion_blur={}\ndepth_of_field={}\nfov={}\nsensitivity={}\nmaster={}\nmusic={}\neffects={}\nfootage={}\nvoice={}\ngraphics={}\ncs_camera={}\ngrain={}\nchromatic={}\ngamma={}\nbrightness={}\nfoveal={}\nparallax={}\nauto_hop={}\nvhs_intensity={}\nreduce_flashing={}\nacoustics={}\nvoice_reverb={}\nmic_device={}\nspeaker_device={}\nnoise_suppression={}\nmic_volume={}\nvhs_reset=1\n",
             self.fullscreen, self.vsync, self.motion_blur, self.depth_of_field, self.fov, self.sensitivity, self.master, self.music, self.effects, self.footage, self.voice, self.graphics, self.cs_camera, self.grain, self.chromatic, self.gamma, self.brightness, self.foveal, self.parallax, self.auto_hop, self.vhs_intensity, self.reduce_flashing, self.acoustics, self.voice_reverb, self.mic_device, self.speaker_device, self.noise_suppression, self.mic_volume
         );
 		let _ = std::fs::write(p, text);
