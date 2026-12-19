@@ -118,6 +118,10 @@ pub(super) fn avatars(
 			x.fought = if s.struggling { 0.0 } else { x.fought + dt };
 			x.top = if s.on_ground { s.pos.y } else { x.top.max(s.pos.y) };
 		}
+		// Shoved: over they go, about their feet (and back up).
+		if let Some(turn) = crate::shove::tilt(x.id).filter(|_| !s.caught) {
+			crate::shove::tip(&mut parts, x.shown, turn);
+		}
 		let hidden = s.hidden;
 		for (part, e) in &x.body {
 			if let Some((_, t)) = parts.iter().find(|(pp, _)| pp == part) {

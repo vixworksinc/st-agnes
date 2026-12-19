@@ -117,6 +117,7 @@ const KEYS: &[(&str, &str)] = &[
 	("K", "Phone camera"),
 	("Click", "Use: photo / set a firecracker"),
 	("G", "Set off your firecrackers"),
+	("Q", "Shove someone over (co-op, up close)"),
 	(
 		"A S D F G, Space, Tab",
 		"Toy guitar (hidden in the guard's station): frets, strum, star power"

@@ -23,7 +23,7 @@ use bevy::{
 };
 use gameplay::{
 	archives, backrooms, bhop, blood, body, characters, customize, endgame, ending, escape, guard, hazards, interact, items,
-	lift, party, player, power, pushable, security, severed, slender, story, struggle, viewmodel
+	lift, party, player, power, pushable, security, severed, shove, slender, story, struggle, viewmodel
 };
 use multiplayer::{lobby, net, spectate, voice};
 use render::{antitile, envmap, facade, film, footage, overgrowth, parallax, sky, textures};
@@ -93,6 +93,7 @@ fn main() {
 			|| a == "--mods-test"
 			|| a == "--settings-shot"
 			|| a == "--tp-shot"
+			|| a == "--shove-shot"
 			|| a == "--net-host"
 			|| a == "--net-join"
 			|| a == "--ride-test"
@@ -180,7 +181,7 @@ fn main() {
 			(world::WorldPlugin, maps::school::SchoolPlugin, maps::mall::MallPlugin),
 			player::PlayerPlugin,
 			viewmodel::ViewmodelPlugin,
-			body::BodyPlugin,
+			(body::BodyPlugin, shove::ShovePlugin),
 			story::StoryPlugin,
 			guard::GuardPlugin,
 			(sky::SkyPlugin, render::storm::StormPlugin),
