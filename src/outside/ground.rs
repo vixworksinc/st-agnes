@@ -8,7 +8,7 @@ use super::{
 	Surfaces
 };
 use crate::{
-	story::BUILDING,
+	story::building,
 	textures::Rng,
 	world::{Builder, Mat}
 };
@@ -107,7 +107,7 @@ pub(super) fn bare_patches(
 	p: &BareEarth,
 	edge: f32
 ) {
-	let (a, c) = BUILDING;
+	let (a, c) = building();
 	for i in 0..p.count {
 		// Mostly hugging the building, a few out on the old paths.
 		let near = i < p.near;

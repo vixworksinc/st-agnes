@@ -32,7 +32,7 @@ pub(super) fn drive(
 	slender: Res<crate::slender::Slender>
 ) {
 	let dt = time.delta_secs().min(0.1);
-	let school = crate::world::school();
+	let school = crate::world::pages();
 	let all = if school {
 		slender.count() == crate::slender::PAGES
 	} else {
@@ -50,7 +50,10 @@ pub(super) fn drive(
 		return;
 	}
 	eg.phase = next;
-	if school {
+	if crate::world::mall() {
+		subs.say("Sirens. Blue lights, all over the glass.", 2.8);
+		subs.say("They've got the front doors open. I've got the tapes. I can just walk out to them.", 4.2);
+	} else if school {
 		subs.say("Sirens. Is that... the police?", 2.6);
 		subs.say("Oh, thank God. Somebody called them. They've got the front doors open.", 4.0);
 	} else {
@@ -152,7 +155,7 @@ fn spawn_car(
 					},
 					intensity: 4_000_000.0,
 					// (The school's are nearer, and shouldn't be seen through its walls.)
-					range: if crate::world::school() { 24.0 } else { 60.0 },
+					range: if crate::world::pages() { 24.0 } else { 60.0 },
 					shadows_enabled: false,
 					..default()
 				},
@@ -190,7 +193,7 @@ pub(super) fn megaphone(
 		return;
 	}
 	// (The school's do their own shouting: `standoff`.)
-	if crate::world::school() || eg.held.is_some() || story.outcome != Outcome::Playing {
+	if crate::world::pages() || eg.held.is_some() || story.outcome != Outcome::Playing {
 		return;
 	}
 	*next -= time.delta_secs();

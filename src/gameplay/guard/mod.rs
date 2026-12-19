@@ -101,7 +101,7 @@ impl Plugin for GuardPlugin {
 					orders.run_if(crate::net::not_client),
 					animate.after(acting::acting).after(vision)
 				)
-					.run_if(resource_equals(crate::world::MapChoice::Abandoned))
+					.run_if(|m: Res<crate::world::MapChoice>| matches!(*m, crate::world::MapChoice::Abandoned | crate::world::MapChoice::Mall))
 			);
 		app.add_systems(
 			Update,
@@ -148,6 +148,12 @@ pub const COUNT: usize = 3;
 /// Who keeps to which floor (as the map numbers them): the first goes all over the building, the
 /// others have 2 and 6.
 const POSTS: [Option<i32>; COUNT] = [None, Some(2), Some(6)];
+/// At the mall: one for the ground floor, one for the top.
+const MALL_POSTS: [Option<i32>; COUNT] = [None, Some(0), Some(2)];
+
+fn posts() -> [Option<i32>; COUNT] {
+	if crate::world::mall() { MALL_POSTS } else { POSTS }
+}
 
 /// The one who has you, or is nearest to having you.
 pub fn yours<G: std::ops::Deref<Target = Guard>>(
@@ -193,8 +199,8 @@ pub struct Guard {
 	pub pos:         Vec3,
 	pub yaw:         f32,
 	pub mode:        Mode,
-	at:              usize,
-	path:            VecDeque<usize>,
+	pub at:              usize,
+	pub path:            VecDeque<usize>,
 	battery:         f32,
 	pub light_on:    bool,
 	look:            f32,

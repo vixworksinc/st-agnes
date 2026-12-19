@@ -13,6 +13,8 @@ arboard = { version = "3", default-features = false }
 # Map files (assets/maps/*.ron).
 ron = "0.8"
 serde = { version = "1", features = ["derive"] }
+# Shop signs (maps/mall), drawn from real typefaces.
+ttf-parser = "0.21"
 
 # Keep our own code quick to compile but run the engine optimized,
 # otherwise debug builds of Bevy crawl.

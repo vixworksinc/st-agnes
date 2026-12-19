@@ -26,11 +26,11 @@ pub fn gap() -> Hole {
 
 /// The front doors' collider.
 #[derive(Resource)]
-pub struct FrontDoors(usize);
+pub struct FrontDoors(pub usize);
 
 /// A part of the front doors: where it is once they're open (none: the chain, gone).
 #[derive(Component)]
-pub(super) struct Leaf(Option<Transform>);
+pub(crate) struct Leaf(pub Option<Transform>);
 
 pub fn build(
 	b: &mut Builder,
@@ -188,7 +188,7 @@ fn front(
 }
 
 /// The police come: the chain's off and the doors are open.
-pub(super) fn doors(
+pub(crate) fn doors(
 	mut commands: Commands,
 	eg: Res<crate::endgame::Endgame>,
 	front: Option<Res<FrontDoors>>,

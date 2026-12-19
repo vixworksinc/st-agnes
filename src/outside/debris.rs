@@ -39,6 +39,10 @@ pub(super) fn debris(
 	wood: &Mat,
 	p: &Debris
 ) {
+	// (They swept up round the mall.)
+	if crate::world::mall() {
+		return;
+	}
 	let kit = debris_kit(b, mats, images, raw);
 	loose_bricks(b, rng, &kit, p);
 	concrete_chunks(b, rng, &kit, p);

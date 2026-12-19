@@ -336,7 +336,8 @@ fn clear_off(
 	g.last_seen = None;
 	g.hunt = 0.0;
 	// (Further off than this, in the dark, he isn't seen to go.)
-	let watched = people.iter().any(|p| p.distance(g.pos) < 14.0 && seen_from(*p, g.pos, cols));
+	// (In the mall's open middle there's no slipping away: he walks.)
+	let watched = crate::world::mall() || people.iter().any(|p| p.distance(g.pos) < 14.0 && seen_from(*p, g.pos, cols));
 	if watched {
 		g.path = nav.path(g.at, to);
 	} else {
@@ -477,6 +478,9 @@ fn off_his_post(g: &Guard) -> Option<i32> {
 
 /// Where the ladder, the lift and the stairs let you out: he doesn't stand about there.
 fn by_the_way_up(p: Vec3) -> bool {
+	if crate::world::mall() {
+		return false;
+	}
 	Vec2::new(p.x + 14.5, p.z).length() < 11.0
 }
 
@@ -554,7 +558,7 @@ fn wander(
 		let options: Vec<usize> = open
 			.iter()
 			.copied()
-			.filter(|m| *m != prev && (!upstairs || nav.nodes[*m].y > crate::maps::extension::LEVEL * 1.5))
+			.filter(|m| *m != prev && (!upstairs || nav.nodes[*m].y > crate::maps::extension::LEVEL * if crate::world::mall() { 0.5 } else { 1.5 }))
 			.collect();
 		let options = if options.is_empty() { open } else { options };
 		if options.is_empty() {

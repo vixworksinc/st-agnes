@@ -248,7 +248,8 @@ impl Net {
 			.map(|d| d.as_nanos() as u64)
 			.unwrap_or(7)
 			| 1;
-		let seed = if crate::world::school() { seed | 2 } else { seed & !2 };
+		// (Which level it is goes with it, in two of its bits.)
+		let seed = seed & !6 | if crate::world::school() { 2 } else { 0 } | if crate::world::mall() { 4 } else { 0 };
 		SEED.store(seed, Ordering::Relaxed);
 		ROLE.store(1, Ordering::Relaxed);
 		let code = crate::lobby::new_code();
@@ -260,7 +261,9 @@ impl Net {
 
 	/// The level the game we've joined is on.
 	pub fn level(&self) -> crate::world::MapChoice {
-		if SEED.load(Ordering::Relaxed) & 2 != 0 {
+		if SEED.load(Ordering::Relaxed) & 4 != 0 {
+			crate::world::MapChoice::Mall
+		} else if SEED.load(Ordering::Relaxed) & 2 != 0 {
 			crate::world::MapChoice::School
 		} else {
 			crate::world::MapChoice::Abandoned

@@ -14,12 +14,12 @@ pub(super) fn spawn_guard(
 	if !existing.is_empty() {
 		return;
 	}
-	for (id, post) in POSTS.into_iter().enumerate() {
+	for (id, post) in posts().into_iter().enumerate() {
 		if id > 0 && alone() {
 			break;
 		}
 		// At the far end of his floor from the stairs, so the way in is quiet.
-		let start = nav.nearest(Vec3::new(-46.0, post.unwrap_or(3) as f32 * LEVEL, 0.0));
+		let start = nav.nearest(Vec3::new(-46.0, post.unwrap_or(if crate::world::mall() { 1 } else { 3 }) as f32 * LEVEL, 0.0));
 		if id == 0 {
 			log_reachability(&nav, start);
 		}
@@ -81,7 +81,7 @@ pub fn new_guard(
 	id: u8,
 	rng: Rng
 ) -> Guard {
-	let post = POSTS[id as usize];
+	let post = posts()[id as usize];
 	Guard {
 		id,
 		post,

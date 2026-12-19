@@ -132,7 +132,7 @@ impl Default for Guitar {
 /// It stays at the hospital.
 fn put_away(mut prop: Query<&mut Visibility, With<Prop>>) {
 	for mut v in &mut prop {
-		*v = if crate::world::school() { Visibility::Hidden } else { Visibility::default() };
+		*v = if crate::world::pages() { Visibility::Hidden } else { Visibility::default() };
 	}
 }
 

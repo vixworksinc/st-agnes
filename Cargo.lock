@@ -3944,6 +3944,7 @@ dependencies = [
  "rodio",
  "ron",
  "serde",
+ "ttf-parser 0.21.1",
  "winit",
 ]
 

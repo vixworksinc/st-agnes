@@ -16,7 +16,7 @@ impl Plugin for TitlePlugin {
 		// Tests and the screenshot tour go straight to the game.
 		let on = !std::env::args()
 			.skip(1)
-			.any(|a| a.starts_with("--") && a != "--fps" && a != "--school" && a != "--reload-test" && a != "--no-ssr" && a != "--title-shot");
+			.any(|a| a.starts_with("--") && a != "--fps" && a != "--school" && a != "--mall" && a != "--reload-test" && a != "--no-ssr" && a != "--title-shot");
 		app.insert_resource(Title {
 			on,
 			night: None,
@@ -184,7 +184,9 @@ fn drift_camera(
 	t: &mut Transform
 ) {
 	let a = (title.t * 0.045).sin();
-	let (eye, at) = if crate::world::school() {
+	let (eye, at) = if crate::world::mall() {
+		(Vec3::new(3.0 + 8.0 * a, 1.9, -31.0 - 2.0 * a), Vec3::new(-5.0 + 3.0 * a, 5.4, -8.0))
+	} else if crate::world::school() {
 		(Vec3::new(-2.0 + 9.0 * a, 2.1, -33.5 - 2.0 * a), Vec3::new(-6.5 + 3.0 * a, 4.6, -8.0))
 	} else {
 		(Vec3::new(17.0 + 8.0 * a, 2.4, -38.0 + 3.0 * a), Vec3::new(4.0 + 4.0 * a, 11.0, -8.0))
@@ -234,7 +236,8 @@ enum MenuButton {
 	Customize,
 	Quit,
 	Hospital,
-	School
+	School,
+	Mall
 }
 
 /// A line of the menu: its words slide out and go white under the mouse.
@@ -432,9 +435,11 @@ fn menu(
 			MenuButton::Name | MenuButton::Ip => f.focus = Some(*b),
 			MenuButton::Alone => go = true,
 			MenuButton::Customize => customizer.open = true,
-			MenuButton::Hospital | MenuButton::School => {
+			MenuButton::Hospital | MenuButton::School | MenuButton::Mall => {
 				let to = if *b == MenuButton::School {
 					crate::world::MapChoice::School
+				} else if *b == MenuButton::Mall {
+					crate::world::MapChoice::Mall
 				} else {
 					crate::world::MapChoice::Abandoned
 				};
@@ -590,6 +595,7 @@ fn spawn_menu(
 ) {
 	use crate::hud::Face;
 	let school = map == crate::world::MapChoice::School;
+	let mall = map == crate::world::MapChoice::Mall;
 	let words = |text: &str, size: f32, face: Face, ink: Color| {
 		(
 			Text::new(text),
@@ -744,7 +750,9 @@ fn spawn_menu(
 						));
 					}
 				});
-				let tag = if school {
+				let tag = if mall {
+					"WINTERGROVE MALL.  EIGHT TAPES.  THREE OF THEM ON SHIFT."
+				} else if school {
 					"HOLLOWAY HIGH.  EIGHT PAGES.  HE IS ALREADY INSIDE."
 				} else {
 					"EVERY FILE.  ONE NIGHT.  DON'T LET HIM HEAR YOU."
@@ -759,8 +767,9 @@ fn spawn_menu(
 					..default()
 				})
 				.with_children(|r| {
-					place(r, "THE HOSPITAL", "Photograph the files", MenuButton::Hospital, !school);
+					place(r, "THE HOSPITAL", "Photograph the files", MenuButton::Hospital, !school && !mall);
 					place(r, "THE SCHOOL", "Find eight pages", MenuButton::School, school);
+					place(r, "THE MALL", "Find eight tapes", MenuButton::Mall, mall);
 				});
 				line(p, "PLAY ALONE", MenuButton::Alone, 452.0, 36.0);
 				line(p, "HOST CO-OP", MenuButton::Host, 452.0, 36.0);

@@ -47,6 +47,17 @@ pub const HOSPITAL: [(&str, f32); 8] = [
 	("GET DOWN ON THE GROUND! NOW!", 2.4),
 	("Please. He's still in there.", 2.6)
 ];
+/// And at the mall: a burglar, with a bag of something.
+pub const MALL: [(&str, f32); 8] = [
+	("POLICE! DON'T MOVE!", 2.0),
+	("It's all right! I've got the tapes. It's all on the tapes.", 3.2),
+	("GET DOWN ON THE GROUND! HANDS WHERE WE CAN SEE THEM!", 3.0),
+	("No, you want to see these. The guards, they...", 2.0),
+	("WHAT'S IN THE BAG? PUT IT DOWN!", 2.4),
+	("Tapes. Just tapes. Look at what they did to those people.", 3.4),
+	("GET DOWN ON THE GROUND! NOW!", 2.4),
+	("Please. They work for them, don't they.", 2.6)
+];
 /// When it cuts away to you, to your hands going up from in front, to the same from behind you
 /// with them in front of you; when one of them fires; and when it goes to black.
 pub const CUT: f32 = 18.4;
@@ -100,7 +111,13 @@ pub(super) fn run(
 		eg.held = Some(0.0);
 		eg.from = player.pos;
 		subs.clear();
-		for (line, secs) in if crate::world::school() { LINES } else { HOSPITAL } {
+		for (line, secs) in if crate::world::mall() {
+			MALL
+		} else if crate::world::school() {
+			LINES
+		} else {
+			HOSPITAL
+		} {
 			subs.say(line, secs);
 		}
 	}

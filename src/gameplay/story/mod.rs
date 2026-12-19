@@ -194,8 +194,18 @@ pub struct RoomList(pub Vec<(String, Aabb)>);
 /// The building's footprint (outer wall faces).
 pub const BUILDING: (Vec2, Vec2) = (Vec2::new(-52.3, -8.3), Vec2::new(12.3, 8.3));
 
+/// The same, for whichever level it is.
+pub fn building() -> (Vec2, Vec2) {
+	if crate::world::mall() {
+		(BUILDING.0, Vec2::new(BUILDING.1.x, crate::maps::mall::plan::Z1 + 0.3))
+	} else {
+		BUILDING
+	}
+}
+
 pub fn inside_building(p: Vec3) -> bool {
-	p.x > BUILDING.0.x && p.x < BUILDING.1.x && p.z > BUILDING.0.y && p.z < BUILDING.1.y
+	let (a, b) = building();
+	p.x > a.x && p.x < b.x && p.z > a.y && p.z < b.y
 }
 
 #[derive(Resource)]

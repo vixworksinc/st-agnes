@@ -524,7 +524,7 @@ fn end_screen(
 	*v = Visibility::Inherited;
 	bg.0 = Color::srgba(0.0, 0.0, 0.0, (e * 2.0).min(0.9));
 
-	let school = crate::world::school();
+	let school = crate::world::pages();
 	let (done, total) = if school {
 		(pages.count(), crate::slender::PAGES)
 	} else {
@@ -534,6 +534,7 @@ fn end_screen(
 	let why = match &story.outcome {
         Outcome::Caught(w) => w.clone(),
         _ if story.fell && crate::world::school() => "There was a body under one of the pages, and its blood was all over you. You put your hands up. One of them fired anyway. Nobody went in to look for the tall man.".into(),
+        _ if story.arrested && crate::world::mall() => "You put your hands up. One of them fired anyway. Eight tapes went into evidence that night, and every one of them came back blank.".into(),
         _ if story.arrested => "You put your hands up. One of them fired anyway. The phone went into an evidence bag, and the bag went missing.".into(),
         _ if story.fell => "You fell seven floors down the lift shaft with every file on your phone. The police found you crawling out of it.".into(),
         _ if story.ambush.is_some() => "You didn't stop running until the building was gone behind the trees. He stopped at the treeline.".into(),
@@ -556,7 +557,7 @@ fn end_screen(
 	let bar: String = (0..total).map(|i| if i < done { '#' } else { '.' }).collect();
 	let mins = (story.run_time / 60.0) as u32;
 	let secs = story.run_time as u32 % 60;
-	let what = if school { "PAGES" } else { "FILES" };
+	let what = if crate::world::mall() { "TAPES" } else if school { "PAGES" } else { "FILES" };
 	let stats = format!("{what}  [{bar}]  {done}/{total}      TIME  {mins}:{secs:02}");
 	let hint = "<< PRESS R TO REWIND";
 

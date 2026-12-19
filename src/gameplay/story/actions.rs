@@ -37,7 +37,7 @@ pub(super) fn actions(
 			| StoryAction::Power(_)
 			| StoryAction::TopLights
 			| StoryAction::Page(_) => {}
-			StoryAction::TryDoor if crate::world::school() => {
+			StoryAction::TryDoor if crate::world::pages() => {
 				story.door_tries += 1;
 				if story.door_tries == 1 {
 					subs.clear();

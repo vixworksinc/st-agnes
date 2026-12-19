@@ -4,7 +4,7 @@ use super::*;
 
 /// The four outside faces of the building.
 pub(super) fn building_faces() -> [Face; 4] {
-	let (ba, bb) = crate::story::BUILDING;
+	let (ba, bb) = crate::story::building();
 	[
 		Face {
 			origin: Vec3::new(ba.x, 0.0, ba.y),

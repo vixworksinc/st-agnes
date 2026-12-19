@@ -12,11 +12,16 @@ use crate::{
 pub(super) const X0: f32 = -54.0;
 pub(super) const Z0: f32 = -10.0;
 pub(super) const W_M: f32 = 68.0;
-pub(super) const H_M: f32 = 20.0;
+pub(super) const H_M: f32 = 43.0;
 /// Pixels per metre.
 pub(super) const PPM: f32 = 6.0;
 pub(super) const W: usize = (W_M * PPM) as usize;
 pub(super) const H: usize = (H_M * PPM) as usize;
+
+/// How much of it there is to see: the mall goes back twice as far as the others.
+pub(super) fn shown() -> usize {
+	if crate::world::mall() { H } else { (20.0 * PPM) as usize }
+}
 
 /// Per floor: the plan's pixels and which of them are walls (for cones).
 #[derive(Default)]
@@ -38,7 +43,7 @@ pub(super) fn floor_of(y: f32) -> usize {
 }
 
 pub(super) fn build_plans(cols: &Colliders) -> Vec<(Vec<[u8; 4]>, Vec<bool>)> {
-	let (ba, bb) = crate::story::BUILDING;
+	let (ba, bb) = crate::story::building();
 	(0..crate::maps::extension::FLOORS)
 		.map(|k| {
 			let mut pix = vec![[0u8, 0, 0, 150]; W * H];

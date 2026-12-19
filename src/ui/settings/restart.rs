@@ -57,7 +57,7 @@ pub(super) fn reload_test(
 	(menu_music, tracks): (Res<crate::audio::MenuLevel>, Query<&AudioSink, With<crate::audio::MenuMusic>>),
 	mut exit: EventWriter<AppExit>
 ) {
-	use crate::world::MapChoice::{Abandoned, School};
+	use crate::world::MapChoice::{Abandoned, Mall, School};
 	let dt = time.delta_secs();
 	s.2 = s.2.max(dt);
 	if menu.restart || !loading.is_empty() {
@@ -93,7 +93,8 @@ pub(super) fn reload_test(
 		1 | 4 | 9 => controls.locked = true,
 		2 | 7 => (menu.restart, menu.to_title) = (true, true),
 		3 => (menu.restart, menu.level) = (true, Some(Abandoned)),
-		5 | 6 => menu.restart = true,
+		5 => (menu.restart, menu.level) = (true, Some(Mall)),
+		6 => menu.restart = true,
 		_ => {
 			exit.write(AppExit::Success);
 		}
@@ -228,6 +229,7 @@ pub(super) fn restart_in_place(world: &mut World) {
 	world.remove_resource::<crate::endgame::BackDoor>();
 	world.remove_resource::<crate::maps::school::ways::FrontDoors>();
 	world.remove_resource::<crate::maps::school::hide::Spots>();
+	world.remove_resource::<crate::maps::mall::Tapes>();
 	world.remove_resource::<crate::world::Ladders>();
 	world.remove_resource::<crate::story::Elevator>();
 	world.remove_resource::<crate::guard::NavGraph>();

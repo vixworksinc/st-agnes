@@ -154,7 +154,7 @@ pub(super) fn edge_watch(
 ) {
 	let dt = time.delta_secs().min(0.1);
 	// (The school has its own way down there.)
-	if crate::world::school() {
+	if crate::world::pages() {
 		return;
 	}
 	let ready = pres.fall.is_none()
@@ -194,7 +194,7 @@ pub(super) fn portal_watch(
 		let at = lv.point_pos(k.slot);
 		if Vec2::new(at.x - player.pos.x, at.z - player.pos.z).length() < 1.3 && (at.y - player.pos.y).abs() < 1.5 {
 			// Under the school there's one level, and every way out of it goes back up.
-			let to = if crate::world::school() { Dest::Surface } else { k.to };
+			let to = if crate::world::pages() { Dest::Surface } else { k.to };
 			pres.goto = Some(to);
 			pres.swap_at = None;
 			pres.fall = Some(match to {
@@ -222,7 +222,7 @@ pub(super) fn prefetch(
 	}
 	*next = 0.5;
 	let want: Vec<usize> = match world.at(player.pos) {
-		Some(_) if crate::world::school() => Vec::new(),
+		Some(_) if crate::world::pages() => Vec::new(),
 		Some(lv) => levels::links(lv.id)
 			.iter()
 			.filter_map(|k| match k.to {
@@ -239,7 +239,7 @@ pub(super) fn prefetch(
 				_ => None
 			})
 			.collect(),
-		None if !super::inside(player.pos) && !crate::world::school() && crate::outside::from_building(player.pos.x, player.pos.z) > 24.0 => {
+		None if !super::inside(player.pos) && !crate::world::pages() && crate::outside::from_building(player.pos.x, player.pos.z) > 24.0 => {
 			vec![0]
 		}
 		None => Vec::new()
@@ -503,7 +503,7 @@ fn arrive(
 		}
 		_ => {
 			// The green exit.
-			if crate::world::school() {
+			if crate::world::pages() {
 				// Back exactly where the floor gave way.
 				player.pos = pres.came_from + Vec3::Y * 0.05;
 				player.pitch = 0.0;

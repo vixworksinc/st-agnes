@@ -188,7 +188,9 @@ fn spawn_location_card(
 		))
 		.with_children(|p| {
 			p.spawn((
-				Text::new(if crate::world::school() {
+				Text::new(if crate::world::mall() {
+					"WINTERGROVE MALL"
+				} else if crate::world::school() {
 					"HOLLOWAY HIGH SCHOOL"
 				} else {
 					"ST. AGNES GENERAL HOSPITAL"
@@ -198,7 +200,9 @@ fn spawn_location_card(
 				TextColor(TEXT.with_alpha(0.0))
 			));
 			p.spawn((
-				Text::new(if crate::world::school() {
+				Text::new(if crate::world::mall() {
+					"Closed 1999.  The lights still come on every night."
+				} else if crate::world::school() {
 					"Closed 1997.  Nineteen pupils never signed out."
 				} else {
 					"Closed 1994.  Six miles from the nearest road."
@@ -353,7 +357,7 @@ pub(super) fn objective_ui(
 			"Look around the back of the building.".to_string()
 		)
 	};
-	let (goal, mut more) = if !crate::world::school() {
+	let (goal, mut more) = if !crate::world::pages() {
 		(goal, more)
 	} else if slender.count() == crate::slender::PAGES {
 		(
@@ -363,7 +367,20 @@ pub(super) fn objective_ui(
 	} else if !story.been_inside {
 		(
 			"Find a way in.".to_string(),
-			"The doors are chained. Look round the back.".to_string()
+			if crate::world::mall() {
+				"Try the loading bay, round the back.".to_string()
+			} else {
+				"The doors are chained. Look round the back.".to_string()
+			}
+		)
+	} else if crate::world::mall() {
+		(
+			"Find the eight security tapes.".to_string(),
+			format!(
+				"Somebody left them in the shops that are open.\n{} / {} tapes",
+				slender.count(),
+				crate::slender::PAGES
+			)
 		)
 	} else {
 		(
@@ -376,7 +393,7 @@ pub(super) fn objective_ui(
 		)
 	};
 	// The endgame has its own goal.
-	let (goal, mut more) = match crate::endgame::logic::objective(eg.phase, crate::world::school()) {
+	let (goal, mut more) = match crate::endgame::logic::objective(eg.phase, crate::world::pages()) {
 		_ if eg.held.is_some() => ("Don't move.".to_string(), "There's nowhere to go.".to_string()),
 		Some(o) => o,
 		None => (goal, more)
@@ -384,7 +401,7 @@ pub(super) fn objective_ui(
 	// The building's dead until the generator in the basement runs.
 	if eg.phase == crate::endgame::Phase::Free
 		&& story.been_inside
-		&& !crate::world::school()
+		&& !crate::world::pages()
 		&& !archives.all_done()
 		&& power.total() > 0
 		&& power.count() < power.total()

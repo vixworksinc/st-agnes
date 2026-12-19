@@ -12,10 +12,10 @@ use crate::{
 	world::{Aabb, Builder, Colliders, Mat, MapChoice}
 };
 
-mod build;
-mod dress;
+pub(crate) mod build;
+pub(crate) mod dress;
 mod lockers;
-mod surfaces;
+pub(crate) mod surfaces;
 mod dead;
 pub mod hide;
 pub mod portal;
@@ -205,7 +205,7 @@ fn kit(
 }
 
 /// Strip lights stuttering, each in its own time.
-fn lights(
+pub(crate) fn lights(
 	time: Res<Time>,
 	mut tubes: Query<(&dress::Tube, &mut Visibility)>,
 	mut mats: ResMut<Assets<StandardMaterial>>

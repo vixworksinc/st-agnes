@@ -79,7 +79,7 @@ pub fn build(
 	// ---- ivy and moss on the walls ---------------------------------------------------------
 	let faces = building_faces();
 	let mut g = Growth::default();
-	for f in &faces {
+	for f in faces.iter().filter(|_| !crate::world::mall()) {
 		grow_face(&mut g, rng, f, top);
 	}
 	let (leaf_m, stem_m, moss_m, algae_m) = growth_materials(mats, images);

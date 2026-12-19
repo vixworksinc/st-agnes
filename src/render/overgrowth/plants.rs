@@ -73,7 +73,7 @@ pub(super) struct Clearing {
 
 impl Clearing {
 	pub(super) fn new() -> Self {
-		let (ba, bb) = crate::story::BUILDING;
+		let (ba, bb) = crate::story::building();
 		let lot = crate::hospital::LOT;
 		let shed = Vec2::new(crate::outside::SHED.x, crate::outside::SHED.z);
 		Clearing { ba, bb, lot, shed }

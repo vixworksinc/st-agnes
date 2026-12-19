@@ -99,6 +99,10 @@ pub fn build(
 
 	// ---- the shed ---------------------------------------------------------------------
 	let _ = (wood, rust);
+	if crate::world::mall() {
+		// (It'd be standing in the middle of the shops.)
+		return;
+	}
 	shed::shed(b, mats, images, assets, &more.planks, &more.roof, &more.door, metal);
 }
 

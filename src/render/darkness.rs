@@ -14,6 +14,9 @@ use crate::{gameplay::backrooms, player::Player};
 
 /// Ambient inside the building and its wing (almost none: the torch is the light).
 pub const AMBIENT_INDOORS: f32 = 0.05;
+/// And in the mall, all white walls and polished stone with the lights on: what they throw back.
+pub const AMBIENT_MALL: f32 = 150.0;
+pub const AMBIENT_MALL_COLOR: Color = Color::srgb(1.0, 0.9, 0.78);
 /// Ambient outside: none. The moon is a directional light and the sky does not fill.
 pub const AMBIENT_OUTDOORS: f32 = 0.0;
 /// Ambient tint: faint blue, whatever little there is.
@@ -41,6 +44,9 @@ const BUILDING: (f32, f32, f32, f32) = (-58.0, 14.0, -10.0, 10.0);
 
 /// Ambient brightness for a position: the building gets `AMBIENT_INDOORS`.
 pub fn ambient_at(p: Vec3) -> f32 {
+	if crate::world::mall() {
+		return if crate::story::inside_building(p) { AMBIENT_MALL } else { AMBIENT_OUTDOORS };
+	}
 	let (x0, x1, z0, z1) = BUILDING;
 	if p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1 {
 		AMBIENT_INDOORS
@@ -73,6 +79,7 @@ pub fn follow_ambient(
 	let want = ambient_at(player.pos);
 	if (ambient.brightness - want).abs() > 1e-4 {
 		ambient.brightness = want;
+		ambient.color = if want == AMBIENT_MALL { AMBIENT_MALL_COLOR } else { AMBIENT_COLOR };
 	}
 }
 

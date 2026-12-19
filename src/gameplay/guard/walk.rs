@@ -8,6 +8,7 @@ pub(super) fn walk(
 	nav: Option<Res<NavGraph>>,
 	targets: Res<crate::net::Targets>,
 	story: Res<Story>,
+	cols: Res<Colliders>,
 	mut guards: Query<(&mut Guard, &mut Transform)>
 ) {
 	let Some(nav) = nav else { return };
@@ -29,9 +30,21 @@ pub(super) fn walk(
 		direct = ambush_target(&mut g, player, &story, &mut want_yaw);
 	}
 
+	// The mall's full of railings with a drop behind them: straight at you only if the way's clear.
+	if crate::world::mall() && !matches!(g.mode, Mode::Tackle(_)) && !g.ambush {
+		if let Some((target, _)) = direct.filter(|(t, _)| !way_clear(g.pos, *t, &cols)) {
+			if go_round(&mut g, &nav, target, &cols) {
+				direct = None;
+			}
+		}
+		if g.errand.is_some_and(|to| g.path.is_empty() && !way_clear(g.pos, to, &cols)) {
+			g.errand = None;
+		}
+	}
+
 	if let Some((target, s)) = direct {
 		speed = step_toward(&mut g, &nav, target, s, dt, &mut want_yaw);
-	} else if g.mode == Mode::Watching || matches!(g.mode, Mode::Tackle(_)) {
+	} else if g.mode == Mode::Watching && g.path.is_empty() || matches!(g.mode, Mode::Tackle(_)) {
 		// Turned toward the player in `vision`.
 	} else if !g.path.is_empty() {
 		// Back to the waypoint he left first, not through the wall to the next one.
@@ -58,6 +71,54 @@ pub(super) fn walk(
 	}
 	settle(&mut g, &mut t, speed, want_yaw, dt);
 	}
+}
+
+/// Could he walk straight there, with nothing in his way above the knee?
+fn way_clear(
+	from: Vec3,
+	to: Vec3,
+	cols: &Colliders
+) -> bool {
+	let d = to - from;
+	let far = d.length();
+	if far < 0.3 {
+		return true;
+	}
+	if d.y.abs() > 0.7 {
+		return false;
+	}
+	let dir = d / far;
+	let side = Vec3::new(-dir.z, 0.0, dir.x) * 0.25;
+	[(0.6, 1.0f32), (1.05, -1.0), (0.6, -1.0), (1.05, 1.0)].into_iter().all(|(h, s)| {
+		let eye = from + Vec3::Y * h + side * s;
+		!cols.0.iter().filter_map(|c| c.ray(eye, dir)).any(|x| x < far - 0.25)
+	})
+}
+
+/// Set him on the way round to you. False when he's as near as the ways go.
+fn go_round(
+	g: &mut Guard,
+	nav: &NavGraph,
+	target: Vec3,
+	cols: &Colliders
+) -> bool {
+	let goal = nav.nearest(target);
+	if g.path.back() == Some(&goal) {
+		return true;
+	}
+	if nav.nodes[goal].distance(g.pos) < 0.4 {
+		return false;
+	}
+	// From wherever he can get to from here, the one nearest you first.
+	let from = (0..nav.nodes.len())
+		.filter(|n| nav.nodes[*n].distance(g.pos) < 6.0 && way_clear(g.pos, nav.nodes[*n], cols))
+		.min_by_key(|n| nav.path(*n, goal).len())
+		.unwrap_or(g.at);
+	g.at = from;
+	g.strayed = false;
+	g.path = nav.path(from, goal);
+	g.path.push_front(from);
+	true
 }
 
 /// Cases where he doesn't walk at all: the screenshot post, held, pinning you, dazed.

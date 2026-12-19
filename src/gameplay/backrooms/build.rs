@@ -559,7 +559,7 @@ fn portals(
 	let ceil = lv.ceil();
 	for k in levels::links(lv.id) {
 		// (Under the school there's only the one way on: up.)
-		if lv.plan.is_some() && crate::world::school() && k.slot != 1 {
+		if lv.plan.is_some() && crate::world::pages() && k.slot != 1 {
 			continue;
 		}
 		let mid = lv.point_pos(k.slot);

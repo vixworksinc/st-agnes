@@ -75,7 +75,7 @@ impl Plugin for EndgamePlugin {
 				systems::megaphone
 			)
 				.chain()
-				.run_if(|m: Res<MapChoice>| matches!(*m, MapChoice::Abandoned | MapChoice::School))
+				.run_if(|m: Res<MapChoice>| matches!(*m, MapChoice::Abandoned | MapChoice::School | MapChoice::Mall))
 		);
 		app.add_systems(
 			PostUpdate,
@@ -83,7 +83,7 @@ impl Plugin for EndgamePlugin {
 				standoff::scene.before(bevy::transform::TransformSystem::TransformPropagate),
 				standoff::clear_screen.before(bevy::render::view::VisibilitySystems::VisibilityPropagate)
 			)
-				.run_if(|m: Res<MapChoice>| matches!(*m, MapChoice::Abandoned | MapChoice::School))
+				.run_if(|m: Res<MapChoice>| matches!(*m, MapChoice::Abandoned | MapChoice::School | MapChoice::Mall))
 		);
 		if std::env::args().any(|a| a == "--endgame-test") {
 			app.add_systems(Update, test::run.run_if(resource_equals(MapChoice::Abandoned)));

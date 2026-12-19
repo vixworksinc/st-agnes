@@ -175,7 +175,7 @@ pub fn aim(
 	if cols.0.iter().filter_map(|c| c.ray(o, d)).any(|t| t + 0.05 < dist) {
 		return;
 	}
-	state.prompt = Some("Take the page".into());
+	state.prompt = Some(if crate::world::mall() { "Take the tape" } else { "Take the page" }.into());
 	if controls.locked && keys.just_pressed(KeyCode::KeyE) {
 		take.write(Take(page.index));
 	}
@@ -208,9 +208,12 @@ pub fn take(
 			}
 		}
 		let count = slender.count();
-		reader
-			.0
-			.open(&mut commands, images.add(pages::image(i, spawn::PAGE_SEED)), i, count);
+		// (There's nothing to read on a tape.)
+		if !crate::world::mall() {
+			reader
+				.0
+				.open(&mut commands, images.add(pages::image(i, spawn::PAGE_SEED)), i, count);
+		}
 		if let Some(s) = &sounds {
 			commands.spawn((
 				AudioPlayer::new(s.page.clone()),
@@ -218,6 +221,10 @@ pub fn take(
 			));
 		}
 		let line = match count {
+			1 if crate::world::mall() => "A security tape. The label's been torn half off.",
+			4 if crate::world::mall() => "Four. Same night on every one of them.",
+			7 if crate::world::mall() => "One more.",
+			8 if crate::world::mall() => "That's all eight. Now get out.",
 			1 => "Someone scratched this in a hurry.",
 			4 if crate::world::school() => "Four. These corridors weren't this long before.",
 			8 if crate::world::school() => "That's all of them. Now get out.",
@@ -514,7 +521,8 @@ pub fn counter(
 ) {
 	slender.counter = (slender.counter - time.delta_secs()).max(0.0);
 	let Ok((mut t, mut c)) = text.single_mut() else { return };
-	let s = format!("Pages: {}/{}", slender.count(), PAGES);
+	let what = if crate::world::mall() { "Tapes" } else { "Pages" };
+	let s = format!("{what}: {}/{}", slender.count(), PAGES);
 	if t.0 != s {
 		t.0 = s;
 	}

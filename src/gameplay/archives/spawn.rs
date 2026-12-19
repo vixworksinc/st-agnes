@@ -32,7 +32,7 @@ pub(super) fn spawn(
 ) {
 	// Wait for the menu (and, joining, for the host's seed) so everyone's files are in the same places.
 	// (At the school it's pages on the walls.)
-	if crate::world::school() || archives.placed || rooms.0.is_empty() || title.on || (crate::net::is_client() && !net.ready) {
+	if crate::world::pages() || archives.placed || rooms.0.is_empty() || title.on || (crate::net::is_client() && !net.ready) {
 		return;
 	}
 	archives.placed = true;

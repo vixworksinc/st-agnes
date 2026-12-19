@@ -170,11 +170,14 @@ fn main() {
 		} else if std::env::args().any(|a| a == "--school") {
 			world::note_level(world::MapChoice::School);
 			world::MapChoice::School
+		} else if std::env::args().any(|a| a == "--mall") {
+			world::note_level(world::MapChoice::Mall);
+			world::MapChoice::Mall
 		} else {
 			world::MapChoice::Abandoned
 		})
 		.add_plugins((
-			(world::WorldPlugin, maps::school::SchoolPlugin),
+			(world::WorldPlugin, maps::school::SchoolPlugin, maps::mall::MallPlugin),
 			player::PlayerPlugin,
 			viewmodel::ViewmodelPlugin,
 			body::BodyPlugin,

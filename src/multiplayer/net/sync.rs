@@ -163,7 +163,7 @@ pub(super) fn sync_world(
 	if top.is_some_and(|t| t.lit()) {
 		done.push(Shared::TopLights);
 	}
-	if crate::world::school() {
+	if crate::world::pages() {
 		done.extend((0..slender.got.len()).filter(|i| slender.got[*i]).map(Shared::Page));
 	}
 	// A restart puts it all back: forget what was shared.

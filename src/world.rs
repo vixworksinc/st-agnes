@@ -22,7 +22,8 @@ impl Plugin for WorldPlugin {
 				maps::test::build.run_if(|m: Res<MapChoice>| *m == MapChoice::Test),
 				custom_map.run_if(|m: Res<MapChoice>| *m == MapChoice::Custom),
 				maps::abandoned::build.run_if(|m: Res<MapChoice>| *m == MapChoice::Abandoned),
-				maps::school::build.run_if(|m: Res<MapChoice>| *m == MapChoice::School)
+				maps::school::build.run_if(|m: Res<MapChoice>| *m == MapChoice::School),
+				maps::mall::build.run_if(|m: Res<MapChoice>| *m == MapChoice::Mall)
 			)
 				.after(spawn_camera)
 		);
@@ -71,13 +72,15 @@ pub enum MapChoice {
 	Custom,
 	Abandoned,
 	/// Holloway High (maps/school).
-	School
+	School,
+	/// Wintergrove Mall (maps/mall).
+	Mall
 }
 
 impl MapChoice {
 	/// One of the game's own levels: guards, files and all.
 	pub fn haunted(&self) -> bool {
-		matches!(self, MapChoice::Abandoned | MapChoice::School)
+		matches!(self, MapChoice::Abandoned | MapChoice::School | MapChoice::Mall)
 	}
 }
 
@@ -87,6 +90,17 @@ pub fn haunted(map: Res<MapChoice>) -> bool {
 }
 
 static SCHOOL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static MALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Is the level the mall?
+pub fn mall() -> bool {
+	MALL.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Is it one of the levels where you go round picking eight things up (not the hospital)?
+pub fn pages() -> bool {
+	school() || mall()
+}
 
 /// Is the level the school? (For code that has no `MapChoice` at hand.)
 pub fn school() -> bool {
@@ -96,6 +110,7 @@ pub fn school() -> bool {
 /// Keep `school()` in step with the map that's about to be built.
 pub fn note_level(map: MapChoice) {
 	SCHOOL.store(map == MapChoice::School, std::sync::atomic::Ordering::Relaxed);
+	MALL.store(map == MapChoice::Mall, std::sync::atomic::Ordering::Relaxed);
 }
 
 #[derive(Clone, Copy, Debug)]

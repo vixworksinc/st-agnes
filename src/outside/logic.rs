@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use crate::{story::BUILDING, textures::Rng};
+use crate::{story::building, textures::Rng};
 
 /// The playable area (invisible walls beyond).
 pub(super) const EDGE: f32 = 140.0;
@@ -15,7 +15,7 @@ pub fn from_building(
 	x: f32,
 	z: f32
 ) -> f32 {
-	let (a, b) = BUILDING;
+	let (a, b) = building();
 	let dx = (a.x - x).max(x - b.x).max(0.0);
 	let dz = (a.y - z).max(z - b.y).max(0.0);
 	(dx * dx + dz * dz).sqrt()
@@ -27,7 +27,7 @@ pub(super) fn near_wall(
 	rng: &mut Rng,
 	spread: f32
 ) -> Vec2 {
-	let (a, c) = BUILDING;
+	let (a, c) = building();
 	let side = rng.below(4);
 	let d = 0.2 + spread * rng.f() * rng.f();
 	match side {
@@ -40,6 +40,6 @@ pub(super) fn near_wall(
 
 /// The path to the door, which stays clear.
 pub(super) fn door_path(p: Vec2) -> bool {
-	let (a, _) = BUILDING;
+	let (a, _) = building();
 	p.x.abs() < 2.2 && p.y < a.y && p.y > a.y - 16.0
 }

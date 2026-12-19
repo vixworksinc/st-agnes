@@ -78,12 +78,16 @@ fn setup(
 				left: Val::Percent(3.2),
 				bottom: Val::Percent(4.5),
 				width: Val::Px(W as f32),
-				height: Val::Px(H as f32),
+				height: Val::Px(shown() as f32),
 				border: UiRect::all(Val::Px(1.0)),
 				..default()
 			},
 			BorderColor(Color::srgba(0.94, 0.94, 0.9, 0.35)),
-			ImageNode::new(handle),
+			ImageNode {
+				image: handle,
+				rect: Some(Rect::new(0.0, 0.0, W as f32, shown() as f32)),
+				..default()
+			},
 			Visibility::Hidden
 		))
 		.with_children(|p| {
@@ -194,7 +198,7 @@ fn draw(
 	}
 
 	// The security office, outlined on its floor.
-	let office_here = k == 2 && !crate::world::school();
+	let office_here = k == 2 && !crate::world::pages();
 	for mut v in &mut office {
 		*v = if office_here {
 			Visibility::Inherited
